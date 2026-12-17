@@ -1050,7 +1050,7 @@ export default function App() {
         </div>
       </> : <p>Área restrita a administradores.</p>}</section>
       : section==='home' ? <>
-        {continueHistory.length > 0 && <Row title="Continuar assistindo">{continueHistory.slice(0,10).map(entry => <WatchCard key={entry.key} entry={entry} onOpen={openDetails}/>)}</Row>}
+        {continueHistory.length > 0 && <Row title="Continuar assistindo" className="watch-row">{continueHistory.slice(0,10).map(entry => <WatchCard key={entry.key} entry={entry} onOpen={openDetails}/>)}</Row>}
         {recommendations.length > 0 && <Row title="Recomendados para você">{recommendations.map(card)}</Row>}
         {[['Assista agora no NERO CINE',livre],['Em alta',trending],['Filmes',movies],['Séries',series]].map(([t,l])=><Row key={t} title={t}>{l.slice(0,18).map(card)}</Row>)}
       </>

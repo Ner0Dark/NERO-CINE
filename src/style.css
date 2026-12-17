@@ -1007,3 +1007,26 @@ html.nero-webos-tv .install-app-trigger{display:none!important}
   .desktop-sidebar { display:none!important; }
   .desktop-top-context,.desktop-command-trigger,.desktop-command-center,.desktop-command-backdrop { display:none!important; }
 }
+
+
+/* Cards de retomada: largura própria para manter capa e informações legíveis. */
+.watch-row .track {
+  grid-auto-columns: minmax(280px, 310px);
+  align-items:stretch;
+}
+.watch-row .watch-card { width:100%; min-width:0; }
+.watch-row .watch-card-main { min-width:0; }
+.watch-row .watch-thumb { width:112px; flex:0 0 112px; height:63px; aspect-ratio:auto; }
+.watch-row .watch-card-copy { min-width:0; flex:1 1 0; overflow:hidden; }
+.watch-row .watch-card-copy>b { display:block; max-width:100%; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.watch-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr)); }
+@media(max-width:700px) {
+  .watch-row { padding-left:15px; }
+  .watch-row .track { grid-auto-columns:minmax(270px,84vw); gap:12px; padding-right:15px; }
+  .watch-row .watch-card-main { min-height:94px; }
+  .watch-grid { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:360px) {
+  .watch-row .track { grid-auto-columns:calc(100vw - 42px); }
+  .watch-row .watch-thumb { width:100px; flex-basis:100px; }
+}

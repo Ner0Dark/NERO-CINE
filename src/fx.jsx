@@ -18,7 +18,7 @@ export function useRotation(total) {
   return { i: total ? i % total : 0, setI, setPaused };
 }
 
-export function Row({ title, children }) {
+export function Row({ title, children, className = '' }) {
   const box = useRef(null);
   const track = useRef(null);
   const [seen, setSeen] = useState(false);
@@ -46,7 +46,7 @@ export function Row({ title, children }) {
     element.scrollLeft = element.scrollLeft + distance;
   };
 
-  return <section ref={box} className={seen ? 'row seen' : 'row'}>
+  return <section ref={box} className={`${seen ? 'row seen' : 'row'} ${className}`.trim()}>
     <div className="row-head"><h2>{title}</h2><div><button type="button" onClick={() => move(-1)} aria-label="Anterior">‹</button><button type="button" onClick={() => move(1)} aria-label="Próximo">›</button></div></div>
     <div className="track" ref={track}>{children}</div>
   </section>;
