@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search, Play, Plus, Check, X, Menu, Clapperboard, Film, Tv,
-  Heart, LogIn, LogOut, Shield, Sparkles, ChevronRight, User, History, SkipForward, Trash2, Home, CalendarDays, Users, Star, Shuffle, ListPlus
+  Heart, LogIn, LogOut, Shield, Sparkles, ChevronRight, User, History, SkipForward, Trash2, Home, CalendarDays, Users, Star, Shuffle, ListPlus, Compass, SlidersHorizontal, Command, Zap, ArrowUpRight
 } from 'lucide-react';
 import { supabase } from './supabase';
 import { DEMO, demoFor } from './demo';
@@ -42,6 +42,9 @@ export default function App() {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [desktopMoreOpen, setDesktopMoreOpen] = useState(false);
+  const [desktopCommandOpen, setDesktopCommandOpen] = useState(false);
+  const [desktopCommandQuery, setDesktopCommandQuery] = useState('');
+  const commandInputRef = useRef(null);
   const [movies, setMovies] = useState([]);
   const [series, setSeries] = useState([]);
   const [trending, setTrending] = useState([]);
@@ -108,7 +111,12 @@ export default function App() {
 
   const [toast, setToast] = useState('');
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2200); return () => clearTimeout(t); }, [toast]);
-  useEffect(() => { document.body.style.overflow = selected || authOpen ? 'hidden' : ''; return () => { document.body.style.overflow = ''; }; }, [selected, authOpen]);
+  useEffect(() => {
+    if (!desktopCommandOpen || !commandInputRef.current) return undefined;
+    const timer = window.setTimeout(() => { if (commandInputRef.current) commandInputRef.current.focus(); }, 30);
+    return () => window.clearTimeout(timer);
+  }, [desktopCommandOpen]);
+  useEffect(() => { document.body.style.overflow = selected || authOpen || desktopCommandOpen ? 'hidden' : ''; return () => { document.body.style.overflow = ''; }; }, [selected, authOpen, desktopCommandOpen]);
 
   // Detecta o navegador integrado das TVs LG (webOS 5 / Chromium 68 no modelo de referência).
   useEffect(() => {
@@ -258,10 +266,27 @@ export default function App() {
 
   useEffect(() => {
     const onKey = e => {
+      const desktopPaletteAvailable = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        && window.matchMedia('(min-width: 1200px) and (hover: hover)').matches
+        && !document.documentElement.classList.contains('nero-webos-tv');
+      if (desktopPaletteAvailable && (e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'k') {
+        e.preventDefault();
+        setDesktopCommandOpen(open => !open);
+        setDesktopCommandQuery('');
+        return;
+      }
+      if (desktopCommandOpen && (e.key === 'Escape' || e.keyCode === 27)) {
+        e.preventDefault();
+        setDesktopCommandOpen(false);
+        setDesktopCommandQuery('');
+        return;
+      }
       const code = e.keyCode || e.which || 0;
       const keyName = e.key || '';
+      const targetTag = e.target && e.target.tagName ? e.target.tagName : '';
+      const editingText = /INPUT|TEXTAREA|SELECT/.test(targetTag) || Boolean(e.target && e.target.isContentEditable);
       const isBack = keyName === 'Escape' || keyName === 'Back' || keyName === 'BrowserBack'
-        || keyName === 'GoBack' || keyName === 'Backspace' || code === 461 || code === 10009;
+        || keyName === 'GoBack' || (keyName === 'Backspace' && !editingText) || code === 461 || code === 10009;
 
       if (isBack) {
         e.preventDefault();
@@ -344,7 +369,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey, false);
     return () => window.removeEventListener('keydown', onKey, false);
-  }, [authOpen, selected, mobileMoreOpen, mobileSearchOpen]);
+  }, [authOpen, selected, mobileMoreOpen, mobileSearchOpen, desktopCommandOpen]);
 
   function watchKey(item) {
     const type = item.media_type || (item.first_air_date ? 'tv' : 'movie');
@@ -847,9 +872,70 @@ export default function App() {
 
   const heading = ({home:'Em destaque', movies:'Filmes', series:'Séries', favorites:'Minha lista', continue:'Continuar assistindo', history:'Histórico', search:'Resultados da busca', admin:'Painel administrativo', discover:'Descobrir', releases:'Lançamentos', collections:'Coleções', collectionDetail:collections.find(c=>c.id===activeCollection)?.name || 'Coleção', wrapped:'Nero Wrapped', cineparty:'CineParty'})[section] || CATS[section]?.[0];
 
-  function go(next) { setSection(next); setQuery(''); setAdvancedResults([]); setSelected(null); setMobileSearchOpen(false); setMobileMoreOpen(false); setDesktopMoreOpen(false); }
+  function go(next) { setSection(next); setQuery(''); setAdvancedResults([]); setSelected(null); setMobileSearchOpen(false); setMobileMoreOpen(false); setDesktopMoreOpen(false); setDesktopCommandOpen(false); }
+
+  function executeDesktopCommand(action) {
+    setDesktopCommandOpen(false);
+    setDesktopCommandQuery('');
+    if (action === 'roulette') { surpriseMe(); return; }
+    if (action === 'releases') { loadReleases(); return; }
+    if (action === 'advanced') { setSection('search'); setQuery(''); setAdvancedResults([]); setSelected(null); return; }
+    if (action === 'mood') { discoverMood('27,53,9648'); return; }
+    go(action);
+  }
+
+  const desktopCommands = [
+    { id: 'home', label: 'Abrir início', detail: 'Voltar para o painel principal', icon: Home },
+    { id: 'movies', label: 'Explorar filmes', detail: 'Abrir o catálogo de filmes', icon: Film },
+    { id: 'series', label: 'Explorar séries', detail: 'Abrir o catálogo de séries', icon: Tv },
+    { id: 'favorites', label: 'Minha lista', detail: 'Ver títulos salvos', icon: Heart },
+    { id: 'continue', label: 'Continuar assistindo', detail: 'Retomar títulos recentes', icon: Play },
+    { id: 'advanced', label: 'Busca avançada', detail: 'Filtrar por gênero, ano e avaliação', icon: SlidersHorizontal },
+    { id: 'discover', label: 'Descobrir', detail: 'Encontrar algo novo para assistir', icon: Compass },
+    { id: 'mood', label: 'Noite de suspense', detail: 'Seleção de mistério e suspense', icon: Sparkles },
+    { id: 'roulette', label: 'Roleta de filmes', detail: 'Deixe o Nero escolher por você', icon: Shuffle },
+    { id: 'releases', label: 'Calendário de lançamentos', detail: 'Ver estreias e episódios', icon: CalendarDays },
+    { id: 'collections', label: 'Coleções', detail: 'Organizar sua biblioteca', icon: ListPlus },
+    { id: 'wrapped', label: 'Nero Wrapped', detail: 'Ver suas estatísticas', icon: Star },
+    { id: 'cineparty', label: 'CineParty', detail: 'Criar ou entrar em uma sala', icon: Users },
+    { id: 'history', label: 'Histórico', detail: 'Consultar títulos acessados', icon: History }
+  ];
+  const filteredDesktopCommands = desktopCommands.filter(command => `${command.label} ${command.detail}`.toLowerCase().includes(desktopCommandQuery.trim().toLowerCase()));
 
   return <div className={`app${selected || authOpen ? ' has-modal' : ''}`}>
+    <aside className="desktop-sidebar" aria-label="Navegação desktop">
+      <button className="desktop-sidebar-brand" type="button" onClick={() => go('home')} aria-label="NERO CINE — início">
+        <span className="brand-mark">N</span><span>NERO<span className="brand-light">CINE</span></span>
+      </button>
+      <div className="desktop-sidebar-group">
+        <span className="desktop-sidebar-label">SEU CINEMA</span>
+        <button className={section==='home'?'active':''} onClick={()=>go('home')}><Home size={17}/><span>Visão geral</span><kbd>01</kbd></button>
+        <button className={section==='movies'?'active':''} onClick={()=>go('movies')}><Film size={17}/><span>Filmes</span></button>
+        <button className={section==='series'?'active':''} onClick={()=>go('series')}><Tv size={17}/><span>Séries</span></button>
+        <button className={section==='favorites'?'active':''} onClick={()=>go('favorites')}><Heart size={17}/><span>Minha lista</span><i>{favorites.length}</i></button>
+        <button className={section==='continue'?'active':''} onClick={()=>go('continue')}><Play size={17}/><span>Continuar assistindo</span></button>
+        <button className={section==='history'?'active':''} onClick={()=>go('history')}><History size={17}/><span>Histórico</span></button>
+      </div>
+      <div className="desktop-sidebar-group">
+        <span className="desktop-sidebar-label">DESCOBRIR</span>
+        <button className={section==='discover'?'active':''} onClick={()=>go('discover')}><Compass size={17}/><span>Para você</span><i className="sidebar-live-dot"/></button>
+        <button className={section==='search'?'active':''} onClick={()=>executeDesktopCommand('advanced')}><SlidersHorizontal size={17}/><span>Busca avançada</span></button>
+        <button className={section==='releases'?'active':''} onClick={loadReleases}><CalendarDays size={17}/><span>Lançamentos</span></button>
+        {Object.entries(CATS).map(([k,c])=><button key={k} className={section===k?'active':''} onClick={()=>go(k)}><Clapperboard size={17}/><span>{c[0]}</span></button>)}
+      </div>
+      <div className="desktop-sidebar-group">
+        <span className="desktop-sidebar-label">FERRAMENTAS</span>
+        <button className={section==='collections' || section==='collectionDetail'?'active':''} onClick={()=>go('collections')}><ListPlus size={17}/><span>Coleções</span></button>
+        <button className={section==='wrapped'?'active':''} onClick={()=>go('wrapped')}><Star size={17}/><span>Nero Wrapped</span></button>
+        <button className={section==='cineparty'?'active':''} onClick={()=>go('cineparty')}><Users size={17}/><span>CineParty</span></button>
+        {isAdmin && <button className={section==='admin'?'active':''} onClick={()=>go('admin')}><Shield size={17}/><span>Administração</span></button>}
+      </div>
+      <div className="desktop-sidebar-bottom">
+        <div className="desktop-sidebar-promo"><span><Zap size={15}/></span><div><b>Seu cinema, do seu jeito</b><small>Descubra sua próxima história.</small></div></div>
+        <button className="desktop-command-hint" type="button" onClick={()=>{setDesktopCommandOpen(true);setDesktopCommandQuery('');}}><Command size={15}/><span>Comandos rápidos</span><kbd>Ctrl K</kbd></button>
+        <div className="desktop-sidebar-foot"><span className="sidebar-status-dot"/> NERO CINE <i>DESKTOP EXPERIENCE</i></div>
+      </div>
+    </aside>
     <header className="topbar">
       <button className="brand" onClick={() => go('home')} aria-label="NERO CINE — início"><span className="brand-mark">N</span><span>NERO<span className="brand-light">CINE</span></span></button>
       <nav className="nav" aria-label="Navegação principal">
@@ -863,7 +949,9 @@ export default function App() {
         <button className={['discover','releases','collections','wrapped','cineparty'].includes(section)?'active':''} onClick={()=>setDesktopMoreOpen(open=>!open)}>Explorar ▾</button>
         {isAdmin && <button onClick={()=>go('admin')}>Admin</button>}
       </nav>
+      <div className="desktop-top-context"><span className="eyebrow">NERO CINE / DESKTOP</span><b>{section==='home' ? 'Seu cinema começa aqui' : heading}</b></div>
       <div className={`top-actions${mobileSearchOpen ? ' mobile-search-open' : ''}`}>
+        <button type="button" className="desktop-command-trigger" onClick={()=>{setDesktopCommandOpen(true);setDesktopCommandQuery('');}}><Search size={16}/><span>Buscar ou executar...</span><kbd>Ctrl K</kbd></button>
         <button type="button" className="mobile-search-toggle" onClick={()=>setMobileSearchOpen(open=>!open)} aria-label={mobileSearchOpen ? 'Fechar busca' : 'Abrir busca'} aria-expanded={mobileSearchOpen}><Search size={19}/></button>
         <div className="searchbox"><Search size={17}/><input aria-label="Buscar filmes e séries" value={query} onChange={e=>{setQuery(e.target.value);setAdvancedResults([]);setSection(e.target.value?'search':'home')}} placeholder="Buscar filmes e séries..."/>{query && <button aria-label="Limpar busca" onClick={()=>{setQuery('');setResults([]);setSection('home');}}><X size={15}/></button>}</div>
         {user ? <button className="user-chip" onClick={logout} aria-label="Sair da conta"><User size={16}/><span>Sair</span><LogOut size={15}/></button> : <button className="login-btn" onClick={()=>setAuthOpen(true)} aria-label="Entrar"><LogIn size={16}/><span>Entrar</span></button>}
@@ -915,6 +1003,24 @@ export default function App() {
     </section>}
 
     <main className="content">
+      {section==='home' && <section className="desktop-command-center">
+        <div className="desktop-command-center-head">
+          <div><span className="eyebrow"><Sparkles size={13}/> CENTRAL DE CINEMA</span><h2>O que vamos assistir hoje?</h2><p>Descubra histórias, organize sua lista e encontre sua próxima sessão.</p></div>
+          <div className="desktop-session-badge"><span className="session-pulse"/><div><b>Sua sessão está pronta</b><small>Catálogo conectado ao TMDB</small></div></div>
+        </div>
+        <div className="desktop-tool-grid">
+          <button type="button" className="desktop-tool-card roulette-tool" onClick={surpriseMe}><span className="desktop-tool-icon"><Shuffle size={19}/></span><span className="desktop-tool-copy"><b>Roleta de filmes</b><small>Surpreenda-me com algo novo</small></span><ArrowUpRight size={16}/></button>
+          <button type="button" className="desktop-tool-card search-tool" onClick={()=>executeDesktopCommand('advanced')}><span className="desktop-tool-icon"><SlidersHorizontal size={19}/></span><span className="desktop-tool-copy"><b>Busca inteligente</b><small>Filtre por gênero, ano e nota</small></span><ArrowUpRight size={16}/></button>
+          <button type="button" className="desktop-tool-card mood-tool" onClick={()=>executeDesktopCommand('mood')}><span className="desktop-tool-icon"><Sparkles size={19}/></span><span className="desktop-tool-copy"><b>Noite de suspense</b><small>Mistério, tensão e investigação</small></span><ArrowUpRight size={16}/></button>
+          <button type="button" className="desktop-tool-card party-tool" onClick={()=>executeDesktopCommand('cineparty')}><span className="desktop-tool-icon"><Users size={19}/></span><span className="desktop-tool-copy"><b>Assistir em companhia</b><small>Abra uma sala no CineParty</small></span><ArrowUpRight size={16}/></button>
+        </div>
+        <div className="desktop-library-strip">
+          <div><span className="desktop-stat-icon"><Play size={15}/></span><span><b>{continueHistory.length}</b><small>Continuar assistindo</small></span><button type="button" onClick={()=>go('continue')}>Abrir <ChevronRight size={14}/></button></div>
+          <div><span className="desktop-stat-icon"><Heart size={15}/></span><span><b>{favorites.length}</b><small>Na minha lista</small></span><button type="button" onClick={()=>go('favorites')}>Abrir <ChevronRight size={14}/></button></div>
+          <div><span className="desktop-stat-icon"><ListPlus size={15}/></span><span><b>{collections.length}</b><small>Coleções criadas</small></span><button type="button" onClick={()=>go('collections')}>Abrir <ChevronRight size={14}/></button></div>
+          <div><span className="desktop-stat-icon"><History size={15}/></span><span><b>{watchHistory.length}</b><small>Títulos no histórico</small></span><button type="button" onClick={()=>go('history')}>Abrir <ChevronRight size={14}/></button></div>
+        </div>
+      </section>}
       {section!=='home' && <div className="section-heading"><h2>{heading}</h2></div>}
 
       {section==='discover' ? <><DiscoverPanel mood={mood} onMoodChange={setMood} onRoulette={surpriseMe} onDiscover={discoverMood} loading={discoveryLoading}/><div className="movie-grid">{discoveryItems.map(card)}</div></>
@@ -955,6 +1061,20 @@ export default function App() {
 
     <footer><div className="footer-brand">NERO<span>CINE</span></div><p>YOUR CINEMA. YOUR UNIVERSE.</p><small>Catálogo informativo. Disponibilidade de vídeos depende dos direitos e das fontes autorizadas.</small><small>This product uses the TMDB API but is not endorsed or certified by TMDB.</small></footer>
     <div className="toast" role="status">{toast}</div>
+
+    {desktopCommandOpen && <div className="desktop-command-backdrop" onClick={()=>setDesktopCommandOpen(false)}>
+      <section className="desktop-command-palette" role="dialog" aria-modal="true" aria-label="Comandos rápidos" onClick={event=>event.stopPropagation()}>
+        <div className="desktop-command-input"><Search size={19}/><input ref={commandInputRef} value={desktopCommandQuery} onChange={event=>setDesktopCommandQuery(event.target.value)} placeholder="O que você quer fazer?" aria-label="Buscar comandos"/><kbd>ESC</kbd></div>
+        <div className="desktop-command-results">
+          <span className="desktop-sidebar-label">ATALHOS DO NERO CINE</span>
+          {filteredDesktopCommands.length ? filteredDesktopCommands.map(command=>{
+            const Icon = command.icon;
+            return <button type="button" key={command.id} onClick={()=>executeDesktopCommand(command.id)}><span className="command-result-icon"><Icon size={17}/></span><span><b>{command.label}</b><small>{command.detail}</small></span><ArrowUpRight size={15}/></button>;
+          }) : <div className="desktop-command-empty">Nenhum comando encontrado. Tente outro termo.</div>}
+        </div>
+        <div className="desktop-command-footer"><span><kbd>CTRL</kbd> + <kbd>K</kbd> abrir comandos</span><span>ESC fechar</span></div>
+      </section>
+    </div>}
 
     {selected && <div className="modal-backdrop" onClick={()=>setSelected(null)}><div className="detail-modal" ref={detailModalRef} onClick={e=>e.stopPropagation()}>
       <button className="close" onClick={()=>setSelected(null)}><X/></button>
