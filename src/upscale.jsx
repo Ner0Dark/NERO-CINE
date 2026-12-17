@@ -1,0 +1,194 @@
+import React, { useEffect, useRef, useState } from 'react';
+
+const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+// Upscale espacial por interpolação bicúbica e nitidez limitada pelo contraste local.
+// É processamento no navegador, não IA nem recuperação de detalhes inexistentes na fonte.
+const FS = `precision highp float;uniform sampler2D t;uniform vec2 s;varying vec2 v;
+vec4 w(float x){float x2=x*x,x3=x2*x;return .5*vec4(-x3+2.*x2-x,3.*x3-5.*x2+2.,-3.*x3+4.*x2+x,x3-x2);}
+void main(){vec2 p=v*s-.5,f=fract(p),b=floor(p)-.5;vec4 x=w(f.x),y=w(f.y);vec3 c=vec3(0.);
+for(int j=0;j<4;j++)for(int i=0;i<4;i++)c+=texture2D(t,(b+vec2(i,j))/s).rgb*x[i]*y[j];
+vec2 d=1./s;vec3 a=texture2D(t,v+vec2(d.x,0.)).rgb,e=texture2D(t,v-vec2(d.x,0.)).rgb,g=texture2D(t,v+vec2(0.,d.y)).rgb,h=texture2D(t,v-vec2(0.,d.y)).rgb;
+vec3 lo=min(c,min(min(a,e),min(g,h))),hi=max(c,max(max(a,e),max(g,h)));
+gl_FragColor=vec4(clamp(c+(4.*c-a-e-g-h)*.3,lo,hi),1.);}`;
+
+function getOutputSize(sourceSize, quality) {
+  if (!sourceSize || quality === 'original') return [0, 0];
+  const [width, height] = sourceSize;
+  const longEdge = quality === '4k' ? 3840 : 1920;
+  const shortEdge = quality === '4k' ? 2160 : 1080;
+  const scale = Math.min(longEdge / Math.max(width, height), shortEdge / Math.min(width, height));
+  return [Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale))];
+}
+
+export function Player({ src, initialTime = 0, onProgress, onEnded }) {
+  const box = useRef(null);
+  const video = useRef(null);
+  const canvas = useRef(null);
+  const [quality, setQuality] = useState('original');
+  const [size, setSize] = useState(null);
+  const [play, setPlay] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [time, setTime] = useState(0);
+  const [erro, setErro] = useState('');
+  const restoredTime = useRef(false);
+  const enhanced = quality !== 'original';
+  const out = getOutputSize(size, quality);
+  const outWidth = out[0];
+  const outHeight = out[1];
+
+  useEffect(() => {
+    if (!enhanced || !size || !canvas.current) return undefined;
+    const gl = canvas.current.getContext('webgl', { preserveDrawingBuffer: false });
+    const fail = (message = 'Sua placa de vídeo ou navegador não suporta esta resolução de saída.') => {
+      setErro(message);
+      setQuality('original');
+    };
+    if (!gl) {
+      fail('WebGL não está disponível neste navegador ou dispositivo.');
+      return undefined;
+    }
+
+    const maxViewport = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+    const maxTexture = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    if (outWidth > maxViewport[0] || outHeight > maxViewport[1] || outWidth > maxTexture || outHeight > maxTexture) {
+      fail(`A GPU não suporta a saída ${outWidth}×${outHeight}. Tente 1080p ou Original.`);
+      return undefined;
+    }
+
+    const program = gl.createProgram();
+    const shaders = [];
+    for (const [type, code] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, code);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+        const message = gl.getShaderInfoLog(shader) || 'Falha ao preparar o filtro de imagem.';
+        gl.deleteShader(shader);
+        shaders.forEach(item => gl.deleteShader(item));
+        gl.deleteProgram(program);
+        fail(message);
+        return undefined;
+      }
+      shaders.push(shader);
+      gl.attachShader(program, shader);
+    }
+    gl.bindAttribLocation(program, 0, 'p');
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      const message = gl.getProgramInfoLog(program) || 'Falha ao iniciar o processamento de imagem.';
+      shaders.forEach(item => gl.deleteShader(item));
+      gl.deleteProgram(program);
+      fail(message);
+      return undefined;
+    }
+
+    gl.useProgram(program);
+    gl.viewport(0, 0, outWidth, outHeight);
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.uniform1i(gl.getUniformLocation(program, 't'), 0);
+    gl.uniform2f(gl.getUniformLocation(program, 's'), size[0], size[1]);
+
+    let frameId;
+    let lastTime = -1;
+    const draw = () => {
+      const currentVideo = video.current;
+      if (currentVideo && currentVideo.readyState >= 2 && currentVideo.currentTime !== lastTime) {
+        lastTime = currentVideo.currentTime;
+        try {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, currentVideo);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        } catch {
+          fail('Não foi possível processar este vídeo com a GPU.');
+          return;
+        }
+      }
+      frameId = requestAnimationFrame(draw);
+    };
+    draw();
+
+    return () => {
+      cancelAnimationFrame(frameId);
+      shaders.forEach(shader => gl.deleteShader(shader));
+      gl.deleteTexture(texture);
+      gl.deleteBuffer(buffer);
+      gl.deleteProgram(program);
+    };
+  }, [enhanced, size, outWidth, outHeight]);
+
+  const toggle = () => {
+    if (!video.current) return;
+    if (video.current.paused) video.current.play().catch(() => setErro('Não foi possível iniciar a reprodução.'));
+    else video.current.pause();
+  };
+
+  return <>
+    <div className="video-frame up" ref={box}>
+      <video
+        ref={video}
+        src={src}
+        controls={!enhanced}
+        preload="metadata"
+        onLoadedMetadata={event => {
+          setSize([event.target.videoWidth, event.target.videoHeight]);
+          if (!restoredTime.current && Number.isFinite(initialTime) && initialTime > 3 && initialTime < event.target.duration - 3) {
+            event.target.currentTime = initialTime;
+          }
+          restoredTime.current = true;
+          setErro('');
+        }}
+        onPlay={() => setPlay(true)}
+        onPause={() => setPlay(false)}
+        onTimeUpdate={event => {
+          setTime(event.target.currentTime);
+          onProgress?.(event.target.currentTime, event.target.duration);
+        }}
+        onEnded={() => onEnded?.()}
+        onVolumeChange={event => setMuted(event.target.muted)}
+        onError={() => setErro('Não foi possível abrir este vídeo. Confira a URL ou o arquivo.')}
+      />
+      {enhanced && <>
+        <canvas ref={canvas} width={outWidth} height={outHeight} onClick={toggle} />
+        <div className="up-bar">
+          <button onClick={toggle} aria-label={play ? 'Pausar' : 'Tocar'}>{play ? '❚❚' : '▶'}</button>
+          <input type="range" aria-label="Posição" min="0" max={video.current?.duration || 0} step="0.1" value={time}
+            onChange={event => {
+              if (video.current) video.current.currentTime = Number(event.target.value);
+              setTime(Number(event.target.value));
+            }} />
+          <button onClick={() => { if (video.current) video.current.muted = !muted; }}>{muted ? 'Ativar som' : 'Silenciar'}</button>
+          <button onClick={() => {
+            if (!box.current) return;
+            if (document.fullscreenElement) document.exitFullscreen();
+            else box.current.requestFullscreen?.();
+          }}>Tela cheia</button>
+        </div>
+      </>}
+    </div>
+    <div className="up-info">
+      <label className="up-quality-select">Qualidade de saída
+        <select value={quality} onChange={event => { setErro(''); setQuality(event.target.value); }}>
+          <option value="original">Original</option>
+          <option value="1080p" disabled={!size}>1080p · Full HD</option>
+          <option value="4k" disabled={!size}>4K · Ultra HD</option>
+        </select>
+      </label>
+      <span>{erro || (size
+        ? `Fonte ${size[0]}×${size[1]}` + (enhanced
+          ? ` → saída ${outWidth}×${outHeight} · interpolação bicúbica + nitidez; não é resolução nativa nem IA.`
+          : ' · reprodução original.')
+        : 'Aguardando informações do vídeo…')}</span>
+    </div>
+  </>;
+}

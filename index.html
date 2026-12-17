@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#090910" />
+    <title>NERO CINE — Your cinema, your universe</title>
+  </head>
+  <body>
+    <div id="root"></div>
+<script>
+function falha(m){var r=document.getElementById('root');if(!r.firstChild){var p=document.createElement('pre');p.style.cssText='color:#fff;background:#14101f;padding:24px;white-space:pre-wrap';p.textContent='NERO CINE não iniciou:\n'+m;r.appendChild(p)}}
+addEventListener('error',function(e){falha(e.message||'Falha ao carregar um arquivo.')},true);
+setTimeout(function(){falha('Nada carregou. Abra pelo INICIAR.bat, não pelo index.html.')},20000);
+</script>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

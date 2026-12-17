@@ -1,0 +1,16 @@
+.hero{position:relative;overflow:hidden;isolation:isolate}
+.hero-bg{position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 75% 40%,#5b2a9055,transparent 55%) center/cover;animation:fade 1s both,drift 8s ease-out both}
+@keyframes fade{from{opacity:0}}@keyframes drift{from{transform:scale(1.08)}}
+.hero-content{animation:rise .7s both}@keyframes rise{from{opacity:0;transform:translateX(-18px)}}
+.dots{position:absolute;right:5.5%;bottom:28px;display:flex;gap:8px}
+.dots button{width:12px;height:7px;padding:0;border:0;border-radius:9px;background:#fff5;transition:width .3s}.dots button.on{width:34px;background:#b27bff}
+.row{margin-bottom:30px;opacity:0;transform:translateY(18px);transition:.6s}.row.seen{opacity:1;transform:none}
+.row-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.row-head div{display:flex;gap:8px}.row-head button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#ffffff0d;color:#fff;font-size:22px}
+.track{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(140px,16vw,210px);gap:16px;overflow-x:auto;scroll-snap-type:x proximity;padding:12px 4px;scrollbar-width:none}
+.track>*{scroll-snap-align:start}
+.movie-card{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .15s}
+.movie-card:hover,.movie-card:focus-within{transform:perspective(700px) translateY(-6px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+.movie-card:hover .poster-button:after{content:'';position:absolute;inset:0;background:radial-gradient(circle at var(--x,50%) var(--y,50%),#ffffff45,transparent 55%);pointer-events:none}
+.detail-modal,.auth-modal{animation:pop .3s both}@keyframes pop{from{opacity:0;transform:translateY(24px) scale(.96)}}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:60;white-space:nowrap;padding:12px 20px;border-radius:99px;background:#7c4ddb;color:#fff;animation:fade .3s}.toast:empty{display:none}

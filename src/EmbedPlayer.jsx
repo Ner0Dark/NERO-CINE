@@ -1,0 +1,85 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Maximize, Minimize, RefreshCw, Clapperboard, Expand, Shrink } from 'lucide-react';
+
+/**
+ * Player shell for third-party embeds.
+ * The shell improves the viewing experience but intentionally does not pretend
+ * to control resolution or playback state inside a cross-origin iframe.
+ */
+export function EmbedPlayer({ src, title, subtitle, serverName = 'Player externo' }) {
+  const shell = useRef(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadId, setReloadId] = useState(0);
+  const [cinema, setCinema] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+
+  useEffect(() => {
+    const updateFullscreen = () => setFullscreen(document.fullscreenElement === shell.current);
+    document.addEventListener('fullscreenchange', updateFullscreen);
+    return () => document.removeEventListener('fullscreenchange', updateFullscreen);
+  }, []);
+
+  useEffect(() => {
+    setLoading(true);
+    setLoadError(false);
+  }, [src, reloadId]);
+
+  async function toggleFullscreen() {
+    if (!shell.current) return;
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await shell.current.requestFullscreen?.();
+    } catch {
+      // Alguns navegadores bloqueiam tela cheia fora de uma interação permitida.
+    }
+  }
+
+  function reloadPlayer() {
+    setLoading(true);
+    setLoadError(false);
+    setReloadId(value => value + 1);
+  }
+
+  return (
+    <section className={`embed-player ${cinema ? 'is-cinema' : ''}`} ref={shell} aria-label={`Player de ${title}`}>
+      <div className="embed-player-toolbar">
+        <div className="embed-player-source">
+          <span className="embed-player-icon"><Clapperboard size={16}/></span>
+          <span className="embed-player-source-copy">
+            <b>{serverName}</b>
+            <small>{subtitle || 'Pronto para reproduzir'}</small>
+          </span>
+        </div>
+        <div className="embed-player-actions">
+          <button type="button" onClick={() => setCinema(value => !value)} aria-pressed={cinema} title={cinema ? 'Sair do modo cinema' : 'Modo cinema'}>
+            {cinema ? <Shrink size={16}/> : <Expand size={16}/>}<span>{cinema ? 'Modo normal' : 'Modo cinema'}</span>
+          </button>
+          <button type="button" onClick={reloadPlayer} title="Recarregar player"><RefreshCw size={16}/><span>Recarregar</span></button>
+          <button type="button" onClick={toggleFullscreen} title={fullscreen ? 'Sair da tela cheia' : 'Tela cheia'}>
+            {fullscreen ? <Minimize size={16}/> : <Maximize size={16}/>}<span>{fullscreen ? 'Sair da tela cheia' : 'Tela cheia'}</span>
+          </button>
+        </div>
+      </div>
+      <div className="embed-player-screen">
+        <iframe
+          key={`${src}-${reloadId}`}
+          src={src}
+          title={`Player ${title}`}
+          allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share"
+          allowFullScreen
+          loading="eager"
+          referrerPolicy="origin"
+          onLoad={() => { setLoading(false); setLoadError(false); }}
+          onError={() => { setLoading(false); setLoadError(true); }}
+        />
+        {loading && <div className="embed-player-loading"><span className="embed-spinner"/><b>Conectando ao servidor</b><small>Preparando o player de vídeo…</small></div>}
+        {loadError && <div className="embed-player-error"><b>Não foi possível carregar o player.</b><small>Verifique sua conexão ou tente recarregar. A fonte externa também pode estar indisponível.</small><button type="button" onClick={reloadPlayer}><RefreshCw size={14}/> Tentar novamente</button></div>}
+      </div>
+      <div className="embed-player-footer">
+        <span><i className="embed-live-dot"/> Player incorporado</span>
+        <span>Ajuste a resolução nos controles do próprio vídeo, quando disponível.</span>
+      </div>
+    </section>
+  );
+}
