@@ -40,3 +40,9 @@ O Nero Cine inclui um manifesto PWA, ícones de instalação e um service worker
 ## Recursos adicionados nesta edição
 
 Consulte `ATUALIZACAO-FUNCIONALIDADES.md` para a lista de novidades, limites e instruções para habilitar sincronização e CineParty pelo Supabase. Para sincronizar histórico, favoritos e coleções, execute `supabase/upgrade_features.sql` no SQL Editor do projeto Supabase e mantenha `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` configuradas no serviço de hospedagem.
+
+## NERO TV
+
+A seção **NERO TV** permite importar listas M3U/M3U8 e guias EPG XMLTV de serviços e fontes que o usuário esteja autorizado a acessar. O player aceita links diretos MP4 e HLS; o suporte HLS é nativo no Safari quando disponível e usa hls.js como fallback nos demais navegadores compatíveis.
+
+Veja `NERO-TV-GUIA.md` para instruções e limitações. As URLs importadas ficam apenas na memória da aba atual e não são enviadas ao Render ou ao Supabase.

@@ -1,0 +1,4 @@
+#EXTM3U
+# Exemplo de estrutura. Substitua os valores por fontes que você tenha autorização para reproduzir.
+#EXTINF:-1 tvg-id="canal-oficial" tvg-name="Canal Oficial" tvg-logo="https://exemplo.com/logo.png" group-title="Abertos",Canal Oficial
+https://exemplo.com/transmissao/master.m3u8
