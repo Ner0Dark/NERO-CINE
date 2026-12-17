@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search, Play, Plus, Check, X, Menu, Clapperboard, Film, Tv,
-  Heart, LogIn, LogOut, Shield, Sparkles, ChevronRight, User, History, SkipForward, Trash2
+  Heart, LogIn, LogOut, Shield, Sparkles, ChevronRight, User, History, SkipForward, Trash2, Home
 } from 'lucide-react';
 import { supabase } from './supabase';
 import { DEMO, demoFor } from './demo';
@@ -38,6 +38,8 @@ export default function App() {
   const [catItems, setCatItems] = useState([]);
   const [fail, setFail] = useState(false);
   const [section, setSection] = useState('home');
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [movies, setMovies] = useState([]);
   const [series, setSeries] = useState([]);
   const [trending, setTrending] = useState([]);
@@ -167,6 +169,8 @@ export default function App() {
 
       if (isBack) {
         e.preventDefault();
+        if (mobileMoreOpen) { setMobileMoreOpen(false); return; }
+        if (mobileSearchOpen) { setMobileSearchOpen(false); return; }
         if (authOpen) { setAuthOpen(false); return; }
         if (selected) { setSelected(null); return; }
         return;
@@ -244,7 +248,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey, false);
     return () => window.removeEventListener('keydown', onKey, false);
-  }, [authOpen, selected]);
+  }, [authOpen, selected, mobileMoreOpen, mobileSearchOpen]);
 
   function watchKey(item) {
     const type = item.media_type || (item.first_air_date ? 'tv' : 'movie');
@@ -267,6 +271,8 @@ export default function App() {
   }
 
   async function openDetails(item) {
+    setMobileSearchOpen(false);
+    setMobileMoreOpen(false);
     const requestId = ++detailRequest.current;
     const type = item.media_type || (item.first_air_date ? 'tv' : 'movie');
     const resume = watchHistory.find(entry => entry.key === watchKey(item));
@@ -519,12 +525,12 @@ export default function App() {
 
   const heading = ({home:'Em destaque', movies:'Filmes', series:'Séries', favorites:'Minha lista', continue:'Continuar assistindo', history:'Histórico', search:'Resultados da busca', admin:'Painel administrativo'})[section] || CATS[section]?.[0];
 
-  function go(next) { setSection(next); setQuery(''); setSelected(null); }
+  function go(next) { setSection(next); setQuery(''); setSelected(null); setMobileSearchOpen(false); setMobileMoreOpen(false); }
 
-  return <div className="app">
+  return <div className={`app${selected || authOpen ? ' has-modal' : ''}`}>
     <header className="topbar">
-      <button className="brand" onClick={() => go('home')}><span className="brand-mark">N</span><span>NERO<span className="brand-light">CINE</span></span></button>
-      <nav className="nav">
+      <button className="brand" onClick={() => go('home')} aria-label="NERO CINE — início"><span className="brand-mark">N</span><span>NERO<span className="brand-light">CINE</span></span></button>
+      <nav className="nav" aria-label="Navegação principal">
         <button className={section==='home'?'active':''} onClick={()=>go('home')}>Início</button>
         <button className={section==='movies'?'active':''} onClick={()=>go('movies')}>Filmes</button>
         <button className={section==='series'?'active':''} onClick={()=>go('series')}>Séries</button>
@@ -534,12 +540,33 @@ export default function App() {
         {Object.entries(CATS).map(([k,c])=><button key={k} className={section===k?'active':''} onClick={()=>go(k)}>{c[0]}</button>)}
         {isAdmin && <button onClick={()=>go('admin')}>Admin</button>}
       </nav>
-      <div className="top-actions">
-        <div className="searchbox"><Search size={17}/><input value={query} onChange={e=>{setQuery(e.target.value);setSection(e.target.value?'search':'home')}} placeholder="Buscar títulos..."/>{query && <button aria-label="Limpar busca" onClick={()=>go('home')}><X size={15}/></button>}</div>
-        {user ? <button className="user-chip" onClick={logout}><User size={16}/><span>Sair</span><LogOut size={15}/></button> : <button className="login-btn" onClick={()=>setAuthOpen(true)}><LogIn size={16}/> Entrar</button>}
+      <div className={`top-actions${mobileSearchOpen ? ' mobile-search-open' : ''}`}>
+        <button type="button" className="mobile-search-toggle" onClick={()=>setMobileSearchOpen(open=>!open)} aria-label={mobileSearchOpen ? 'Fechar busca' : 'Abrir busca'} aria-expanded={mobileSearchOpen}><Search size={19}/></button>
+        <div className="searchbox"><Search size={17}/><input aria-label="Buscar filmes e séries" value={query} onChange={e=>{setQuery(e.target.value);setSection(e.target.value?'search':'home')}} placeholder="Buscar filmes e séries..."/>{query && <button aria-label="Limpar busca" onClick={()=>{setQuery('');setResults([]);setSection('home');}}><X size={15}/></button>}</div>
+        {user ? <button className="user-chip" onClick={logout} aria-label="Sair da conta"><User size={16}/><span>Sair</span><LogOut size={15}/></button> : <button className="login-btn" onClick={()=>setAuthOpen(true)} aria-label="Entrar"><LogIn size={16}/><span>Entrar</span></button>}
       </div>
     </header>
     <InstallApp />
+    <nav className="mobile-bottom-nav" aria-label="Navegação do celular">
+      <button type="button" className={section==='home'?'active':''} onClick={()=>go('home')}><Home size={19}/><span>Início</span></button>
+      <button type="button" className={section==='movies'?'active':''} onClick={()=>go('movies')}><Film size={19}/><span>Filmes</span></button>
+      <button type="button" className={section==='series'?'active':''} onClick={()=>go('series')}><Tv size={19}/><span>Séries</span></button>
+      <button type="button" className={section==='favorites'?'active':''} onClick={()=>go('favorites')}><Heart size={19}/><span>Minha lista</span></button>
+      <button type="button" className={mobileMoreOpen?'active':''} onClick={()=>setMobileMoreOpen(open=>!open)} aria-expanded={mobileMoreOpen}><Menu size={19}/><span>Mais</span></button>
+    </nav>
+    {mobileMoreOpen && <div className="mobile-more-backdrop" onClick={()=>setMobileMoreOpen(false)}>
+      <section className="mobile-more-sheet" role="dialog" aria-modal="true" aria-label="Mais opções" onClick={event=>event.stopPropagation()}>
+        <div className="mobile-more-handle"/>
+        <div className="mobile-more-heading"><div><b>Explorar NERO CINE</b><small>Mais opções de navegação</small></div><button type="button" onClick={()=>setMobileMoreOpen(false)} aria-label="Fechar menu"><X size={19}/></button></div>
+        <div className="mobile-more-grid">
+          <button type="button" onClick={()=>go('continue')}><Play size={18}/><span>Continuar assistindo</span></button>
+          <button type="button" onClick={()=>go('history')}><History size={18}/><span>Histórico</span></button>
+          {Object.entries(CATS).map(([k,c])=><button type="button" key={k} onClick={()=>go(k)}><Clapperboard size={18}/><span>{c[0]}</span></button>)}
+          {isAdmin && <button type="button" onClick={()=>go('admin')}><Shield size={18}/><span>Painel administrativo</span></button>}
+          {user && <button type="button" onClick={()=>{logout();setMobileMoreOpen(false);}}><LogOut size={18}/><span>Sair da conta</span></button>}
+        </div>
+      </section>
+    </div>}
 
     {section==='home' && <section className="hero" onMouseEnter={()=>rot.setPaused(true)} onMouseLeave={()=>rot.setPaused(false)} onFocus={()=>rot.setPaused(true)} onBlur={()=>rot.setPaused(false)}><div className="hero-bg" key={featured.id} style={backdrop(featured)?{backgroundImage:`linear-gradient(90deg,#090910 5%,rgba(9,9,16,.78) 45%,rgba(9,9,16,.1)),linear-gradient(0deg,#090910,transparent 55%),url("${backdrop(featured)}")`}:{}}/>
       <div className="hero-content" key={featured.id}>
