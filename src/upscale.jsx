@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Cast, Rewind, FastForward } from 'lucide-react';
 
 const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
 // Upscale espacial por interpolação bicúbica e nitidez limitada pelo contraste local.
@@ -20,7 +21,7 @@ function getOutputSize(sourceSize, quality) {
   return [Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale))];
 }
 
-export function Player({ src, initialTime = 0, onProgress, onEnded }) {
+export function Player({ src, initialTime = 0, onProgress, onEnded, onPlaybackEvent, remoteCommand }) {
   const box = useRef(null);
   const video = useRef(null);
   const canvas = useRef(null);
@@ -30,7 +31,14 @@ export function Player({ src, initialTime = 0, onProgress, onEnded }) {
   const [muted, setMuted] = useState(false);
   const [time, setTime] = useState(0);
   const [erro, setErro] = useState('');
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [castMessage, setCastMessage] = useState('');
+  const [subtitleTracks, setSubtitleTracks] = useState([]);
+  const [audioTracks, setAudioTracks] = useState([]);
+  const [subtitleChoice, setSubtitleChoice] = useState(() => { try { return localStorage.getItem('nero-subtitle-choice') || 'auto'; } catch (_) { return 'auto'; } });
+  const [audioChoice, setAudioChoice] = useState('0');
   const restoredTime = useRef(false);
+  const applyingRemote = useRef(false);
   const enhanced = quality !== 'original';
   const out = getOutputSize(size, quality);
   const outWidth = out[0];
@@ -127,11 +135,66 @@ export function Player({ src, initialTime = 0, onProgress, onEnded }) {
     };
   }, [enhanced, size, outWidth, outHeight]);
 
+
+  useEffect(() => {
+    if (!video.current || !remoteCommand || !remoteCommand.receivedAt) return;
+    const media = video.current;
+    applyingRemote.current = true;
+    if (Number.isFinite(remoteCommand.time)) media.currentTime = Math.max(0, remoteCommand.time);
+    if (remoteCommand.action === 'play') media.play().catch(() => {});
+    else if (remoteCommand.action === 'pause') media.pause();
+    const release = window.setTimeout(() => { applyingRemote.current = false; }, 500);
+    return () => window.clearTimeout(release);
+  }, [remoteCommand?.receivedAt]);
+
   const toggle = () => {
     if (!video.current) return;
     if (video.current.paused) video.current.play().catch(() => setErro('Não foi possível iniciar a reprodução.'));
     else video.current.pause();
   };
+
+
+  function chooseSubtitle(value) {
+    setSubtitleChoice(value);
+    try { localStorage.setItem('nero-subtitle-choice', value); } catch (_) {}
+    const tracks = video.current?.textTracks ? Array.from(video.current.textTracks) : [];
+    const portuguese = tracks.findIndex(track => /^pt([_-]|$)/i.test(track.language || ''));
+    const preferred = portuguese >= 0 ? portuguese : 0;
+    tracks.forEach((track,index)=>{ track.mode = value === 'off' ? 'disabled' : value === 'auto' ? (index === preferred ? 'showing' : 'disabled') : ((track.language || `track-${index}`) === value ? 'showing' : 'disabled'); });
+  }
+
+  function chooseAudio(value) {
+    setAudioChoice(value);
+    const tracks = video.current?.audioTracks ? Array.from(video.current.audioTracks) : [];
+    tracks.forEach((track,index)=>{ track.enabled = String(index) === value; });
+  }
+
+  async function castVideo() {
+    const media = video.current;
+    if (!media) return;
+    setCastMessage('');
+    try {
+      // Safari/iOS exposes the native AirPlay target picker on HTMLVideoElement.
+      if (typeof media.webkitShowPlaybackTargetPicker === 'function') {
+        media.webkitShowPlaybackTargetPicker();
+        return;
+      }
+      // The Remote Playback API can expose compatible external playback devices.
+      if (media.remote && typeof media.remote.prompt === 'function') {
+        await media.remote.prompt();
+        return;
+      }
+      setCastMessage('Este navegador não oferece transmissão direta para esta fonte. Use o espelhamento nativo do aparelho.');
+    } catch (_) {
+      setCastMessage('Não foi possível abrir a lista de dispositivos. Confira se a TV está na mesma rede e aceita AirPlay ou reprodução remota.');
+    }
+  }
+
+  function changePlaybackRate(value) {
+    const next = Number(value);
+    setPlaybackRate(next);
+    if (video.current) video.current.playbackRate = next;
+  }
 
   return <>
     <div className="video-frame up" ref={box}>
@@ -142,14 +205,27 @@ export function Player({ src, initialTime = 0, onProgress, onEnded }) {
         preload="metadata"
         onLoadedMetadata={event => {
           setSize([event.target.videoWidth, event.target.videoHeight]);
+          event.target.playbackRate = playbackRate;
+          const textTracks = event.target.textTracks ? Array.from(event.target.textTracks) : [];
+          const audio = event.target.audioTracks ? Array.from(event.target.audioTracks) : [];
+          setSubtitleTracks(textTracks.map((track,index)=>({ index, label:track.label || track.language || `Legenda ${index+1}`, language:track.language || '' })));
+          setAudioTracks(audio.map((track,index)=>({ index, label:track.label || track.language || `Áudio ${index+1}`, language:track.language || '' })));
+          const portugueseAudio = audio.findIndex(track => /^pt([_-]|$)/i.test(track.language || ''));
+          const selectedAudio = audioChoice === '0' && portugueseAudio >= 0 ? portugueseAudio : Number(audioChoice);
+          if (audio.length) setAudioChoice(String(selectedAudio));
+          audio.forEach((track,index)=>{ track.enabled = index === selectedAudio; });
+          const portugueseSubtitle = textTracks.findIndex(track => /^pt([_-]|$)/i.test(track.language || ''));
+          const selectedSubtitle = portugueseSubtitle >= 0 ? portugueseSubtitle : 0;
+          textTracks.forEach((track,index)=>{ track.mode = subtitleChoice === 'off' ? 'disabled' : subtitleChoice === 'auto' ? (index === selectedSubtitle ? 'showing' : 'disabled') : ((track.language || `track-${index}`) === subtitleChoice ? 'showing' : 'disabled'); });
           if (!restoredTime.current && Number.isFinite(initialTime) && initialTime > 3 && initialTime < event.target.duration - 3) {
             event.target.currentTime = initialTime;
           }
           restoredTime.current = true;
           setErro('');
         }}
-        onPlay={() => setPlay(true)}
-        onPause={() => setPlay(false)}
+        onPlay={event => { setPlay(true); if (!applyingRemote.current) onPlaybackEvent?.({ action: 'play', time: event.currentTarget.currentTime }); }}
+        onPause={event => { setPlay(false); if (!applyingRemote.current) onPlaybackEvent?.({ action: 'pause', time: event.currentTarget.currentTime }); }}
+        onSeeked={event => { if (!applyingRemote.current) onPlaybackEvent?.({ action: 'time', time: event.currentTarget.currentTime }); }}
         onTimeUpdate={event => {
           setTime(event.target.currentTime);
           onProgress?.(event.target.currentTime, event.target.duration);
@@ -176,6 +252,15 @@ export function Player({ src, initialTime = 0, onProgress, onEnded }) {
         </div>
       </>}
     </div>
+    <div className="up-extended-controls">
+      <button type="button" onClick={()=>{if(video.current) video.current.currentTime=Math.max(0,video.current.currentTime-10);}} title="Voltar 10 segundos"><Rewind size={15}/> -10s</button>
+      <button type="button" onClick={()=>{if(video.current) video.current.currentTime=Math.min(video.current.duration||Infinity,video.current.currentTime+10);}} title="Avançar 10 segundos"><FastForward size={15}/> +10s</button>
+      <label>Velocidade<select value={playbackRate} onChange={event=>changePlaybackRate(event.target.value)}><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1">1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="1.75">1,75×</option><option value="2">2×</option></select></label>
+      {subtitleTracks.length>0 && <label>Legendas<select value={subtitleChoice} onChange={event=>chooseSubtitle(event.target.value)}><option value="auto">Automático</option><option value="off">Desativadas</option>{subtitleTracks.map(track=><option key={track.index} value={track.language || `track-${track.index}`}>{track.label}</option>)}</select></label>}
+      {audioTracks.length>1 && <label>Áudio<select value={audioChoice} onChange={event=>chooseAudio(event.target.value)}>{audioTracks.map(track=><option key={track.index} value={String(track.index)}>{track.label}</option>)}</select></label>}
+      <button type="button" onClick={castVideo}><Cast size={15}/> Transmitir</button>
+    </div>
+    {castMessage && <p className="cast-inline-message" role="status">{castMessage}</p>}
     <div className="up-info">
       <label className="up-quality-select">Qualidade de saída
         <select value={quality} onChange={event => { setErro(''); setQuality(event.target.value); }}>

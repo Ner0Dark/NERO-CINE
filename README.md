@@ -36,3 +36,7 @@ Esta atualização inclui um perfil de compatibilidade para LG webOS TV 5.x / Ch
 ## Instalar como aplicativo (PWA)
 
 O Nero Cine inclui um manifesto PWA, ícones de instalação e um service worker leve. Consulte [PWA-INSTALAR.md](./PWA-INSTALAR.md) para as instruções de instalação no Chrome (Android/desktop) e na Tela de Início do iPhone/iPad.
+
+## Recursos adicionados nesta edição
+
+Consulte `ATUALIZACAO-FUNCIONALIDADES.md` para a lista de novidades, limites e instruções para habilitar sincronização e CineParty pelo Supabase. Para sincronizar histórico, favoritos e coleções, execute `supabase/upgrade_features.sql` no SQL Editor do projeto Supabase e mantenha `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` configuradas no serviço de hospedagem.

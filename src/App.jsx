@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search, Play, Plus, Check, X, Menu, Clapperboard, Film, Tv,
-  Heart, LogIn, LogOut, Shield, Sparkles, ChevronRight, User, History, SkipForward, Trash2, Home
+  Heart, LogIn, LogOut, Shield, Sparkles, ChevronRight, User, History, SkipForward, Trash2, Home, CalendarDays, Users, Star, Shuffle, ListPlus
 } from 'lucide-react';
 import { supabase } from './supabase';
 import { DEMO, demoFor } from './demo';
@@ -11,6 +11,7 @@ import { Player } from './upscale';
 import { EmbedPlayer } from './EmbedPlayer';
 import { LazyImage } from './LazyImage';
 import { InstallApp } from './InstallApp';
+import { AdvancedSearchPanel, DiscoverPanel, CollectionManager, ReleasePanel, WrappedPanel, CastStrip, PersonPanel, CinePartyPanel } from './feature-panels';
 import './fx.css';
 
 const API = 'https://api.themoviedb.org/3';
@@ -40,14 +41,17 @@ export default function App() {
   const [section, setSection] = useState('home');
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const [desktopMoreOpen, setDesktopMoreOpen] = useState(false);
   const [movies, setMovies] = useState([]);
   const [series, setSeries] = useState([]);
   const [trending, setTrending] = useState([]);
+  const [recommendations, setRecommendations] = useState([]);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [favorites, setFavorites] = useState(() => load('nero2-favs', []));
   const [watchHistory, setWatchHistory] = useState(() => load('nero2-watch-history', []));
   const lastProgressSave = useRef(0);
+  const lastVideoCheckpoint = useRef({ key: '', time: 0, pending: 0 });
   const [selected, setSelected] = useState(null);
   const [trailer, setTrailer] = useState('');
   const [user, setUser] = useState(null);
@@ -77,6 +81,30 @@ export default function App() {
   const [playerName, setPlayerName] = useState('');
   const [playerMovieUrl, setPlayerMovieUrl] = useState('');
   const [playerSeriesUrl, setPlayerSeriesUrl] = useState('');
+  const [advancedFilters, setAdvancedFilters] = useState({ type: 'movie', genre: '', year: '', rating: '', sort: 'popularity.desc' });
+  const [advancedResults, setAdvancedResults] = useState([]);
+  const [advancedLoading, setAdvancedLoading] = useState(false);
+  const [mood, setMood] = useState('');
+  const [discoveryItems, setDiscoveryItems] = useState([]);
+  const [discoveryLoading, setDiscoveryLoading] = useState(false);
+  const [releaseMovies, setReleaseMovies] = useState([]);
+  const [releaseSeries, setReleaseSeries] = useState([]);
+  const [releaseLoading, setReleaseLoading] = useState(false);
+  const [collections, setCollections] = useState(() => load('nero2-collections', []));
+  const [collectionTarget, setCollectionTarget] = useState('');
+  const [activeCollection, setActiveCollection] = useState(null);
+  const [credits, setCredits] = useState({ cast: [], crew: [] });
+  const [movieCollection, setMovieCollection] = useState(null);
+  const [cloudLoaded, setCloudLoaded] = useState(false);
+  const [person, setPerson] = useState(null);
+  const [personDetails, setPersonDetails] = useState(null);
+  const [personCredits, setPersonCredits] = useState(null);
+  const [partyRoom, setPartyRoom] = useState('');
+  const [partyStatus, setPartyStatus] = useState('');
+  const [partyIncoming, setPartyIncoming] = useState(null);
+  const [partyPlayback, setPartyPlayback] = useState(null);
+  const partyChannel = useRef(null);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(() => typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'granted');
 
   const [toast, setToast] = useState('');
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2200); return () => clearTimeout(t); }, [toast]);
@@ -117,12 +145,46 @@ export default function App() {
   }, [key]);
 
   useEffect(() => {
+    if (!key || !favorites.length) { setRecommendations([]); return; }
+    let alive = true;
+    const seeds = favorites.slice(0, 3).map(entry => entry.item).filter(Boolean);
+    Promise.all(seeds.map(async item => {
+      const type = item.media_type || (item.first_air_date ? 'tv' : 'movie');
+      const response = await fetch(`${API}/${type}/${item.id}/recommendations?api_key=${key}&language=pt-BR`);
+      if (!response.ok) return [];
+      const data = await response.json();
+      return (data.results || []).map(result => ({ ...result, media_type: type }));
+    })).then(lists => {
+      if (!alive) return;
+      const seen = new Set(seeds.map(item => `${item.media_type}-${item.id}`));
+      setRecommendations(lists.flat().filter(item => { const id = `${item.media_type}-${item.id}`; if (seen.has(id)) return false; seen.add(id); return true; }).sort((a,b)=>(b.popularity||0)-(a.popularity||0)).slice(0,18));
+    }).catch(() => { if (alive) setRecommendations([]); });
+    return () => { alive = false; };
+  }, [key, favorites]);
+
+  useEffect(() => {
     save('nero2-favs', favorites);
   }, [favorites]);
 
   useEffect(() => {
     save('nero2-watch-history', watchHistory);
   }, [watchHistory]);
+  useEffect(() => { save('nero2-collections', collections); }, [collections]);
+  useEffect(() => {
+    if (!supabase || !user || !cloudLoaded) return;
+    const timer = setTimeout(() => {
+      supabase.from('user_library').upsert({
+        user_id: user.id,
+        watch_history: watchHistory,
+        favorites,
+        collections,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'user_id' }).then(({ error }) => {
+        if (error) console.info('Não foi possível sincronizar a biblioteca:', error.message);
+      });
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [user?.id, cloudLoaded, watchHistory, favorites, collections]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -135,10 +197,44 @@ export default function App() {
     const current = session?.user || null;
     setUser(current);
     setIsAdmin(false);
+    setCloudLoaded(false);
     if (current && supabase) {
-      const { data } = await supabase.from('profiles').select('role').eq('id', current.id).maybeSingle();
-      setIsAdmin(data?.role === 'admin');
+      const [{ data: profile }, { data: library, error: libraryError }] = await Promise.all([
+        supabase.from('profiles').select('role').eq('id', current.id).maybeSingle(),
+        supabase.from('user_library').select('watch_history,favorites,collections').eq('user_id', current.id).maybeSingle()
+      ]);
+      setIsAdmin(profile?.role === 'admin');
+      if (!libraryError && library) {
+        if (Array.isArray(library.watch_history)) setWatchHistory(local => {
+          const merged = new Map();
+          [...library.watch_history, ...local].forEach(entry => {
+            const previous = merged.get(entry.key);
+            if (!previous || Number(entry.updatedAt||0) >= Number(previous.updatedAt||0)) merged.set(entry.key, entry);
+          });
+          return [...merged.values()].sort((a,b)=>(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0)).slice(0,40);
+        });
+        if (Array.isArray(library.favorites)) setFavorites(local => {
+          const merged = new Map();
+          [...library.favorites, ...local].forEach(entry => merged.set(entry.key, entry));
+          return [...merged.values()];
+        });
+        if (Array.isArray(library.collections)) setCollections(local => {
+          const merged = new Map(library.collections.map(collection => [collection.id, collection]));
+          local.forEach(collection => {
+            const remote = merged.get(collection.id);
+            if (!remote) merged.set(collection.id, collection);
+            else {
+              const items = new Map([...(remote.items||[]), ...(collection.items||[])].map(item => [item.key, item]));
+              merged.set(collection.id, { ...remote, ...collection, items: [...items.values()] });
+            }
+          });
+          return [...merged.values()];
+        });
+      } else if (libraryError) {
+        console.info('Sincronização da biblioteca indisponível. Execute supabase/upgrade_features.sql.', libraryError.message);
+      }
     }
+    setCloudLoaded(true);
   }
 
   useEffect(() => {
@@ -270,15 +366,17 @@ export default function App() {
     });
   }
 
-  async function openDetails(item) {
+  async function openDetails(item, resumeOverride = null) {
     setMobileSearchOpen(false);
     setMobileMoreOpen(false);
+    setDesktopMoreOpen(false);
+    setPartyPlayback(null);
     const requestId = ++detailRequest.current;
     const type = item.media_type || (item.first_air_date ? 'tv' : 'movie');
-    const resume = watchHistory.find(entry => entry.key === watchKey(item));
+    const resume = resumeOverride || watchHistory.find(entry => entry.key === watchKey(item));
     setSeason(resume?.season ?? 1);
     setEpisode(resume?.episode ?? 1);
-    recordWatch(item, resume ? {} : (type === 'tv' ? { season: 1, episode: 1 } : {}));
+    recordWatch(item, resume ? { ...(resume.season ? { season: resume.season } : {}), ...(resume.episode ? { episode: resume.episode } : {}) } : (type === 'tv' ? { season: 1, episode: 1 } : {}));
     setSelected(item);
     setTrailer('');
     setTvSeasons([]);
@@ -369,6 +467,74 @@ export default function App() {
       });
     return () => { alive = false; };
   }, [selected?.id, selected?.media_type, selected?.first_air_date, season, key, tvSeasons.length]);
+
+
+  // Carrega elenco, equipe e filmografia a partir dos créditos oficiais da TMDB.
+  useEffect(() => {
+    if (!selected || !key || selected.art) { setCredits({ cast: [], crew: [] }); return; }
+    let alive = true;
+    const type = selected.media_type || (selected.first_air_date ? 'tv' : 'movie');
+    fetch(`${API}/${type}/${selected.id}/credits?api_key=${key}&language=pt-BR`)
+      .then(response => response.ok ? response.json() : Promise.reject(new Error('Créditos indisponíveis.')))
+      .then(data => { if (alive) setCredits({ cast: data.cast || [], crew: data.crew || data.created_by || [] }); })
+      .catch(() => { if (alive) setCredits({ cast: [], crew: [] }); });
+    return () => { alive = false; };
+  }, [selected?.id, selected?.media_type, selected?.first_air_date, key]);
+
+  useEffect(() => {
+    if (!selected || !key || selected.art || (selected.media_type === 'tv' || selected.first_air_date)) { setMovieCollection(null); return; }
+    let alive = true;
+    fetch(`${API}/movie/${selected.id}?api_key=${key}&language=pt-BR`)
+      .then(response => response.ok ? response.json() : null)
+      .then(details => {
+        if (!alive || !details?.belongs_to_collection?.id) { if (alive) setMovieCollection(null); return null; }
+        return fetch(`${API}/collection/${details.belongs_to_collection.id}?api_key=${key}&language=pt-BR`)
+          .then(response => response.ok ? response.json() : null);
+      })
+      .then(collection => { if (alive) setMovieCollection(collection || null); })
+      .catch(() => { if (alive) setMovieCollection(null); });
+    return () => { alive = false; };
+  }, [selected?.id, selected?.media_type, selected?.first_air_date, key]);
+
+  useEffect(() => {
+    if (!person || !key) { setPersonDetails(null); setPersonCredits(null); return; }
+    let alive = true;
+    Promise.all([
+      fetch(`${API}/person/${person.id}?api_key=${key}&language=pt-BR`).then(r => r.ok ? r.json() : Promise.reject(new Error('Pessoa indisponível'))),
+      fetch(`${API}/person/${person.id}/combined_credits?api_key=${key}&language=pt-BR`).then(r => r.ok ? r.json() : Promise.reject(new Error('Filmografia indisponível')))
+    ]).then(([details, filmography]) => {
+      if (alive) { setPersonDetails(details); setPersonCredits(filmography); }
+    }).catch(() => { if (alive) { setPersonDetails(null); setPersonCredits(null); } });
+    return () => { alive = false; };
+  }, [person?.id, key]);
+
+  // CineParty usa Supabase Realtime para compartilhar seleção de título entre aparelhos.
+  useEffect(() => {
+    if (!partyRoom || !supabase) return undefined;
+    let active = true;
+    const channel = supabase.channel(`nero-cine-party-${partyRoom}`, { config: { broadcast: { self: false } } })
+      .on('broadcast', { event: 'selection' }, message => {
+        if (active && message?.payload?.id) setPartyIncoming(message.payload);
+      })
+      .on('broadcast', { event: 'playback' }, message => {
+        if (active && message?.payload?.action) setPartyPlayback({ ...message.payload, receivedAt: Date.now() });
+      })
+      .subscribe(status => {
+        if (!active) return;
+        setPartyStatus(status === 'SUBSCRIBED' ? 'Conectado à sala' : status === 'CHANNEL_ERROR' ? 'Falha ao conectar' : 'Conectando à sala…');
+      });
+    partyChannel.current = channel;
+    return () => {
+      active = false;
+      partyChannel.current = null;
+      supabase.removeChannel(channel);
+    };
+  }, [partyRoom]);
+
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('cineparty');
+    if (code) setPartyRoom(code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8));
+  }, []);
 
   function toggleFavorite(item) {
     const id = `${item.media_type || (item.first_air_date ? 'tv' : 'movie')}-${item.id}`;
@@ -472,15 +638,169 @@ export default function App() {
   function handleVideoProgress(currentTime, duration) {
     if (!selected || !Number.isFinite(currentTime) || !Number.isFinite(duration) || duration <= 0) return;
     const now = Date.now();
+    const key = watchKey(selected);
+    const checkpoint = lastVideoCheckpoint.current;
+    if (checkpoint.key !== key) { checkpoint.key = key; checkpoint.pending = 0; }
+    else if (currentTime >= checkpoint.time && currentTime - checkpoint.time <= 5) { checkpoint.pending += currentTime - checkpoint.time; }
+    checkpoint.key = key;
+    checkpoint.time = currentTime;
     if (now - lastProgressSave.current < 8000) return;
     lastProgressSave.current = now;
-    recordWatch(selected, { progress: currentTime, duration, completed: false });
+    const previous = watchHistory.find(entry => entry.key === key);
+    const watchedSeconds = (Number(previous?.watchedSeconds) || 0) + checkpoint.pending;
+    checkpoint.pending = 0;
+    recordWatch(selected, { progress: currentTime, duration, watchedSeconds, completed: false });
+    if (partyChannel.current) {
+      partyChannel.current.send({ type: 'broadcast', event: 'playback', payload: { action: 'time', time: currentTime, duration, sentAt: now } });
+    }
+  }
+
+  function sendPartyPlayback(action, time) {
+    if (!partyChannel.current) return;
+    partyChannel.current.send({ type: 'broadcast', event: 'playback', payload: { action, time: Number(time) || 0, sentAt: Date.now() } });
   }
 
   function handleVideoEnded() {
     if (selected) recordWatch(selected, { progress: 0, duration: 0, completed: true });
     if (selected?.media_type === 'tv' || selected?.first_air_date) playNextEpisode();
     else setToast('Reprodução concluída.');
+  }
+
+
+  async function runAdvancedSearch() {
+    if (!key) { setToast('Configure a chave TMDB para usar a busca avançada.'); return; }
+    setAdvancedLoading(true);
+    try {
+      const types = advancedFilters.type === 'multi' ? ['movie', 'tv'] : [advancedFilters.type];
+      const lists = await Promise.all(types.map(async type => {
+        const params = new URLSearchParams({ api_key: key, language: 'pt-BR', page: '1' });
+        const endpoint = query.trim() ? `search/${type}` : `discover/${type}`;
+        if (query.trim()) params.set('query', query.trim());
+        else params.set('sort_by', advancedFilters.sort || 'popularity.desc');
+        if (!query.trim() && advancedFilters.genre) params.set('with_genres', advancedFilters.genre);
+        if (!query.trim() && advancedFilters.rating) params.set('vote_average.gte', advancedFilters.rating);
+        if (!query.trim() && type === 'movie' && advancedFilters.year) params.set('primary_release_year', advancedFilters.year);
+        if (!query.trim() && type === 'tv' && advancedFilters.year) params.set('first_air_date_year', advancedFilters.year);
+        const response = await fetch(`${API}/${endpoint}?${params.toString()}`);
+        if (!response.ok) throw new Error('A TMDB não conseguiu executar os filtros.');
+        const data = await response.json();
+        let items = (data.results || []).map(item => ({ ...item, media_type: type }));
+        if (query.trim()) items = items.filter(item => (!advancedFilters.genre || (item.genre_ids||[]).includes(Number(advancedFilters.genre))) && (!advancedFilters.rating || Number(item.vote_average||0) >= Number(advancedFilters.rating)) && (!advancedFilters.year || String(item.release_date||item.first_air_date||'').startsWith(advancedFilters.year)));
+        return items;
+      }));
+      setAdvancedResults(lists.flat().sort((a,b) => (b.popularity||0)-(a.popularity||0)));
+      setSection('search'); setQuery(''); setResults([]);
+    } catch (error) { setToast(error.message || 'Erro na busca avançada.'); }
+    finally { setAdvancedLoading(false); }
+  }
+
+  async function discoverMood(genres) {
+    if (!key) { setToast('Configure a chave TMDB para descobrir títulos.'); return; }
+    setMood(genres); setDiscoveryLoading(true); setSection('discover');
+    try {
+      const [movieResponse, tvResponse] = await Promise.all([
+        fetch(`${API}/discover/movie?api_key=${key}&language=pt-BR&with_genres=${encodeURIComponent(genres)}&sort_by=popularity.desc`),
+        fetch(`${API}/discover/tv?api_key=${key}&language=pt-BR&with_genres=${encodeURIComponent(genres)}&sort_by=popularity.desc`)
+      ]);
+      if (!movieResponse.ok || !tvResponse.ok) throw new Error('Não foi possível carregar as recomendações.');
+      const [movieData, tvData] = await Promise.all([movieResponse.json(), tvResponse.json()]);
+      setDiscoveryItems([
+        ...(movieData.results||[]).map(item=>({...item,media_type:'movie'})),
+        ...(tvData.results||[]).map(item=>({...item,media_type:'tv'}))
+      ].sort((a,b)=>(b.popularity||0)-(a.popularity||0)).slice(0,40));
+    } catch (error) { setToast(error.message || 'Erro ao descobrir títulos.'); }
+    finally { setDiscoveryLoading(false); }
+  }
+
+  function surpriseMe() {
+    const pool = [...trending, ...movies, ...series].filter(item => item.poster_path || item.backdrop_path);
+    if (!pool.length) { setToast('O catálogo ainda está carregando.'); return; }
+    const item = pool[Math.floor(Math.random() * pool.length)];
+    openDetails(item);
+    setToast(`Sua próxima sessão: ${titleOf(item)}`);
+  }
+
+  async function loadReleases() {
+    setDesktopMoreOpen(false); setMobileMoreOpen(false);
+    if (!key) { setToast('Configure a chave TMDB para consultar lançamentos.'); return; }
+    setReleaseLoading(true); setSection('releases');
+    try {
+      const [moviesResponse, seriesResponse] = await Promise.all([
+        fetch(`${API}/movie/upcoming?api_key=${key}&language=pt-BR&region=BR&page=1`),
+        fetch(`${API}/tv/on_the_air?api_key=${key}&language=pt-BR&page=1`)
+      ]);
+      if (!moviesResponse.ok || !seriesResponse.ok) throw new Error('Não foi possível carregar o calendário.');
+      const [movieData, seriesData] = await Promise.all([moviesResponse.json(), seriesResponse.json()]);
+      setReleaseMovies(movieData.results || []); setReleaseSeries(seriesData.results || []);
+    } catch (error) { setToast(error.message || 'Erro ao consultar lançamentos.'); }
+    finally { setReleaseLoading(false); }
+  }
+
+  function enableReleaseNotifications() {
+    if (!('Notification' in window)) { setToast('Este navegador não oferece notificações.'); return; }
+    Notification.requestPermission().then(permission => {
+      const enabled = permission === 'granted';
+      setNotificationsEnabled(enabled);
+      setToast(enabled ? 'Permissão de avisos ativada neste dispositivo.' : 'Permissão de notificações não concedida.');
+      if (enabled) {
+        const today = new Date().toISOString().slice(0,10);
+        const todayItems = [...releaseMovies.map(item=>({...item,media_type:'movie'})), ...releaseSeries.map(item=>({...item,media_type:'tv'}))]
+          .filter(item => (item.release_date || item.first_air_date || '').slice(0,10) === today);
+        if (todayItems.length) new Notification('Nero Cine — estreias de hoje', { body: todayItems.slice(0,3).map(titleOf).join(', ') });
+      }
+    }).catch(()=>setToast('Não foi possível ativar os avisos.'));
+  }
+
+  function createCollection(name) {
+    const collection = { id: `col-${Date.now()}`, name, items: [] };
+    setCollections(old => [...old, collection]);
+    setToast(`Coleção “${name}” criada.`);
+  }
+
+  function deleteCollection(id) {
+    setCollections(old => old.filter(collection => collection.id !== id));
+    if (activeCollection === id) { setActiveCollection(null); setSection('collections'); }
+  }
+
+  function addToCollection() {
+    if (!selected || !collectionTarget) { setToast('Escolha uma coleção primeiro.'); return; }
+    const key = watchKey(selected);
+    setCollections(old => old.map(collection => collection.id !== collectionTarget ? collection : {
+      ...collection,
+      items: collection.items.some(entry=>entry.key===key) ? collection.items : [...collection.items, { key, item: selected }]
+    }));
+    setToast('Título adicionado à coleção.');
+  }
+
+  function removeFromActiveCollection() {
+    if (!activeCollection || !selected) return;
+    const key = watchKey(selected);
+    setCollections(old => old.map(collection => collection.id === activeCollection
+      ? { ...collection, items: collection.items.filter(entry => entry.key !== key) }
+      : collection));
+    setToast('Título removido da coleção.');
+  }
+
+  function openCollection(id) { setActiveCollection(id); setSection('collectionDetail'); setSelected(null); }
+
+  async function sendPartySelection() {
+    if (!partyChannel.current || !selected) { setToast('Entre ou crie uma sala primeiro.'); return; }
+    const type = selected.media_type || (selected.first_air_date ? 'tv' : 'movie');
+    const payload = { id: selected.id, mediaType: type, title: titleOf(selected), season, episode, sentAt: Date.now() };
+    const result = await partyChannel.current.send({ type: 'broadcast', event: 'selection', payload });
+    setToast(result === 'ok' ? 'Seleção compartilhada com a sala.' : 'Não foi possível compartilhar agora.');
+  }
+
+  async function applyPartyIncoming() {
+    if (!partyIncoming) return;
+    const type = partyIncoming.mediaType === 'tv' ? 'tv' : 'movie';
+    try {
+      const response = await fetch(`${API}/${type}/${partyIncoming.id}?api_key=${key}&language=pt-BR`);
+      const data = response.ok ? await response.json() : { id: partyIncoming.id, title: partyIncoming.title, name: partyIncoming.title, media_type: type };
+      const item = { ...data, media_type: type };
+      openDetails(item, type === 'tv' ? { season: Number(partyIncoming.season)||1, episode: Number(partyIncoming.episode)||1 } : null);
+      setPartyIncoming(null);
+    } catch { setToast('Não foi possível abrir o título compartilhado.'); }
   }
 
   function clearWatchHistory() {
@@ -518,14 +838,16 @@ export default function App() {
     if (section === 'series') return series;
     if (section === 'favorites') return favorites.map(x => x.item);
     if (section === 'continue' || section === 'history') return watchHistory.map(entry => entry.item);
-    if (section === 'search') return [...livre.filter(m => m.title.toLowerCase().includes(query.trim().toLowerCase())), ...results];
+    if (section === 'search') return advancedResults.length ? advancedResults : [...livre.filter(m => (m.title||'').toLowerCase().includes(query.trim().toLowerCase())), ...results];
+    if (section === 'discover') return discoveryItems;
+    if (section === 'collectionDetail') return collections.find(collection=>collection.id===activeCollection)?.items.map(entry=>entry.item) || [];
     if (CATS[section]) return catItems;
     return trending;
-  }, [section, movies, series, favorites, watchHistory, results, trending, catItems, query, livre]);
+  }, [section, movies, series, favorites, watchHistory, results, trending, catItems, query, livre, advancedResults, discoveryItems, collections, activeCollection]);
 
-  const heading = ({home:'Em destaque', movies:'Filmes', series:'Séries', favorites:'Minha lista', continue:'Continuar assistindo', history:'Histórico', search:'Resultados da busca', admin:'Painel administrativo'})[section] || CATS[section]?.[0];
+  const heading = ({home:'Em destaque', movies:'Filmes', series:'Séries', favorites:'Minha lista', continue:'Continuar assistindo', history:'Histórico', search:'Resultados da busca', admin:'Painel administrativo', discover:'Descobrir', releases:'Lançamentos', collections:'Coleções', collectionDetail:collections.find(c=>c.id===activeCollection)?.name || 'Coleção', wrapped:'Nero Wrapped', cineparty:'CineParty'})[section] || CATS[section]?.[0];
 
-  function go(next) { setSection(next); setQuery(''); setSelected(null); setMobileSearchOpen(false); setMobileMoreOpen(false); }
+  function go(next) { setSection(next); setQuery(''); setAdvancedResults([]); setSelected(null); setMobileSearchOpen(false); setMobileMoreOpen(false); setDesktopMoreOpen(false); }
 
   return <div className={`app${selected || authOpen ? ' has-modal' : ''}`}>
     <header className="topbar">
@@ -538,13 +860,21 @@ export default function App() {
         <button className={section==='continue'?'active':''} onClick={()=>go('continue')}>Continuar</button>
         <button className={section==='history'?'active':''} onClick={()=>go('history')}>Histórico</button>
         {Object.entries(CATS).map(([k,c])=><button key={k} className={section===k?'active':''} onClick={()=>go(k)}>{c[0]}</button>)}
+        <button className={['discover','releases','collections','wrapped','cineparty'].includes(section)?'active':''} onClick={()=>setDesktopMoreOpen(open=>!open)}>Explorar ▾</button>
         {isAdmin && <button onClick={()=>go('admin')}>Admin</button>}
       </nav>
       <div className={`top-actions${mobileSearchOpen ? ' mobile-search-open' : ''}`}>
         <button type="button" className="mobile-search-toggle" onClick={()=>setMobileSearchOpen(open=>!open)} aria-label={mobileSearchOpen ? 'Fechar busca' : 'Abrir busca'} aria-expanded={mobileSearchOpen}><Search size={19}/></button>
-        <div className="searchbox"><Search size={17}/><input aria-label="Buscar filmes e séries" value={query} onChange={e=>{setQuery(e.target.value);setSection(e.target.value?'search':'home')}} placeholder="Buscar filmes e séries..."/>{query && <button aria-label="Limpar busca" onClick={()=>{setQuery('');setResults([]);setSection('home');}}><X size={15}/></button>}</div>
+        <div className="searchbox"><Search size={17}/><input aria-label="Buscar filmes e séries" value={query} onChange={e=>{setQuery(e.target.value);setAdvancedResults([]);setSection(e.target.value?'search':'home')}} placeholder="Buscar filmes e séries..."/>{query && <button aria-label="Limpar busca" onClick={()=>{setQuery('');setResults([]);setSection('home');}}><X size={15}/></button>}</div>
         {user ? <button className="user-chip" onClick={logout} aria-label="Sair da conta"><User size={16}/><span>Sair</span><LogOut size={15}/></button> : <button className="login-btn" onClick={()=>setAuthOpen(true)} aria-label="Entrar"><LogIn size={16}/><span>Entrar</span></button>}
       </div>
+      {desktopMoreOpen && <div className="desktop-extra-menu">
+        <button type="button" onClick={()=>go('discover')}><Sparkles size={16}/> Descobrir por humor</button>
+        <button type="button" onClick={loadReleases}><CalendarDays size={16}/> Calendário de lançamentos</button>
+        <button type="button" onClick={()=>go('collections')}><ListPlus size={16}/> Coleções personalizadas</button>
+        <button type="button" onClick={()=>go('wrapped')}><Star size={16}/> Nero Wrapped</button>
+        <button type="button" onClick={()=>go('cineparty')}><Users size={16}/> CineParty</button>
+      </div>}
     </header>
     <InstallApp />
     <nav className="mobile-bottom-nav" aria-label="Navegação do celular">
@@ -561,6 +891,11 @@ export default function App() {
         <div className="mobile-more-grid">
           <button type="button" onClick={()=>go('continue')}><Play size={18}/><span>Continuar assistindo</span></button>
           <button type="button" onClick={()=>go('history')}><History size={18}/><span>Histórico</span></button>
+          <button type="button" onClick={()=>go('discover')}><Sparkles size={18}/><span>Descobrir</span></button>
+          <button type="button" onClick={loadReleases}><CalendarDays size={18}/><span>Lançamentos</span></button>
+          <button type="button" onClick={()=>go('collections')}><ListPlus size={18}/><span>Coleções</span></button>
+          <button type="button" onClick={()=>go('wrapped')}><Star size={18}/><span>Nero Wrapped</span></button>
+          <button type="button" onClick={()=>go('cineparty')}><Users size={18}/><span>CineParty</span></button>
           {Object.entries(CATS).map(([k,c])=><button type="button" key={k} onClick={()=>go(k)}><Clapperboard size={18}/><span>{c[0]}</span></button>)}
           {isAdmin && <button type="button" onClick={()=>go('admin')}><Shield size={18}/><span>Painel administrativo</span></button>}
           {user && <button type="button" onClick={()=>{logout();setMobileMoreOpen(false);}}><LogOut size={18}/><span>Sair da conta</span></button>}
@@ -582,7 +917,13 @@ export default function App() {
     <main className="content">
       {section!=='home' && <div className="section-heading"><h2>{heading}</h2></div>}
 
-      {section==='admin' ? <section className="admin-panel"><div className="admin-title"><Shield/><div><h3>Central de conteúdo</h3><p>Cadastre links de vídeos próprios ou licenciados.</p></div></div>{isAdmin ? <>
+      {section==='discover' ? <><DiscoverPanel mood={mood} onMoodChange={setMood} onRoulette={surpriseMe} onDiscover={discoverMood} loading={discoveryLoading}/><div className="movie-grid">{discoveryItems.map(card)}</div></>
+      : section==='releases' ? <ReleasePanel movies={releaseMovies} series={releaseSeries} onOpen={openDetails} onEnableNotifications={enableReleaseNotifications} notificationsEnabled={notificationsEnabled} loading={releaseLoading}/>
+      : section==='collections' ? <CollectionManager collections={collections} favorites={favorites} onCreate={createCollection} onDelete={deleteCollection} onOpen={item=>item.__collectionId?openCollection(item.__collectionId):openDetails(item)}/>
+      : section==='collectionDetail' ? <><div className="history-actions"><span>{currentList.length} título(s) nesta coleção</span><button className="secondary-btn" onClick={()=>go('collections')}>Voltar às coleções</button></div><div className="movie-grid">{currentList.map(card)}</div>{!currentList.length&&<div className="empty">Esta coleção ainda está vazia.</div>}</>
+      : section==='wrapped' ? <WrappedPanel history={watchHistory} favorites={favorites}/>
+      : section==='cineparty' ? <CinePartyPanel supabase={supabase} room={partyRoom} setRoom={setPartyRoom} status={partyStatus} setStatus={setPartyStatus} onBroadcast={sendPartySelection} incoming={partyIncoming} onApplyIncoming={applyPartyIncoming}/>
+      : section==='admin' ? <section className="admin-panel"><div className="admin-title"><Shield/><div><h3>Central de conteúdo</h3><p>Cadastre links de vídeos próprios ou licenciados.</p></div></div>{isAdmin ? <>
         <form onSubmit={addCustom} className="admin-form"><input required placeholder="Nome do título" value={adminTitle} onChange={e=>setAdminTitle(e.target.value)}/><input required type="url" placeholder="URL autorizada do vídeo" value={adminUrl} onChange={e=>setAdminUrl(e.target.value)}/><button className="primary-btn"><Plus size={17}/> Adicionar título</button></form>
         <div className="player-admin">
           <h3>Servidores de reprodução</h3>
@@ -598,6 +939,7 @@ export default function App() {
       </> : <p>Área restrita a administradores.</p>}</section>
       : section==='home' ? <>
         {continueHistory.length > 0 && <Row title="Continuar assistindo">{continueHistory.slice(0,10).map(entry => <WatchCard key={entry.key} entry={entry} onOpen={openDetails}/>)}</Row>}
+        {recommendations.length > 0 && <Row title="Recomendados para você">{recommendations.map(card)}</Row>}
         {[['Assista agora no NERO CINE',livre],['Em alta',trending],['Filmes',movies],['Séries',series]].map(([t,l])=><Row key={t} title={t}>{l.slice(0,18).map(card)}</Row>)}
       </>
       : section==='continue' || section==='history' ? <>
@@ -605,7 +947,7 @@ export default function App() {
         <div className="watch-grid">{(section==='continue' ? continueHistory : watchHistory).map(entry => <WatchCard key={entry.key} entry={entry} onOpen={openDetails}/>)}</div>
         {!(section==='continue' ? continueHistory : watchHistory).length && <div className="empty">{section==='continue' ? 'Nada pendente por enquanto. Abra um filme ou episódio para ele aparecer aqui.' : 'Seu histórico está vazio. Os títulos que você abrir aparecerão aqui.'}</div>}
       </>
-      : <div className="movie-grid" key={section}>{currentList.map(card)}</div>}
+      : <>{section==='search' && <AdvancedSearchPanel filters={advancedFilters} onChange={setAdvancedFilters} query={query} onQueryChange={setQuery} onSearch={runAdvancedSearch} busy={advancedLoading}/>}<div className="movie-grid" key={section}>{currentList.map(card)}</div></>}
       {(!key || fail) && <div className="notice"><Sparkles size={18}/><div><b>{fail?'TMDB indisponível ou chave inválida':'Modo demonstração'}</b><p>Títulos fictícios. Para o catálogo real, copie <code>.env.example</code> para <code>.env</code>, coloque sua chave TMDB e reinicie.</p></div></div>}
       {section==='favorites' && favorites.length===0 && <div className="empty">Sua lista está vazia. Explore o catálogo e salve seus títulos favoritos.</div>}
       {section==='search' && query && currentList.length===0 && <div className="empty">Buscando ou nenhum resultado encontrado.</div>}
@@ -618,9 +960,12 @@ export default function App() {
       <button className="close" onClick={()=>setSelected(null)}><X/></button>
       <div className="detail-cover" style={backdrop(selected)?{backgroundImage:`linear-gradient(0deg,#11111b,transparent),url("${backdrop(selected)}")`}:{}}/>
       <div className="detail-body"><div className="eyebrow">NERO CINE • {selected.media_type==='tv'?'SÉRIE':'FILME'}</div><h2>{titleOf(selected)}</h2><p>{selected.overview || 'Sinopse não disponível.'}</p><div className="hero-meta">{selected.vote_average>0 && <span className="rating">★ {selected.vote_average.toFixed(1)}</span>}<span>{(selected.release_date||selected.first_air_date||'').slice(0,4)}</span></div>
-        <div className="hero-buttons"><button className="secondary-btn" onClick={()=>toggleFavorite(selected)}>{isFavorite(selected)?<Check/>:<Heart/>} {isFavorite(selected)?'Salvo':'Favoritar'}</button>{watchHistory.find(entry=>entry.key===watchKey(selected))?.mediaType==='tv' && <span className="resume-pill"><History size={14}/> Retomar T{String(watchHistory.find(entry=>entry.key===watchKey(selected))?.season ?? season).padStart(2,'0')} · E{String(watchHistory.find(entry=>entry.key===watchKey(selected))?.episode ?? episode).padStart(2,'0')}</span>}</div>
-        {key && !selected.art && <OndeAssistir item={selected} apiKey={key}/>}
-        {selected.file ? <Player key={selected.file} src={selected.file} initialTime={watchHistory.find(entry=>entry.key===watchKey(selected))?.progress || 0} onProgress={handleVideoProgress} onEnded={handleVideoEnded}/> : selected.yt ? <><div className="video-frame"><iframe src={`https://www.youtube-nocookie.com/embed/${selected.yt}`} title={selected.title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen/></div><p className="player-disclaimer">{selected.license} · studio.blender.org</p></> : <>
+        <div className="hero-buttons"><button className="secondary-btn" onClick={()=>toggleFavorite(selected)}>{isFavorite(selected)?<Check/>:<Heart/>} {isFavorite(selected)?'Salvo':'Favoritar'}</button><button className="secondary-btn" type="button" onClick={()=>{setSelected(null);setSection('cineparty');}}><Users size={15}/> CineParty</button>{watchHistory.find(entry=>entry.key===watchKey(selected))?.mediaType==='tv' && <span className="resume-pill"><History size={14}/> Retomar T{String(watchHistory.find(entry=>entry.key===watchKey(selected))?.season ?? season).padStart(2,'0')} · E{String(watchHistory.find(entry=>entry.key===watchKey(selected))?.episode ?? episode).padStart(2,'0')}</span>}</div>
+        {key && !selected.art && <OndeAssistir item={selected} apiKey={key}/> }
+        <div className="detail-collection-add"><select aria-label="Escolher coleção" value={collectionTarget} onChange={e=>setCollectionTarget(e.target.value)}><option value="">Adicionar a uma coleção…</option>{collections.map(collection=><option key={collection.id} value={collection.id}>{collection.name}</option>)}</select><button className="secondary-btn" type="button" onClick={addToCollection} disabled={!collectionTarget}><ListPlus size={15}/> Salvar</button><button className="text-button" type="button" onClick={()=>{setSelected(null);setSection('collections');}}>Gerenciar coleções</button>{section==='collectionDetail' && activeCollection && <button className="text-button" type="button" onClick={removeFromActiveCollection}>Remover desta coleção</button>}</div>
+        <CastStrip cast={credits.cast} crew={credits.crew} onPerson={setPerson}/>
+        {movieCollection?.parts?.length > 0 && <section className="franchise-section"><div className="section-heading compact"><h3>{movieCollection.name}</h3><span>Universo cinematográfico</span></div><div className="franchise-row">{movieCollection.parts.slice().sort((a,b)=>(a.release_date||'').localeCompare(b.release_date||'')).map(part=><button type="button" className="franchise-card" key={part.id} onClick={()=>openDetails({...part,media_type:'movie'})}>{poster(part)?<LazyImage src={poster(part)} alt=""/>:<Film size={22}/>}<b>{titleOf(part)}</b><small>{(part.release_date||'').slice(0,4)}</small></button>)}</div></section>}
+        {selected.file ? <Player key={selected.file} src={selected.file} initialTime={watchHistory.find(entry=>entry.key===watchKey(selected))?.progress || 0} onProgress={handleVideoProgress} onEnded={handleVideoEnded} onPlaybackEvent={event=>sendPartyPlayback(event.action,event.time)} remoteCommand={partyPlayback}/> : selected.yt ? <><div className="video-frame"><iframe src={`https://www.youtube-nocookie.com/embed/${selected.yt}`} title={selected.title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen/></div><p className="player-disclaimer">{selected.license} · studio.blender.org</p></> : <>
         <>{(selected.media_type==='tv' || selected.first_air_date) && <section className="series-browser">
           <div className="series-browser-heading"><div><span className="eyebrow">GUIA DA SÉRIE</span><h3>Temporadas e episódios</h3></div><span className="series-count">{tvSeasons.length ? `${tvSeasons.length} temporada(s)` : 'Catálogo TMDB'}</span></div>
           {seasonsLoading && <div className="series-status">Carregando temporadas...</div>}
@@ -668,6 +1013,7 @@ export default function App() {
       </div>
     </div></div>}
 
+    <PersonPanel person={person} details={personDetails} credits={personCredits} onClose={()=>setPerson(null)} onOpenTitle={item=>{setPerson(null);openDetails(item);}}/>
     {authOpen && <div className="modal-backdrop" onClick={()=>setAuthOpen(false)}><div className="auth-modal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setAuthOpen(false)}><X/></button><div className="brand large"><span className="brand-mark">N</span><span>NERO<span className="brand-light">CINE</span></span></div><h2>{authMode==='login'?'Bem-vindo de volta':'Crie sua conta'}</h2><p>Acesse sua experiência NERO CINE.</p><form onSubmit={authenticate}><input type="email" required placeholder="Seu e-mail" value={email} onChange={e=>setEmail(e.target.value)}/><input type="password" required minLength="6" placeholder="Senha (mínimo 6 caracteres)" value={password} onChange={e=>setPassword(e.target.value)}/><button className="primary-btn full">{authMode==='login'?'Entrar':'Criar conta'}</button></form>{authMessage && <p className="auth-message">{authMessage}</p>}<button className="switch-auth" onClick={()=>{setAuthMode(authMode==='login'?'signup':'login');setAuthMessage('')}}>{authMode==='login'?'Não tem conta? Cadastre-se':'Já tem conta? Entrar'}</button></div></div>}
   </div>;
 }
