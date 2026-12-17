@@ -22,9 +22,9 @@ using (auth.uid() = id);
 
 drop policy if exists "Users can create own profile" on public.profiles;
 
-create policy "Admins can read custom titles"
-on public.custom_titles for select to authenticated
-using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
+create policy "Everyone can view platform additions"
+on public.custom_titles for select to anon, authenticated
+using (true);
 
 create policy "Admins can insert custom titles"
 on public.custom_titles for insert to authenticated

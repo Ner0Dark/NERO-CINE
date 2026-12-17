@@ -202,6 +202,26 @@ export default function App() {
     return () => listener.subscription.unsubscribe();
   }, []);
 
+  // Novidades da plataforma: apenas títulos cadastrados pela Central de conteúdo.
+  useEffect(() => {
+    if (!supabase) return undefined;
+    let active = true;
+    supabase
+      .from('custom_titles')
+      .select('id,title,video_url,created_at')
+      .order('created_at', { ascending: false })
+      .limit(12)
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          console.info('Novidades da plataforma indisponíveis:', error.message);
+          return;
+        }
+        setCustomItems(Array.isArray(data) ? data : []);
+      });
+    return () => { active = false; };
+  }, []);
+
   async function handleSession(session) {
     const current = session?.user || null;
     setUser(current);
@@ -849,9 +869,18 @@ export default function App() {
   async function addCustom(e) {
     e.preventDefault();
     if (!supabase || !isAdmin) return;
-    const { error } = await supabase.from('custom_titles').insert({ title: adminTitle, video_url: adminUrl, created_by: user.id });
+    const { data, error } = await supabase
+      .from('custom_titles')
+      .insert({ title: adminTitle.trim(), video_url: adminUrl.trim(), created_by: user.id })
+      .select('id,title,video_url,created_at')
+      .single();
     if (error) alert(error.message);
-    else { setAdminTitle(''); setAdminUrl(''); alert('Título cadastrado!'); }
+    else {
+      setCustomItems(current => [data, ...current.filter(item => item.id !== data.id)].slice(0, 12));
+      setAdminTitle('');
+      setAdminUrl('');
+      alert('Título cadastrado e exibido em Novidades na plataforma!');
+    }
   }
 
   const continueHistory = watchHistory.filter(entry => !entry.completed);
@@ -1052,7 +1081,13 @@ export default function App() {
       : section==='home' ? <>
         {continueHistory.length > 0 && <Row title="Continuar assistindo" className="watch-row">{continueHistory.slice(0,10).map(entry => <WatchCard key={entry.key} entry={entry} onOpen={openDetails}/>)}</Row>}
         {recommendations.length > 0 && <Row title="Recomendados para você">{recommendations.map(card)}</Row>}
-        {[['Assista agora no NERO CINE',livre],['Em alta',trending],['Filmes',movies],['Séries',series]].map(([t,l])=><Row key={t} title={t}>{l.slice(0,18).map(card)}</Row>)}
+        {customItems.length > 0
+          ? <Row title="Novidades na plataforma" className="platform-novelties-row">{customItems.map(item => <PlatformNoveltyCard key={item.id} item={item}/>)}</Row>
+          : <section className="platform-novelties-empty">
+              <div className="platform-novelties-heading"><h2>Novidades na plataforma</h2><span>RECÉM-ADICIONADOS</span></div>
+              <div className="platform-novelties-empty-state"><Sparkles size={23}/><div><b>Nenhuma novidade por enquanto</b><small>Os títulos novos aparecerão aqui assim que forem adicionados à plataforma.</small></div></div>
+            </section>}
+        {[['Em alta',trending],['Filmes',movies],['Séries',series]].map(([t,l])=><Row key={t} title={t}>{l.slice(0,18).map(card)}</Row>)}
       </>
       : section==='continue' || section==='history' ? <>
         {section==='history' && watchHistory.length > 0 && <div className="history-actions"><span>{watchHistory.length} título(s) no histórico</span><button type="button" className="secondary-btn" onClick={clearWatchHistory}><Trash2 size={15}/> Limpar histórico</button></div>}
@@ -1157,6 +1192,21 @@ function WatchCard({entry,onOpen}) {
       <span className="watch-thumb">{thumb ? <LazyImage src={thumb} alt=""/> : <span className="poster-placeholder"><Clapperboard size={25}/></span>}<i><Play size={18} fill="currentColor"/></i></span>
       <span className="watch-card-copy"><b>{titleOf(item)}</b><small>{label}</small>{percent > 0 && <span className="watch-progress"><i style={{width:`${percent}%`}}/></span>}</span>
     </button>
+  </article>;
+}
+
+function PlatformNoveltyCard({ item }) {
+  const addedAt = item.created_at
+    ? new Date(item.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
+    : 'Agora';
+  const initial = String(item.title || 'N').trim().charAt(0).toUpperCase() || 'N';
+  return <article className="movie-card platform-novelty-card">
+    <a className="poster-button platform-novelty-poster" href={item.video_url} target="_blank" rel="noopener noreferrer" aria-label={`Abrir ${item.title}`}>
+      <span className="platform-novelty-badge">NOVO</span>
+      <span className="platform-novelty-letter">{initial}</span>
+      <span className="platform-novelty-open"><Play size={22} fill="currentColor"/> Assistir</span>
+    </a>
+    <div className="card-info"><b title={item.title}>{item.title}</b><span>Adicionado em {addedAt}</span></div>
   </article>;
 }
 
