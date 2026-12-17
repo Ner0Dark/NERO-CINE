@@ -1,7 +1,7 @@
 /* NERO CINE PWA service worker. Keep it ES5-compatible for older WebViews. */
 'use strict';
 
-var CACHE_NAME = 'nero-cine-pwa-v4';
+var CACHE_NAME = 'nero-cine-pwa-v3';
 var CORE_FILES = [
   '/',
   '/index.html',

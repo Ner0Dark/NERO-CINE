@@ -1,0 +1,192 @@
+.nero-tv-panel{width:100%;max-width:1680px;margin:0 auto;color:#f2edf9}
+.nero-tv-hero{position:relative;isolation:isolate;display:flex;align-items:flex-end;justify-content:space-between;gap:34px;min-height:276px;margin:0 0 20px;padding:34px 38px;border:1px solid rgba(189,158,255,.18);border-radius:22px;overflow:hidden;background:linear-gradient(112deg,#171324 0%,#100f19 58%,#171021 100%);box-shadow:0 22px 65px #0004}
+.nero-tv-hero:before{content:"";position:absolute;z-index:-1;right:-7%;top:-52%;width:55%;height:180%;border-radius:50%;background:radial-gradient(circle,#8858d64a 0%,#8858d61c 35%,transparent 70%);filter:blur(6px)}
+.nero-tv-hero:after{content:"";position:absolute;z-index:-1;right:6%;bottom:-105px;width:320px;height:230px;border:1px solid #c5a5ff1e;border-radius:50%;transform:rotate(-24deg);box-shadow:0 0 0 28px #c5a5ff08,0 0 0 58px #c5a5ff05}
+.nero-tv-hero-copy{max-width:620px;min-width:0}
+.nero-tv-eyebrow{display:inline-flex;align-items:center;gap:8px;color:#bda1f5;font-size:9px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}
+.nero-tv-live-pulse,.nero-tv-onair i{width:7px;height:7px;display:inline-block;border-radius:50%;background:#80e3ae;box-shadow:0 0 11px #80e3ae99}
+.nero-tv-hero h2{margin:14px 0 10px;color:#fbf8ff;font-size:clamp(32px,4.2vw,52px);line-height:1.02;letter-spacing:-1.8px;font-weight:800}
+.nero-tv-hero h2 em{color:#c5a6ff;font-style:normal}
+.nero-tv-hero p{max-width:560px;margin:0;color:#a69db4;font-size:12px;line-height:1.8}
+.nero-tv-hero-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:20px}
+.nero-tv-primary,.nero-tv-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 15px;border:1px solid transparent;border-radius:10px;font-size:11px;font-weight:800;transition:transform .18s,border-color .18s,background .18s}
+.nero-tv-primary{background:linear-gradient(110deg,#9d70ef,#7542ce);color:#fff;box-shadow:0 8px 22px #7542ce35}
+.nero-tv-primary:hover{transform:translateY(-2px);box-shadow:0 12px 26px #7542ce48}
+.nero-tv-secondary{background:#ffffff08;border-color:#ffffff20;color:#e8e1f3}
+.nero-tv-secondary:hover{background:#a77cff18;border-color:#aa87eb66}
+.nero-tv-hero-stats{display:grid;grid-template-columns:repeat(3,minmax(78px,1fr));gap:8px;flex:0 0 min(39%,360px)}
+.nero-tv-hero-stats>div{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;padding:13px;border:1px solid #ffffff12;border-radius:13px;background:#07060b5c;backdrop-filter:blur(8px)}
+.nero-tv-hero-stats svg{color:#c7a8ff}
+.nero-tv-hero-stats b{color:#fff;font-size:22px;line-height:1}
+.nero-tv-hero-stats small{color:#93899f;font-size:8px;line-height:1.4}
+.nero-tv-import-strip{display:flex;align-items:center;gap:13px;margin:0 0 18px;padding:13px 15px;border:1px solid #a77cff25;border-radius:13px;background:linear-gradient(100deg,#171324,#12101a)}
+.nero-tv-import-icon{width:35px;height:35px;display:grid;place-items:center;flex:0 0 35px;border-radius:10px;background:#8b61d522;color:#c9adff}
+.nero-tv-import-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.nero-tv-import-copy b{color:#eee8f8;font-size:10px}
+.nero-tv-import-copy span{color:#988fa5;font-size:9px;line-height:1.55}
+.nero-tv-import-actions{display:flex;gap:7px;flex:0 0 auto}
+.nero-tv-import-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 10px;border:1px solid #ffffff19;border-radius:8px;background:#ffffff08;color:#dcd3ea;font-size:9px;font-weight:700}
+.nero-tv-import-actions button:hover{border-color:#b18bff66;background:#9b6cff15}
+.nero-tv-import-actions button:disabled{opacity:.35;cursor:not-allowed}
+.nero-tv-import-actions .nero-tv-clear{color:#dbb8c5}
+.nero-tv-hidden-input{display:none!important}
+.nero-tv-message{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;padding:10px 13px;border:1px solid #8ddbb42b;border-radius:9px;background:#234b3526;color:#b8dec7;font-size:10px;line-height:1.5}
+.nero-tv-message button{display:grid;place-items:center;flex:0 0 24px;width:24px;height:24px;border:0;border-radius:6px;background:#ffffff08;color:#c5b9ce}
+.nero-tv-workspace{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(360px,.92fr);align-items:start;gap:20px}
+.nero-tv-channel-area,.nero-tv-watch-area{min-width:0;border:1px solid #ffffff12;border-radius:17px;background:linear-gradient(145deg,#15131d,#0e0d14);box-shadow:0 14px 38px #0002}
+.nero-tv-channel-area{padding:19px}
+.nero-tv-list-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 15px}
+.nero-tv-list-head h3,.nero-tv-watch-head h3{margin:6px 0 3px;color:#f4effb;font-size:20px;letter-spacing:-.45px}
+.nero-tv-list-head small,.nero-tv-watch-head small{display:block;color:#8f879c;font-size:9px}
+.nero-tv-fav-toggle{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid #ffffff16;border-radius:8px;background:#ffffff06;color:#a89fb4;font-size:9px;font-weight:700}
+.nero-tv-fav-toggle.active{border-color:#d581b955;background:#d581b916;color:#f0a6d2}
+.nero-tv-search{display:flex;align-items:center;gap:9px;height:40px;padding:0 11px;border:1px solid #ffffff16;border-radius:9px;background:#08070d;color:#9e93ae}
+.nero-tv-search:focus-within{border-color:#ab85f477;box-shadow:0 0 0 3px #9c6af016}
+.nero-tv-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#f5f0fc;font-size:10px}
+.nero-tv-search input::placeholder{color:#6e6779}
+.nero-tv-search kbd{padding:3px 6px;border:1px solid #ffffff18;border-radius:5px;background:#ffffff08;color:#6f6679;font-size:8px}
+.nero-tv-categories{display:flex;gap:6px;overflow:auto;padding:12px 1px 13px;scrollbar-width:thin}
+.nero-tv-categories button{flex:0 0 auto;padding:7px 10px;border:1px solid #ffffff14;border-radius:999px;background:#ffffff05;color:#91889e;font-size:9px;font-weight:700;white-space:nowrap}
+.nero-tv-categories button.active{border-color:#b18cff69;background:#9b6cff20;color:#d4c0ff}
+.nero-tv-channel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:720px;overflow:auto;padding:2px 3px 4px 1px;scrollbar-width:thin;scrollbar-color:#4e4264 transparent}
+.nero-tv-channel-card{position:relative;display:flex;min-width:0;min-height:76px;border:1px solid #ffffff12;border-radius:11px;background:#08070d;transition:border-color .16s,background .16s,transform .16s}
+.nero-tv-channel-card:hover{border-color:#9b75d94d;background:#171322;transform:translateY(-1px)}
+.nero-tv-channel-card.active{border-color:#a985f2a8;background:linear-gradient(120deg,#33234d7a,#181321)}
+.nero-tv-channel-main{display:flex;align-items:center;gap:10px;width:100%;min-width:0;padding:10px 31px 10px 10px;border:0;background:transparent;color:inherit;text-align:left}
+.nero-tv-channel-logo{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:5px;border:1px solid #ffffff12;border-radius:9px;background:#fff;color:#16121d;overflow:hidden}
+.nero-tv-channel-logo img{display:block;width:100%;height:100%;object-fit:contain}
+.nero-tv-channel-logo svg{color:#9b78d6}
+.nero-tv-channel-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.nero-tv-channel-copy b{overflow:hidden;color:#eae4f2;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.nero-tv-channel-copy small{color:#8b8298;font-size:8px;text-transform:uppercase;letter-spacing:.5px}
+.nero-tv-channel-copy>span{overflow:hidden;color:#b9a1df;font-size:8px;text-overflow:ellipsis;white-space:nowrap}
+.nero-tv-channel-live{display:flex;align-items:center;gap:4px;align-self:flex-start;margin-left:auto;padding-top:3px;color:#8dcea8;font-size:7px;font-weight:800;letter-spacing:.5px}
+.nero-tv-channel-live i{width:5px;height:5px;border-radius:50%;background:#76d49b;box-shadow:0 0 7px #76d49b88}
+.nero-tv-channel-favorite{position:absolute;right:7px;bottom:7px;display:grid;place-items:center;width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:#71677d}
+.nero-tv-channel-favorite:hover,.nero-tv-channel-favorite.active{background:#d581b91b;color:#ef9ecb}
+.nero-tv-empty{display:flex;align-items:center;flex-direction:column;gap:10px;min-height:320px;padding:44px 24px;text-align:center}
+.nero-tv-empty-mark,.nero-tv-screen-mark{display:grid;place-items:center;width:63px;height:63px;border:1px solid #ad8bfa33;border-radius:19px;background:radial-gradient(circle at 30% 20%,#a479e940,#8b5dcf12);color:#c4a4ff;box-shadow:0 13px 35px #7b4eb52a}
+.nero-tv-empty h3{margin:4px 0 0;color:#f2edf9;font-size:17px}
+.nero-tv-empty p{max-width:465px;margin:0;color:#93899f;font-size:10px;line-height:1.8}
+.nero-tv-empty-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:5px 0}
+.nero-tv-empty>small{color:#71697f;font-size:8px;letter-spacing:.35px}
+.nero-tv-no-results{padding:42px 10px;color:#93899f;text-align:center;font-size:10px}
+.nero-tv-watch-area{position:sticky;top:86px;overflow:hidden}
+.nero-tv-watch-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 17px 13px}
+.nero-tv-watch-head h3{font-size:16px}
+.nero-tv-onair{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;padding:6px 8px;border:1px solid #72d79d2c;border-radius:999px;background:#214b3422;color:#91d8ac;font-size:7px;font-weight:800;letter-spacing:.7px}
+.nero-tv-screen{position:relative;width:100%;height:0;padding-bottom:56.25%;background:#030306;overflow:hidden}
+.nero-tv-screen video{position:absolute;inset:0;width:100%;height:100%;background:#000;object-fit:contain}
+.nero-tv-screen-state,.nero-tv-screen-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:9px;padding:22px;text-align:center;background:radial-gradient(ellipse at 50% 44%,#211830 0%,#09080f 70%)}
+.nero-tv-screen-state{pointer-events:none}
+.nero-tv-screen-state b,.nero-tv-screen-placeholder b{color:#f3eefb;font-size:12px}
+.nero-tv-screen-state small,.nero-tv-screen-placeholder small{max-width:320px;color:#938ba1;font-size:9px;line-height:1.65}
+.nero-tv-screen-state.error{background:radial-gradient(ellipse at 50% 44%,#381d2c 0%,#09080f 70%);pointer-events:auto}
+.nero-tv-screen-state.error svg{color:#f0a0b6}
+.nero-tv-screen-state.error button{padding:8px 12px;border:1px solid #b78adf55;border-radius:8px;background:#9b6cff22;color:#e8d7ff;font-size:9px;font-weight:700}
+.nero-tv-spinner{width:30px;height:30px;border:3px solid #ffffff1f;border-top-color:#bc9bff;border-radius:50%;animation:nero-tv-spin .85s linear infinite}
+@keyframes nero-tv-spin{to{transform:rotate(360deg)}}
+@supports (aspect-ratio:16 / 9){.nero-tv-screen{height:auto;padding-bottom:0;aspect-ratio:16/9}}
+.nero-tv-player-hint{position:absolute;right:8px;bottom:43px;left:8px;display:flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid #cda5ff30;border-radius:7px;background:#0b0912e8;color:#d5c7e7;font-size:8px;pointer-events:none}
+.nero-tv-selected-meta{display:flex;align-items:center;gap:10px;padding:12px 15px;border-bottom:1px solid #ffffff10}
+.nero-tv-selected-logo{display:grid;place-items:center;flex:0 0 35px;width:35px;height:35px;padding:4px;border-radius:8px;background:#fff;color:#17111f;overflow:hidden}
+.nero-tv-selected-logo img{width:100%;height:100%;object-fit:contain}
+.nero-tv-selected-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.nero-tv-selected-copy b{overflow:hidden;color:#eee8f7;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.nero-tv-selected-copy small{overflow:hidden;color:#7d748a;font-size:8px;text-overflow:ellipsis;white-space:nowrap}
+.nero-tv-selected-meta>button{display:grid;place-items:center;width:31px;height:31px;border:1px solid #ffffff15;border-radius:8px;background:#ffffff08;color:#c89bdc}
+.nero-tv-guide-card{margin:13px;padding:12px;border:1px solid #ffffff10;border-radius:10px;background:#09080e}
+.nero-tv-guide-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.nero-tv-guide-card-head>b{display:flex;align-items:center;gap:6px;color:#e4dced;font-size:9px}
+.nero-tv-guide-card-head>b svg{color:#b99aff}
+.nero-tv-guide-card-head button{border:0;background:none;color:#b99aff;font-size:8px;font-weight:700}
+.nero-tv-guide-card-head button:disabled{opacity:.35}
+.nero-tv-guide-card>p{margin:0;color:#847b91;font-size:8px;line-height:1.65}
+.nero-tv-current-program,.nero-tv-next-program{display:flex;gap:9px;align-items:flex-start;padding:8px 0}
+.nero-tv-current-program>div,.nero-tv-next-program>div{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.nero-tv-current-program b,.nero-tv-next-program b{color:#e9e2f1;font-size:9px}
+.nero-tv-current-program small,.nero-tv-next-program small{color:#8a8197;font-size:8px}
+.nero-tv-program-live,.nero-tv-next-program>span{flex:0 0 auto;padding:4px 6px;border-radius:5px;background:#76d49b1c;color:#8bd7a9;font-size:7px;font-weight:800;letter-spacing:.5px}
+.nero-tv-next-program{border-top:1px solid #ffffff0d}
+.nero-tv-next-program>span{background:#9b6cff18;color:#bd9bfa}
+.nero-tv-full-guide{display:grid;gap:3px;max-height:185px;overflow:auto;margin-top:7px;padding-top:7px;border-top:1px solid #ffffff12}
+.nero-tv-full-guide>div{display:flex;gap:10px;align-items:center;padding:7px 5px;border-radius:6px;color:#9990a5}
+.nero-tv-full-guide>div.current{background:#9b6cff17;color:#e4d5ff}
+.nero-tv-full-guide span{flex:0 0 40px;font-size:8px}
+.nero-tv-full-guide b{overflow:hidden;font-size:8px;text-overflow:ellipsis;white-space:nowrap}
+.nero-tv-watch-foot{display:flex;align-items:flex-start;gap:7px;padding:0 15px 14px;color:#80778d;font-size:8px;line-height:1.55}
+.nero-tv-watch-foot svg{flex:0 0 auto;color:#87c5a0}
+.nero-tv-add-backdrop{position:fixed;z-index:500;inset:0;display:grid;place-items:center;padding:20px;background:#030208df;backdrop-filter:blur(12px)}
+.nero-tv-add-modal{display:flex;width:min(470px,100%);max-height:90vh;overflow:auto;flex-direction:column;gap:13px;padding:23px;border:1px solid #a37be84a;border-radius:17px;background:#15121e;box-shadow:0 28px 100px #000b}
+.nero-tv-add-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.nero-tv-add-head h3{margin:5px 0 0;color:#f5effc;font-size:19px}
+.nero-tv-add-head button{display:grid;place-items:center;width:32px;height:32px;border:1px solid #ffffff18;border-radius:8px;background:#ffffff08;color:#c6b9d5}
+.nero-tv-add-modal label{display:flex;flex-direction:column;gap:6px;color:#a99fb8;font-size:9px;font-weight:700}
+.nero-tv-add-modal input{width:100%;min-height:40px;padding:0 11px;border:1px solid #ffffff18;border-radius:8px;outline:0;background:#09080f;color:#f7f2ff;font-size:10px}
+.nero-tv-add-modal input:focus{border-color:#b18cff88;box-shadow:0 0 0 3px #9b6cff18}
+.nero-tv-add-modal p{margin:0;color:#81788c;font-size:8px;line-height:1.6}
+.nero-tv-add-modal>.nero-tv-primary{align-self:flex-end}
+@media(max-width:1120px){.nero-tv-workspace{grid-template-columns:minmax(0,1fr)}.nero-tv-watch-area{position:relative;top:auto;grid-row:1}.nero-tv-channel-grid{max-height:560px}}
+@media(max-width:760px){.nero-tv-hero{align-items:flex-start;flex-direction:column;gap:18px;min-height:0;padding:24px 20px;border-radius:16px}.nero-tv-hero:before{right:-30%;top:-38%;width:95%;height:145%}.nero-tv-hero h2{font-size:36px}.nero-tv-hero p{font-size:10px}.nero-tv-hero-stats{width:100%;flex-basis:auto}.nero-tv-hero-stats>div{padding:10px}.nero-tv-hero-stats b{font-size:18px}.nero-tv-import-strip{align-items:flex-start;flex-wrap:wrap;padding:12px}.nero-tv-import-copy{flex-basis:calc(100% - 52px)}.nero-tv-import-actions{width:100%;padding-left:48px}.nero-tv-import-actions button{flex:1}.nero-tv-workspace{gap:13px}.nero-tv-channel-area{padding:13px}.nero-tv-watch-head{padding:13px}.nero-tv-watch-area{border-radius:14px}.nero-tv-channel-grid{grid-template-columns:1fr;max-height:none}.nero-tv-empty{min-height:260px;padding:30px 16px}.nero-tv-empty h3{font-size:15px}.nero-tv-list-head h3{font-size:18px}}
+@media(max-width:420px){.nero-tv-hero{padding:20px 16px}.nero-tv-hero h2{font-size:31px}.nero-tv-hero-actions{width:100%}.nero-tv-hero-actions button{flex:1;padding:0 9px;font-size:9px}.nero-tv-hero-stats{gap:6px}.nero-tv-hero-stats>div{padding:8px}.nero-tv-hero-stats small{font-size:7px}.nero-tv-list-head{align-items:flex-start}.nero-tv-import-icon{width:30px;height:30px;flex-basis:30px}.nero-tv-import-actions{padding-left:0}.nero-tv-channel-main{gap:8px}.nero-tv-channel-logo{width:39px;height:39px;flex-basis:39px}}
+@media(prefers-reduced-motion:reduce){.nero-tv-spinner{animation:none}.nero-tv-primary,.nero-tv-channel-card{transition:none}}
+html.nero-webos-tv .nero-tv-hero:before{filter:none}
+html.nero-webos-tv .nero-tv-channel-card:hover{transform:none}
+html.nero-webos-tv .nero-tv-watch-area{position:static}
+html.nero-webos-tv .nero-tv-screen{height:0;padding-bottom:56.25%;min-height:0}
+html.nero-webos-tv .nero-tv-import-strip,.nero-webos-tv .nero-tv-hero-stats>div{backdrop-filter:none}
+
+.nero-tv-panel button:focus,.nero-tv-panel input:focus{outline:2px solid #c5a6ff;outline-offset:3px}
+.nero-tv-panel button:focus:not(:focus-visible){outline:2px solid #c5a6ff}
+html.nero-webos-tv .nero-tv-panel button:focus{outline:3px solid #d0b6ff;outline-offset:3px}
+/* Flex-gap fallback específico para Chromium 68 / webOS TV 5.x. */
+html.nero-webos-tv .nero-tv-hero{gap:0}
+html.nero-webos-tv .nero-tv-hero-stats>div{gap:0}
+html.nero-webos-tv .nero-tv-hero-stats>div>*+*{margin-top:7px}
+html.nero-webos-tv .nero-tv-eyebrow svg,html.nero-webos-tv .nero-tv-eyebrow .nero-tv-live-pulse{margin-right:8px}
+html.nero-webos-tv .nero-tv-hero-actions>*+*{margin-left:9px}
+html.nero-webos-tv .nero-tv-import-strip{gap:0}
+html.nero-webos-tv .nero-tv-import-copy{margin-left:13px}
+html.nero-webos-tv .nero-tv-import-actions{margin-left:12px}
+html.nero-webos-tv .nero-tv-import-actions>*+*{margin-left:7px}
+html.nero-webos-tv .nero-tv-list-head{gap:0}
+html.nero-webos-tv .nero-tv-fav-toggle{margin-left:10px}
+html.nero-webos-tv .nero-tv-search{gap:0}
+html.nero-webos-tv .nero-tv-search>*+*{margin-left:9px}
+html.nero-webos-tv .nero-tv-categories{gap:0}
+html.nero-webos-tv .nero-tv-categories>*+*{margin-left:6px}
+html.nero-webos-tv .nero-tv-channel-main{gap:0}
+html.nero-webos-tv .nero-tv-channel-logo{margin-right:10px}
+html.nero-webos-tv .nero-tv-channel-copy{gap:0}
+html.nero-webos-tv .nero-tv-channel-copy>*+*{margin-top:4px}
+html.nero-webos-tv .nero-tv-channel-live{gap:0}
+html.nero-webos-tv .nero-tv-channel-live i{margin-right:4px}
+html.nero-webos-tv .nero-tv-screen-state,html.nero-webos-tv .nero-tv-screen-placeholder{gap:0}
+html.nero-webos-tv .nero-tv-screen-state>*+*,html.nero-webos-tv .nero-tv-screen-placeholder>*+*{margin-top:9px}
+html.nero-webos-tv .nero-tv-selected-meta{gap:0}
+html.nero-webos-tv .nero-tv-selected-copy{margin-left:10px}
+html.nero-webos-tv .nero-tv-guide-card-head{gap:0}
+html.nero-webos-tv .nero-tv-current-program,html.nero-webos-tv .nero-tv-next-program{gap:0}
+html.nero-webos-tv .nero-tv-current-program>div,html.nero-webos-tv .nero-tv-next-program>div{margin-left:9px}
+html.nero-webos-tv .nero-tv-watch-foot{gap:0}
+html.nero-webos-tv .nero-tv-watch-foot svg{margin-right:7px}
+html.nero-webos-tv .nero-tv-add-modal{gap:0}
+html.nero-webos-tv .nero-tv-add-modal>*+*{margin-top:13px}
+html.nero-webos-tv .nero-tv-add-head{gap:0}
+html.nero-webos-tv .nero-tv-add-head>button{margin-left:12px}
+html.nero-webos-tv .nero-tv-add-modal label{gap:0}
+html.nero-webos-tv .nero-tv-add-modal label input{margin-top:6px}
+html.nero-webos-tv .nero-tv-empty{gap:0}
+html.nero-webos-tv .nero-tv-empty>*+*{margin-top:10px}
+html.nero-webos-tv .nero-tv-empty-actions>*+*{margin-left:8px}
+html.nero-webos-tv .nero-tv-channel-grid{grid-gap:8px}
+
+/* Integração RedeFlixAPI: player incorporado e estados de catálogo */
+.nero-tv-channel-iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+.nero-tv-iframe-open{position:absolute;right:12px;bottom:12px;z-index:3}
+.nero-tv-iframe-open a{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid rgba(255,255,255,.18);border-radius:8px;background:rgba(10,9,16,.82);color:#e8defa;text-decoration:none;font-size:11px;backdrop-filter:blur(8px)}
+.nero-tv-iframe-open a:hover{background:#241a35;border-color:#a77cff88}
+.nero-tv-message.error{border-color:#e47f7f55;background:#5b202633;color:#ffd0d0}
+.nero-tv-hero-actions button:disabled{opacity:.65;cursor:wait}
+.nero-tv-spin{animation:nero-tv-rotate 1s linear infinite}
+@keyframes nero-tv-rotate{to{transform:rotate(360deg)}}

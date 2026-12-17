@@ -1,48 +1,33 @@
-# NERO TV — guia de uso
+# NERO TV — Guia rápido
 
-A seção NERO TV organiza fontes de televisão que você possui autorização para reproduzir. Ela não fornece canais, assinaturas ou credenciais.
+## Catálogo RedeFlixAPI
+A seção NERO TV carrega o catálogo público ao ser aberta e apresenta busca, categorias, logos e favoritos.
 
-## Importar uma lista M3U
+- Catálogo: `https://redeflixapi.my/list-channels-ids.json`
+- Formato esperado: `{ "total": 137, "channels": [{ "name", "category", "logo", "embed" }] }`
+- Player de canal: `https://redeflixapi.my/canal/{slug}`
 
-1. Abra **NERO TV** na navegação do site.
-2. Clique em **Importar lista M3U**.
-3. Selecione um arquivo `.m3u` ou `.m3u8` fornecido pelo seu serviço autorizado.
-4. Escolha um canal na grade para carregar o player.
+Use **Atualizar catálogo API** para buscar novamente.
 
-O parser reconhece `tvg-id`, `tvg-name`, `tvg-logo` e `group-title` nos metadados `#EXTINF`.
+## Se a lista não carregar
+Se aparecer um erro de rede/CORS, o navegador está impedido de ler o JSON de outro domínio. Como o Nero Cine é um Static Site, não possui proxy de backend. Peça ao administrador da API para liberar o cabeçalho:
+`Access-Control-Allow-Origin: https://nero-cine.onrender.com`
+ou o domínio personalizado de produção. Para desenvolvimento local, ele também pode liberar `http://localhost:5173`.
 
-## Importar a programação (EPG)
+Não inclua chave secreta no frontend.
 
-1. Clique em **Importar EPG**.
-2. Selecione um arquivo XMLTV (`.xml` ou `.xmltv`).
-3. Para relacionar a programação com os canais, a lista M3U deve trazer `tvg-id` igual ao `channel id` do XMLTV.
+## Player
+Ao clicar em um cartão RedeFlix, o Nero Cine incorpora a URL `embed` retornada pelo catálogo. O vídeo e o controle de reprodução permanecem dentro do player do fornecedor.
 
-A programação mostra o programa atual e o próximo. O arquivo EPG é processado localmente nesta sessão.
+A compatibilidade com iOS e com o navegador webOS 5 da LG precisa ser testada com os canais ativos; a integração do iframe não garante que o fornecedor ou a proteção Cloudflare aceite todos os navegadores.
 
-## Adicionar um canal manualmente
+## Outras fontes
+- **Importar lista M3U:** substitui o catálogo atual pela lista local selecionada.
+- **Importar EPG:** carrega um XMLTV local para canais que tenham `tvg-id` correspondente.
+- **Adicionar canal:** registra um MP4/HLS autorizado apenas na sessão atual.
+- **Favoritos:** guardados localmente neste navegador.
 
-Use **Adicionar canal** para informar nome, categoria e um endereço HTTPS/HTTP de vídeo que tenha autorização para usar. O player aceita MP4 e HLS (`.m3u8`).
+A lista M3U e suas URLs não são enviadas ao Render ou ao Supabase.
 
-- Safari/iOS tenta reproduzir HLS nativamente.
-- Navegadores sem HLS nativo carregam hls.js sob demanda. A primeira carga pode depender de acesso ao CDN jsDelivr.
-- HLS em navegadores baseados em Chromium depende de CORS permitido pela origem do stream.
-- Em páginas HTTPS, fontes HTTP podem ser bloqueadas como conteúdo misto.
-
-## Privacidade e armazenamento
-
-- O arquivo M3U não é enviado ao Render, TMDB ou Supabase.
-- URLs e credenciais da lista permanecem somente na memória da aba atual; ao recarregar, importe a lista novamente.
-- A lista EPG importada também permanece apenas na sessão atual.
-- Apenas os identificadores de favoritos são guardados no `localStorage` deste navegador.
-
-## Limites conhecidos
-
-- O Nero Cine não oferece canais por conta própria.
-- A grade depende de uma lista M3U legítima fornecida pelo usuário.
-- O EPG depende de um XMLTV compatível e de IDs correspondentes.
-- Uma URL de vídeo pode falhar se exigir autenticação especial, cabeçalhos não configuráveis, DRM, tokens expirados ou autorização de domínio.
-- O player não remove DRM nem contorna autenticação, geobloqueio ou controles de acesso.
-
-## Sobre a RedeFlixAPI
-
-A documentação pública da RedeFlixAPI descreve rotas de iframe para canais ao vivo, mas não foi localizada comprovação pública suficiente de direitos de retransmissão para os canais pagos listados. Por isso, esta edição não conecta seus embeds. A seção NERO TV fica pronta para fontes autorizadas e listas próprias.
+## Direitos
+A permissão do fornecedor da API para consultar seus endpoints não substitui as licenças necessárias para retransmitir canais de terceiros. Use somente transmissões que você esteja autorizado a incorporar e disponibilizar.

@@ -11,8 +11,8 @@ import { Player } from './upscale';
 import { EmbedPlayer } from './EmbedPlayer';
 import { LazyImage } from './LazyImage';
 import { InstallApp } from './InstallApp';
-import { AdvancedSearchPanel, DiscoverPanel, CollectionManager, ReleasePanel, WrappedPanel, CastStrip, PersonPanel, CinePartyPanel } from './feature-panels';
 import { NeroTVPanel } from './NeroTVPanel';
+import { AdvancedSearchPanel, DiscoverPanel, CollectionManager, ReleasePanel, WrappedPanel, CastStrip, PersonPanel, CinePartyPanel } from './feature-panels';
 import './fx.css';
 
 const API = 'https://api.themoviedb.org/3';
@@ -871,7 +871,7 @@ export default function App() {
     return trending;
   }, [section, movies, series, favorites, watchHistory, results, trending, catItems, query, livre, advancedResults, discoveryItems, collections, activeCollection]);
 
-  const heading = ({home:'Em destaque', movies:'Filmes', series:'Séries', favorites:'Minha lista', continue:'Continuar assistindo', history:'Histórico', search:'Resultados da busca', admin:'Painel administrativo', discover:'Descobrir', releases:'Lançamentos', collections:'Coleções', collectionDetail:collections.find(c=>c.id===activeCollection)?.name || 'Coleção', wrapped:'Nero Wrapped', cineparty:'CineParty', tv:'NERO TV — Canais ao vivo'})[section] || CATS[section]?.[0];
+  const heading = ({home:'Em destaque', movies:'Filmes', series:'Séries', favorites:'Minha lista', continue:'Continuar assistindo', history:'Histórico', search:'Resultados da busca', admin:'Painel administrativo', discover:'Descobrir', releases:'Lançamentos', collections:'Coleções', collectionDetail:collections.find(c=>c.id===activeCollection)?.name || 'Coleção', wrapped:'Nero Wrapped', cineparty:'CineParty', neroTv:'NERO TV — Canais ao vivo'})[section] || CATS[section]?.[0];
 
   function go(next) { setSection(next); setQuery(''); setAdvancedResults([]); setSelected(null); setMobileSearchOpen(false); setMobileMoreOpen(false); setDesktopMoreOpen(false); setDesktopCommandOpen(false); }
 
@@ -889,7 +889,6 @@ export default function App() {
     { id: 'home', label: 'Abrir início', detail: 'Voltar para o painel principal', icon: Home },
     { id: 'movies', label: 'Explorar filmes', detail: 'Abrir o catálogo de filmes', icon: Film },
     { id: 'series', label: 'Explorar séries', detail: 'Abrir o catálogo de séries', icon: Tv },
-    { id: 'tv', label: 'NERO TV — Canais ao vivo', detail: 'Abrir sua grade de televisão', icon: Radio },
     { id: 'favorites', label: 'Minha lista', detail: 'Ver títulos salvos', icon: Heart },
     { id: 'continue', label: 'Continuar assistindo', detail: 'Retomar títulos recentes', icon: Play },
     { id: 'advanced', label: 'Busca avançada', detail: 'Filtrar por gênero, ano e avaliação', icon: SlidersHorizontal },
@@ -900,7 +899,8 @@ export default function App() {
     { id: 'collections', label: 'Coleções', detail: 'Organizar sua biblioteca', icon: ListPlus },
     { id: 'wrapped', label: 'Nero Wrapped', detail: 'Ver suas estatísticas', icon: Star },
     { id: 'cineparty', label: 'CineParty', detail: 'Criar ou entrar em uma sala', icon: Users },
-    { id: 'history', label: 'Histórico', detail: 'Consultar títulos acessados', icon: History }
+    { id: 'history', label: 'Histórico', detail: 'Consultar títulos acessados', icon: History },
+    { id: 'neroTv', label: 'NERO TV', detail: 'Abrir canais de televisão ao vivo', icon: Radio }
   ];
   const filteredDesktopCommands = desktopCommands.filter(command => `${command.label} ${command.detail}`.toLowerCase().includes(desktopCommandQuery.trim().toLowerCase()));
 
@@ -914,10 +914,10 @@ export default function App() {
         <button className={section==='home'?'active':''} onClick={()=>go('home')}><Home size={17}/><span>Visão geral</span><kbd>01</kbd></button>
         <button className={section==='movies'?'active':''} onClick={()=>go('movies')}><Film size={17}/><span>Filmes</span></button>
         <button className={section==='series'?'active':''} onClick={()=>go('series')}><Tv size={17}/><span>Séries</span></button>
-        <button className={section==='tv'?'active':''} onClick={()=>go('tv')}><Radio size={17}/><span>NERO TV</span><i className="sidebar-live-dot"/></button>
         <button className={section==='favorites'?'active':''} onClick={()=>go('favorites')}><Heart size={17}/><span>Minha lista</span><i>{favorites.length}</i></button>
         <button className={section==='continue'?'active':''} onClick={()=>go('continue')}><Play size={17}/><span>Continuar assistindo</span></button>
         <button className={section==='history'?'active':''} onClick={()=>go('history')}><History size={17}/><span>Histórico</span></button>
+        <button className={section==='neroTv'?'active':''} onClick={()=>go('neroTv')}><Radio size={17}/><span>NERO TV</span><i className="sidebar-live-dot"/></button>
       </div>
       <div className="desktop-sidebar-group">
         <span className="desktop-sidebar-label">DESCOBRIR</span>
@@ -945,7 +945,6 @@ export default function App() {
         <button className={section==='home'?'active':''} onClick={()=>go('home')}>Início</button>
         <button className={section==='movies'?'active':''} onClick={()=>go('movies')}>Filmes</button>
         <button className={section==='series'?'active':''} onClick={()=>go('series')}>Séries</button>
-        <button className={section==='tv'?'active':''} onClick={()=>go('tv')}>NERO TV</button>
         <button className={section==='favorites'?'active':''} onClick={()=>go('favorites')}>Minha lista</button>
         <button className={section==='continue'?'active':''} onClick={()=>go('continue')}>Continuar</button>
         <button className={section==='history'?'active':''} onClick={()=>go('history')}>Histórico</button>
@@ -961,7 +960,7 @@ export default function App() {
         {user ? <button className="user-chip" onClick={logout} aria-label="Sair da conta"><User size={16}/><span>Sair</span><LogOut size={15}/></button> : <button className="login-btn" onClick={()=>setAuthOpen(true)} aria-label="Entrar"><LogIn size={16}/><span>Entrar</span></button>}
       </div>
       {desktopMoreOpen && <div className="desktop-extra-menu">
-        <button type="button" onClick={()=>go('tv')}><Radio size={16}/> NERO TV — Canais ao vivo</button>
+        <button type="button" onClick={()=>go('neroTv')}><Radio size={16}/> NERO TV — Canais ao vivo</button>
         <button type="button" onClick={()=>go('discover')}><Sparkles size={16}/> Descobrir por humor</button>
         <button type="button" onClick={loadReleases}><CalendarDays size={16}/> Calendário de lançamentos</button>
         <button type="button" onClick={()=>go('collections')}><ListPlus size={16}/> Coleções personalizadas</button>
@@ -984,12 +983,12 @@ export default function App() {
         <div className="mobile-more-grid">
           <button type="button" onClick={()=>go('continue')}><Play size={18}/><span>Continuar assistindo</span></button>
           <button type="button" onClick={()=>go('history')}><History size={18}/><span>Histórico</span></button>
+          <button type="button" onClick={()=>go('neroTv')}><Radio size={18}/><span>NERO TV</span></button>
           <button type="button" onClick={()=>go('discover')}><Sparkles size={18}/><span>Descobrir</span></button>
           <button type="button" onClick={loadReleases}><CalendarDays size={18}/><span>Lançamentos</span></button>
           <button type="button" onClick={()=>go('collections')}><ListPlus size={18}/><span>Coleções</span></button>
           <button type="button" onClick={()=>go('wrapped')}><Star size={18}/><span>Nero Wrapped</span></button>
           <button type="button" onClick={()=>go('cineparty')}><Users size={18}/><span>CineParty</span></button>
-          <button type="button" onClick={()=>go('tv')}><Radio size={18}/><span>NERO TV — Canais ao vivo</span></button>
           {Object.entries(CATS).map(([k,c])=><button type="button" key={k} onClick={()=>go(k)}><Clapperboard size={18}/><span>{c[0]}</span></button>)}
           {isAdmin && <button type="button" onClick={()=>go('admin')}><Shield size={18}/><span>Painel administrativo</span></button>}
           {user && <button type="button" onClick={()=>{logout();setMobileMoreOpen(false);}}><LogOut size={18}/><span>Sair da conta</span></button>}
@@ -1029,7 +1028,7 @@ export default function App() {
       </section>}
       {section!=='home' && <div className="section-heading"><h2>{heading}</h2></div>}
 
-      {section==='tv' ? <NeroTVPanel/>
+      {section==='neroTv' ? <NeroTVPanel/>
       : section==='discover' ? <><DiscoverPanel mood={mood} onMoodChange={setMood} onRoulette={surpriseMe} onDiscover={discoverMood} loading={discoveryLoading}/><div className="movie-grid">{discoveryItems.map(card)}</div></>
       : section==='releases' ? <ReleasePanel movies={releaseMovies} series={releaseSeries} onOpen={openDetails} onEnableNotifications={enableReleaseNotifications} notificationsEnabled={notificationsEnabled} loading={releaseLoading}/>
       : section==='collections' ? <CollectionManager collections={collections} favorites={favorites} onCreate={createCollection} onDelete={deleteCollection} onOpen={item=>item.__collectionId?openCollection(item.__collectionId):openDetails(item)}/>
@@ -1061,7 +1060,7 @@ export default function App() {
         {!(section==='continue' ? continueHistory : watchHistory).length && <div className="empty">{section==='continue' ? 'Nada pendente por enquanto. Abra um filme ou episódio para ele aparecer aqui.' : 'Seu histórico está vazio. Os títulos que você abrir aparecerão aqui.'}</div>}
       </>
       : <>{section==='search' && <AdvancedSearchPanel filters={advancedFilters} onChange={setAdvancedFilters} query={query} onQueryChange={setQuery} onSearch={runAdvancedSearch} busy={advancedLoading}/>}<div className="movie-grid" key={section}>{currentList.map(card)}</div></>}
-      {(!key || fail) && <div className="notice"><Sparkles size={18}/><div><b>{fail?'TMDB indisponível ou chave inválida':'Modo demonstração'}</b><p>Títulos fictícios. Para o catálogo real, copie <code>.env.example</code> para <code>.env</code>, coloque sua chave TMDB e reinicie.</p></div></div>}
+      {(!key || fail) && section !== 'neroTv' && <div className="notice"><Sparkles size={18}/><div><b>{fail?'TMDB indisponível ou chave inválida':'Modo demonstração'}</b><p>Títulos fictícios. Para o catálogo real, copie <code>.env.example</code> para <code>.env</code>, coloque sua chave TMDB e reinicie.</p></div></div>}
       {section==='favorites' && favorites.length===0 && <div className="empty">Sua lista está vazia. Explore o catálogo e salve seus títulos favoritos.</div>}
       {section==='search' && query && currentList.length===0 && <div className="empty">Buscando ou nenhum resultado encontrado.</div>}
     </main>
