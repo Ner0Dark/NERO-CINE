@@ -9,6 +9,7 @@ import { useRotation, Row, tilt, untilt } from './fx';
 import { useCatalogo, OndeAssistir } from './extras';
 import { Player } from './upscale';
 import { EmbedPlayer } from './EmbedPlayer';
+import { LazyImage } from './LazyImage';
 import './fx.css';
 
 const API = 'https://api.themoviedb.org/3';
@@ -19,7 +20,12 @@ function titleOf(item) { return item.title || item.name || 'Sem título'; }
 function poster(item) { return item.poster_path ? IMG + 'w342' + item.poster_path : item.art || ''; }
 function backdrop(item) { return item.backdrop_path ? IMG + 'w1280' + item.backdrop_path : item.wide || ''; }
 
-function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } }
+function load(k, d) { try { return JSON.parse(window.localStorage.getItem(k)) || d; } catch (_) { return d; } }
+function save(k, value) { try { window.localStorage.setItem(k, JSON.stringify(value)); } catch (_) { /* armazenamento pode estar indisponível em navegadores de TV */ } }
+function revealFocused(node) {
+  if (!node || typeof node.scrollIntoView !== 'function') return;
+  try { node.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) { try { node.scrollIntoView(false); } catch (__) {} }
+}
 const CATS = {
   animes: ['Animes', 'tv', 'with_genres=16&with_original_language=ja'],
   doramas: ['Doramas', 'tv', 'with_genres=18&with_original_language=ko'],
@@ -52,7 +58,7 @@ export default function App() {
   const [adminUrl, setAdminUrl] = useState('');
   const [customItems, setCustomItems] = useState([]);
   const [players, setPlayers] = useState(() => load('nero2-players', []).filter(p => !p.movie.includes('myembed.')));
-  useEffect(() => { localStorage.setItem('nero2-players', JSON.stringify(players)); }, [players]);
+  useEffect(() => { save('nero2-players', players); }, [players]);
   const [activePlayer, setActivePlayer] = useState('embedmovies');
   const [season, setSeason] = useState(1);
   const [episode, setEpisode] = useState(1);
@@ -71,7 +77,15 @@ export default function App() {
 
   const [toast, setToast] = useState('');
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2200); return () => clearTimeout(t); }, [toast]);
-  useEffect(() => { document.body.style.overflow = selected || authOpen ? 'hidden' : ''; }, [selected, authOpen]);
+  useEffect(() => { document.body.style.overflow = selected || authOpen ? 'hidden' : ''; return () => { document.body.style.overflow = ''; }; }, [selected, authOpen]);
+
+  // Detecta o navegador integrado das TVs LG (webOS 5 / Chromium 68 no modelo de referência).
+  useEffect(() => {
+    const ua = (window.navigator && window.navigator.userAgent) || '';
+    const isWebOS = /web0s|webos/i.test(ua) || Boolean(window.PalmSystem);
+    if (isWebOS) document.documentElement.classList.add('nero-webos-tv');
+    return () => document.documentElement.classList.remove('nero-webos-tv');
+  }, []);
   useEffect(() => {
     if (selected && detailModalRef.current) detailModalRef.current.scrollTop = 0;
   }, [selected?.id]);
@@ -100,11 +114,11 @@ export default function App() {
   }, [key]);
 
   useEffect(() => {
-    localStorage.setItem('nero2-favs', JSON.stringify(favorites));
+    save('nero2-favs', favorites);
   }, [favorites]);
 
   useEffect(() => {
-    localStorage.setItem('nero2-watch-history', JSON.stringify(watchHistory));
+    save('nero2-watch-history', watchHistory);
   }, [watchHistory]);
 
   useEffect(() => {
@@ -145,19 +159,46 @@ export default function App() {
 
   useEffect(() => {
     const onKey = e => {
-      if (e.key === 'Escape') { setSelected(null); setAuthOpen(false); return; }
+      const code = e.keyCode || e.which || 0;
+      const keyName = e.key || '';
+      const isBack = keyName === 'Escape' || keyName === 'Back' || keyName === 'BrowserBack'
+        || keyName === 'GoBack' || keyName === 'Backspace' || code === 461 || code === 10009;
+
+      if (isBack) {
+        e.preventDefault();
+        if (authOpen) { setAuthOpen(false); return; }
+        if (selected) { setSelected(null); return; }
+        return;
+      }
+
+      // Algumas versões do controle Smart Magic reportam OK como keyCode 23.
+      // Enter (13) fica com o comportamento nativo dos elementos button.
+      if ((keyName === 'OK' || keyName === 'Accept' || code === 23) && document.activeElement) {
+        const active = document.activeElement;
+        if (active && typeof active.click === 'function' && !/INPUT|TEXTAREA|SELECT/.test(active.tagName || '')) {
+          e.preventDefault();
+          active.click();
+        }
+        return;
+      }
+
+      let direction = keyName;
+      if (code === 37) direction = 'ArrowLeft';
+      else if (code === 38) direction = 'ArrowUp';
+      else if (code === 39) direction = 'ArrowRight';
+      else if (code === 40) direction = 'ArrowDown';
       const directions = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
-      if (directions.indexOf(e.key) === -1) return;
+      if (directions.indexOf(direction) === -1) return;
 
       const active = document.activeElement;
       const tag = active && active.tagName ? active.tagName : '';
-      // Let native text fields and selects process their own arrow keys.
+      // Selects e campos de texto precisam manter a navegação nativa do controle.
       if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
 
       const scope = document.querySelector('.modal-backdrop') || document.querySelector('.app') || document;
       const selector = 'button:not([disabled]), a[href], select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
       const candidates = Array.prototype.slice.call(scope.querySelectorAll(selector)).filter(node => {
-        if (node.hidden) return false;
+        if (node.hidden || node.getAttribute('aria-hidden') === 'true') return false;
         const rect = node.getBoundingClientRect();
         return rect.width > 0 && rect.height > 0;
       });
@@ -165,6 +206,7 @@ export default function App() {
 
       if (candidates.indexOf(active) === -1) {
         candidates[0].focus();
+        revealFocused(candidates[0]);
         e.preventDefault();
         return;
       }
@@ -172,7 +214,7 @@ export default function App() {
       const from = active.getBoundingClientRect();
       const cx = from.left + from.width / 2;
       const cy = from.top + from.height / 2;
-      const horizontal = e.key === 'ArrowLeft' || e.key === 'ArrowRight';
+      const horizontal = direction === 'ArrowLeft' || direction === 'ArrowRight';
       let best = null;
       let bestScore = Infinity;
 
@@ -183,9 +225,9 @@ export default function App() {
         const ny = rect.top + rect.height / 2;
         const dx = nx - cx;
         const dy = ny - cy;
-        const inDirection = e.key === 'ArrowRight' ? dx > 4
-          : e.key === 'ArrowLeft' ? dx < -4
-          : e.key === 'ArrowDown' ? dy > 4 : dy < -4;
+        const inDirection = direction === 'ArrowRight' ? dx > 4
+          : direction === 'ArrowLeft' ? dx < -4
+          : direction === 'ArrowDown' ? dy > 4 : dy < -4;
         if (!inDirection) return;
         const primary = horizontal ? Math.abs(dx) : Math.abs(dy);
         const secondary = horizontal ? Math.abs(dy) : Math.abs(dx);
@@ -195,12 +237,13 @@ export default function App() {
 
       if (best) {
         best.focus();
+        revealFocused(best);
         e.preventDefault();
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+    window.addEventListener('keydown', onKey, false);
+    return () => window.removeEventListener('keydown', onKey, false);
+  }, [authOpen, selected]);
 
   function watchKey(item) {
     const type = item.media_type || (item.first_air_date ? 'tv' : 'movie');
@@ -558,14 +601,14 @@ export default function App() {
           {tvSeasons.length > 0 && <>
             <div className="season-strip" aria-label="Selecionar temporada">
               {tvSeasons.map(s => <button type="button" key={s.id || s.season_number} className={`season-card ${season===s.season_number?'active':''}`} onClick={()=>{setSeason(s.season_number);setEpisode(1);}}>
-                <span className="season-poster">{s.poster_path ? <img src={`${IMG}w185${s.poster_path}`} alt="" loading="lazy" decoding="async"/> : poster(selected) ? <img src={poster(selected)} alt="" loading="lazy" decoding="async"/> : <Tv size={22}/>}</span>
+                <span className="season-poster">{s.poster_path ? <LazyImage src={`${IMG}w185${s.poster_path}`} alt=""/> : poster(selected) ? <LazyImage src={poster(selected)} alt=""/> : <Tv size={22}/>}</span>
                 <span className="season-card-copy"><b>{s.name || `Temporada ${s.season_number}`}</b><small>{s.episode_count ?? '—'} episódios</small>{s.air_date && <small>{s.air_date.slice(0,4)}</small>}</span>
               </button>)}
             </div>
             <div className="episodes-heading"><div><b>{tvSeasons.find(s=>s.season_number===season)?.name || `Temporada ${season}`}</b><small>{seasonEpisodes.length ? `${seasonEpisodes.length} episódios disponíveis` : 'Selecione um episódio para reproduzir'}</small></div><span>EPISÓDIOS</span></div>
             {episodesLoading ? <div className="series-status">Carregando episódios...</div> : seasonEpisodes.length ? <div className="episodes-grid">
               {seasonEpisodes.map(ep => <button type="button" key={ep.id || `${season}-${ep.episode_number}`} className={`episode-card ${episode===ep.episode_number?'active':''}`} onClick={()=>selectEpisode(ep)} aria-pressed={episode===ep.episode_number}>
-                <span className="episode-still">{ep.still_path ? <img src={`${IMG}w300${ep.still_path}`} alt={`Cena do episódio ${ep.episode_number}`} loading="lazy" decoding="async"/> : <span className="episode-placeholder"><Film size={25}/><small>NERO CINE</small></span>}<i>{String(ep.episode_number).padStart(2,'0')}</i>{episode===ep.episode_number && <em><Check size={16}/> Selecionado</em>}</span>
+                <span className="episode-still">{ep.still_path ? <LazyImage src={`${IMG}w300${ep.still_path}`} alt={`Cena do episódio ${ep.episode_number}`}/> : <span className="episode-placeholder"><Film size={25}/><small>NERO CINE</small></span>}<i>{String(ep.episode_number).padStart(2,'0')}</i>{episode===ep.episode_number && <em><Check size={16}/> Selecionado</em>}</span>
                 <span className="episode-copy"><b>{ep.name || `Episódio ${ep.episode_number}`}</b><small>{ep.air_date || 'Data não disponível'}{ep.runtime ? ` · ${ep.runtime} min` : ''}</small><span>{ep.overview || 'Sinopse deste episódio ainda não disponível.'}</span></span>
               </button>)}
             </div> : !seriesError && <div className="series-status">Nenhum episódio encontrado para esta temporada.</div>}
@@ -610,7 +653,7 @@ function WatchCard({entry,onOpen}) {
     : percent ? `${percent}% assistido` : entry.completed ? 'Concluído' : 'Aberto recentemente';
   return <article className="watch-card">
     <button type="button" className="watch-card-main" onClick={()=>onOpen(item)}>
-      <span className="watch-thumb">{thumb ? <img src={thumb} alt="" loading="lazy" decoding="async"/> : <span className="poster-placeholder"><Clapperboard size={25}/></span>}<i><Play size={18} fill="currentColor"/></i></span>
+      <span className="watch-thumb">{thumb ? <LazyImage src={thumb} alt=""/> : <span className="poster-placeholder"><Clapperboard size={25}/></span>}<i><Play size={18} fill="currentColor"/></i></span>
       <span className="watch-card-copy"><b>{titleOf(item)}</b><small>{label}</small>{percent > 0 && <span className="watch-progress"><i style={{width:`${percent}%`}}/></span>}</span>
     </button>
   </article>;
@@ -619,7 +662,7 @@ function WatchCard({entry,onOpen}) {
 function MovieCard({item,onOpen,favorite,onFavorite}) {
   return <article className="movie-card" onPointerMove={tilt} onPointerLeave={untilt}>
     <button className="poster-button" onClick={()=>onOpen(item)}>
-      {poster(item) ? <img src={poster(item)} alt={titleOf(item)} loading="lazy" decoding="async"/> : <div className="poster-placeholder"><Clapperboard size={30}/><span>NERO CINE</span></div>}
+      {poster(item) ? <LazyImage src={poster(item)} alt={titleOf(item)}/> : <div className="poster-placeholder"><Clapperboard size={30}/><span>NERO CINE</span></div>}
       <span className="poster-overlay"><Play size={28} fill="currentColor"/></span>
     </button>
     <button className={`favorite-toggle ${favorite?'saved':''}`} onClick={()=>onFavorite(item)} aria-label="Favoritar">{favorite?<Check size={16}/>:<Heart size={16}/>}</button>

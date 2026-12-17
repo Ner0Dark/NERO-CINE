@@ -164,3 +164,182 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
   .episode-copy b{font-size:13px}
   .episode-copy small,.episode-copy>span{font-size:11px}
 }
+
+
+/* ================================================================
+   PERFIL LG webOS TV 5.x — Chromium 68 (LG UN8000 / ano 2020)
+   Fallbacks para recursos CSS que chegaram em versões posteriores.
+   ================================================================ */
+html.nero-webos-tv { -webkit-text-size-adjust:100%; }
+html.nero-webos-tv body { overflow-x:hidden; }
+html.nero-webos-tv .topbar { gap:0; padding-left:3%; padding-right:3%; background:#090910; -webkit-backdrop-filter:none; backdrop-filter:none; }
+html.nero-webos-tv .brand { gap:0; }
+html.nero-webos-tv .brand-mark { margin-right:10px; }
+html.nero-webos-tv .topbar .nav { gap:0; margin-left:26px; }
+html.nero-webos-tv .nav button { margin-right:17px; }
+html.nero-webos-tv .nav button:last-child { margin-right:0; }
+html.nero-webos-tv .top-actions { gap:0; margin-left:auto; }
+html.nero-webos-tv .top-actions > * + * { margin-left:12px; }
+html.nero-webos-tv .searchbox { gap:0; }
+html.nero-webos-tv .searchbox > svg { margin-right:8px; }
+html.nero-webos-tv .searchbox input { min-width:0; }
+html.nero-webos-tv .searchbox button { margin-left:8px; }
+html.nero-webos-tv .hero h1 { font-size:56px; }
+html.nero-webos-tv .hero-meta { gap:0; }
+html.nero-webos-tv .hero-meta > * + * { margin-left:13px; }
+html.nero-webos-tv .hero-buttons { gap:0; }
+html.nero-webos-tv .hero-buttons > * + * { margin-left:12px; }
+html.nero-webos-tv .detail-modal { width:94%; max-width:1160px; }
+html.nero-webos-tv .detail-body { padding:28px 40px 40px; }
+html.nero-webos-tv .modal-backdrop { background:#030208; -webkit-backdrop-filter:none; backdrop-filter:none; }
+html.nero-webos-tv .row { opacity:1; transform:none; transition:none; }
+html.nero-webos-tv .hero-bg,
+html.nero-webos-tv .hero-content,
+html.nero-webos-tv .movie-grid,
+html.nero-webos-tv .detail-modal { animation:none; }
+html.nero-webos-tv .track { grid-auto-columns:180px; scroll-behavior:auto; }
+html.nero-webos-tv .movie-card,
+html.nero-webos-tv .movie-card:hover,
+html.nero-webos-tv .movie-card:focus-within { transform:none; transition:none; }
+html.nero-webos-tv .poster-button img,
+html.nero-webos-tv .season-poster img,
+html.nero-webos-tv .episode-still img { transition:none; }
+html.nero-webos-tv .series-browser-heading { gap:0; }
+html.nero-webos-tv .series-count { margin-left:12px; }
+html.nero-webos-tv .season-strip { gap:0; }
+html.nero-webos-tv .season-card { gap:0; margin-right:10px; transition:none; }
+html.nero-webos-tv .season-poster { margin-right:10px; }
+html.nero-webos-tv .season-card-copy { gap:0; }
+html.nero-webos-tv .season-card-copy > * + * { margin-top:5px; }
+html.nero-webos-tv .episodes-heading { gap:0; }
+html.nero-webos-tv .episodes-heading > span { margin-left:12px; }
+html.nero-webos-tv .episodes-heading div { gap:0; }
+html.nero-webos-tv .episodes-heading div > * + * { margin-top:4px; }
+html.nero-webos-tv .episode-card { gap:0; transition:none; }
+html.nero-webos-tv .episode-still { margin-right:12px; }
+html.nero-webos-tv .episode-copy { gap:0; }
+html.nero-webos-tv .episode-copy > * + * { margin-top:5px; }
+html.nero-webos-tv .player-toolbar { gap:0; }
+html.nero-webos-tv .player-toolbar > * + * { margin-left:10px; }
+html.nero-webos-tv .embed-player { box-shadow:none; transition:none; }
+html.nero-webos-tv .embed-player-toolbar { gap:0; }
+html.nero-webos-tv .embed-player-toolbar > * + * { margin-left:14px; }
+html.nero-webos-tv .embed-player-source { gap:0; }
+html.nero-webos-tv .embed-player-icon { margin-right:10px; }
+html.nero-webos-tv .embed-player-actions { gap:0; }
+html.nero-webos-tv .embed-player-actions > * + * { margin-left:7px; }
+html.nero-webos-tv .embed-player-footer { gap:0; }
+html.nero-webos-tv .embed-player-footer > * + * { margin-left:12px; }
+html.nero-webos-tv .watch-card-main { gap:0; }
+html.nero-webos-tv .watch-card-main > * + * { margin-left:12px; }
+html.nero-webos-tv .watch-card-copy { gap:0; }
+html.nero-webos-tv .watch-card-copy > * + * { margin-top:7px; }
+html.nero-webos-tv .history-actions { gap:0; }
+html.nero-webos-tv .history-actions > * + * { margin-left:12px; }
+html.nero-webos-tv .player-admin-form { gap:0; }
+html.nero-webos-tv .player-admin-form > * + * { margin-left:10px; }
+html.nero-webos-tv .player-admin-list { gap:0; }
+html.nero-webos-tv .player-admin-row { gap:0; }
+html.nero-webos-tv .player-admin-row > * + * { margin-left:12px; }
+html.nero-webos-tv .row-head > div { gap:0; }
+html.nero-webos-tv .row-head > div > * + * { margin-left:8px; }
+html.nero-webos-tv .embed-player-actions button,
+html.nero-webos-tv .player-toolbar select,
+html.nero-webos-tv .season-card,
+html.nero-webos-tv .episode-card,
+html.nero-webos-tv .row-head button { min-height:48px; }
+html.nero-webos-tv button:focus,
+html.nero-webos-tv a:focus,
+html.nero-webos-tv select:focus,
+html.nero-webos-tv input:focus { outline:3px solid #b995ff; outline-offset:4px; }
+html.nero-webos-tv button:focus { box-shadow:0 0 0 2px rgba(185,149,255,.22); }
+html.nero-webos-tv .embed-spinner { animation:embed-spin 1.2s linear infinite; }
+
+/* Aspect-ratio foi implementado no Chromium depois do engine da TV-alvo. */
+@supports not (aspect-ratio: 16 / 9) {
+  .poster-button { box-sizing:content-box; height:0; padding:0 0 150%; }
+  .poster-button img, .poster-button .poster-placeholder { position:absolute; inset:0; width:100%; height:100%; }
+  .video-frame { box-sizing:content-box; position:relative; height:0; padding-top:56.25%; aspect-ratio:auto; }
+  .video-frame iframe, .video-frame video { position:absolute; inset:0; width:100%; height:100%; }
+  .embed-player-screen { box-sizing:content-box; position:relative; height:0; padding-top:56.25%; aspect-ratio:auto; }
+  .embed-player-screen iframe { position:absolute; inset:0; width:100%; height:100%; }
+  .watch-thumb { height:63px; aspect-ratio:auto; }
+  .episode-still { box-sizing:content-box; height:0; padding-top:23.625%; aspect-ratio:auto; }
+}
+
+/* Fallback para funções CSS min()/clamp() não reconhecidas pelo Chromium 68. */
+@supports not (width: clamp(1px, 2px, 3px)) {
+  .hero h1 { font-size:56px; }
+  .detail-body { padding:28px 40px 40px; }
+  .detail-modal { width:94%; max-width:1160px; }
+  .embed-player.is-cinema { margin-left:-40px; margin-right:-40px; }
+  .track { grid-auto-columns:180px; }
+}
+
+@media (max-width:1100px) {
+  html.nero-webos-tv .topbar { height:auto; min-height:78px; flex-wrap:wrap; padding-top:12px; padding-bottom:10px; }
+  html.nero-webos-tv .topbar .brand { margin-right:auto; }
+  html.nero-webos-tv .topbar .nav { order:3; flex:0 0 100%; margin-left:0; padding-top:8px; overflow-x:auto; }
+  html.nero-webos-tv .nav button { margin-right:20px; }
+  html.nero-webos-tv .top-actions { margin-left:0; }
+}
+
+/* More Flexbox-gap fallbacks for Chromium 68. Grid gaps remain supported. */
+html.nero-webos-tv .eyebrow { gap:0; }
+html.nero-webos-tv .eyebrow > * + * { margin-left:7px; }
+html.nero-webos-tv .primary-btn,
+html.nero-webos-tv .secondary-btn,
+html.nero-webos-tv .login-btn,
+html.nero-webos-tv .user-chip,
+html.nero-webos-tv .see-all { gap:0; }
+html.nero-webos-tv .primary-btn > * + *,
+html.nero-webos-tv .secondary-btn > * + *,
+html.nero-webos-tv .login-btn > * + *,
+html.nero-webos-tv .user-chip > * + *,
+html.nero-webos-tv .see-all > * + * { margin-left:8px; }
+html.nero-webos-tv .notice { gap:0; }
+html.nero-webos-tv .notice > * + * { margin-left:14px; }
+html.nero-webos-tv .admin-title { gap:0; }
+html.nero-webos-tv .admin-title > * + * { margin-left:13px; }
+html.nero-webos-tv .player-toolbar label { gap:0; }
+html.nero-webos-tv .player-toolbar label > * + * { margin-top:6px; }
+html.nero-webos-tv .onde-linha { gap:0; }
+html.nero-webos-tv .onde-linha > * + * { margin-left:8px; }
+html.nero-webos-tv .onde-linha a { gap:0; }
+html.nero-webos-tv .onde-linha a img { margin-right:8px; }
+html.nero-webos-tv .up-bar { gap:0; }
+html.nero-webos-tv .up-bar > * + * { margin-left:8px; }
+html.nero-webos-tv .up-info { gap:0; }
+html.nero-webos-tv .up-info > * + * { margin-left:10px; }
+html.nero-webos-tv .up-quality-select { gap:0; }
+html.nero-webos-tv .up-quality-select select { margin-top:5px; }
+html.nero-webos-tv .episode-still > em { gap:0; }
+html.nero-webos-tv .episode-still > em svg { margin-right:4px; }
+html.nero-webos-tv .episode-placeholder { gap:0; }
+html.nero-webos-tv .episode-placeholder > * + * { margin-top:5px; }
+html.nero-webos-tv .next-episode-btn { gap:0; }
+html.nero-webos-tv .next-episode-btn > * + * { margin-left:7px; }
+html.nero-webos-tv .embed-player-loading,
+html.nero-webos-tv .embed-player-error { gap:0; }
+html.nero-webos-tv .embed-player-loading > * + *,
+html.nero-webos-tv .embed-player-error > * + * { margin-top:10px; }
+html.nero-webos-tv .embed-player-actions button { gap:0; }
+html.nero-webos-tv .embed-player-actions button > * + * { margin-left:7px; }
+html.nero-webos-tv .resume-pill { gap:0; }
+html.nero-webos-tv .resume-pill > * + * { margin-left:6px; }
+html.nero-webos-tv .row-head { gap:0; }
+html.nero-webos-tv .row-head > * + * { margin-left:12px; }
+html.nero-webos-tv .auth-modal { width:94%; max-width:420px; }
+html.nero-webos-tv .detail-modal { border-radius:10px; }
+html.nero-webos-tv .movie-card:focus-within { outline:none; }
+html.nero-webos-tv .dots { gap:0; }
+html.nero-webos-tv .dots button { margin-right:8px; }
+html.nero-webos-tv .dots button:last-child { margin-right:0; }
+html.nero-webos-tv .poster-placeholder { gap:0; }
+html.nero-webos-tv .poster-placeholder > * + * { margin-top:12px; }
+html.nero-webos-tv .card-info { gap:0; }
+html.nero-webos-tv .card-info > * + * { margin-top:5px; }
+html.nero-webos-tv .embed-player-footer > span:first-child { gap:0; }
+html.nero-webos-tv .embed-live-dot { margin-right:7px; }
+html.nero-webos-tv .detail-modal { scroll-behavior:auto; }
+html.nero-webos-tv .track { scroll-behavior:auto; }

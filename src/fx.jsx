@@ -9,7 +9,9 @@ export function useRotation(total) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   useEffect(() => {
-    if (paused || calm() || total < 2) return undefined;
+    const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+    const isWebOSTV = /web0s|webos/i.test(ua);
+    if (paused || calm() || isWebOSTV || total < 2) return undefined;
     const t = setTimeout(() => setI(current => (current + 1) % total), 7000);
     return () => clearTimeout(t);
   }, [i, paused, total]);

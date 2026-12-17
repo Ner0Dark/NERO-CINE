@@ -13,6 +13,9 @@ export function EmbedPlayer({ src, title, subtitle, serverName = 'Player externo
   const [reloadId, setReloadId] = useState(0);
   const [cinema, setCinema] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  const [slowHint, setSlowHint] = useState(false);
+  const loadTimer = useRef(null);
+  const loaded = useRef(false);
 
   useEffect(() => {
     const updateFullscreen = () => setFullscreen(document.fullscreenElement === shell.current);
@@ -23,6 +26,18 @@ export function EmbedPlayer({ src, title, subtitle, serverName = 'Player externo
   useEffect(() => {
     setLoading(true);
     setLoadError(false);
+    setSlowHint(false);
+    loaded.current = false;
+    if (loadTimer.current) window.clearTimeout(loadTimer.current);
+    loadTimer.current = window.setTimeout(() => {
+      // Uma página externa pode não enviar onLoad em alguns navegadores de TV.
+      // Liberamos a camada escura sem afirmar que o vídeo está reproduzindo.
+      if (!loaded.current) {
+        setLoading(false);
+        setSlowHint(true);
+      }
+    }, 15000);
+    return () => { if (loadTimer.current) window.clearTimeout(loadTimer.current); };
   }, [src, reloadId]);
 
   async function toggleFullscreen() {
@@ -70,15 +85,15 @@ export function EmbedPlayer({ src, title, subtitle, serverName = 'Player externo
           allowFullScreen
           loading="eager"
           referrerPolicy="origin"
-          onLoad={() => { setLoading(false); setLoadError(false); }}
-          onError={() => { setLoading(false); setLoadError(true); }}
+          onLoad={() => { loaded.current = true; if (loadTimer.current) window.clearTimeout(loadTimer.current); setLoading(false); setLoadError(false); setSlowHint(false); }}
+          onError={() => { loaded.current = true; if (loadTimer.current) window.clearTimeout(loadTimer.current); setLoading(false); setSlowHint(false); setLoadError(true); }}
         />
         {loading && <div className="embed-player-loading"><span className="embed-spinner"/><b>Conectando ao servidor</b><small>Preparando o player de vídeo…</small></div>}
         {loadError && <div className="embed-player-error"><b>Não foi possível carregar o player.</b><small>Verifique sua conexão ou tente recarregar. A fonte externa também pode estar indisponível.</small><button type="button" onClick={reloadPlayer}><RefreshCw size={14}/> Tentar novamente</button></div>}
       </div>
       <div className="embed-player-footer">
         <span><i className="embed-live-dot"/> Player incorporado</span>
-        <span>Ajuste a resolução nos controles do próprio vídeo, quando disponível.</span>
+        <span>{slowHint ? 'O servidor ainda pode estar carregando. Use Recarregar se o vídeo não aparecer.' : 'Ajuste a resolução nos controles do próprio vídeo, quando disponível.'}</span>
       </div>
     </section>
   );

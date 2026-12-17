@@ -27,3 +27,8 @@ O player de fontes externas agora tem uma moldura de cinema responsiva, modo cin
 ## Hospedagem gratuita para teste
 
 O projeto inclui `render.yaml` para publicar o frontend como Static Site no Render. Consulte `DEPLOY-RENDER.md` para enviar ao GitHub, publicar no Render e configurar as variáveis TMDB/Supabase. Não envie seu `.env` ao GitHub.
+
+
+## Perfil de Smart TV LG
+
+Esta atualização inclui um perfil de compatibilidade para LG webOS TV 5.x / Chromium 68, usado como alvo de referência na LG 50UN8000PSD. Consulte `ATUALIZACAO-LG-UN8000.md` para detalhes e testes.

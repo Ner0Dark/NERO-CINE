@@ -10,7 +10,7 @@
 - Os catálogos de Em alta, Filmes e Séries aparecem individualmente conforme cada consulta termina.
 - Posters e backdrops usam tamanhos menores do TMDB; as imagens usam `decoding="async"`.
 - A fonte externa do Google Fonts foi removida para evitar uma dependência de rede bloqueante durante a inicialização da TV.
-- O build do Vite passa a gerar JavaScript com alvo ES2017.
+- O build do Vite passa a gerar JavaScript e CSS com alvo `chrome68`, a versão do motor usada pelo webOS TV 5.x.
 - Animações e efeitos de blur pesados são reduzidos em telas grandes sem hover, comuns em Smart TVs.
 
 ## Atualizar o projeto já conectado ao GitHub
@@ -36,3 +36,6 @@ git push origin main
 - Testar o site no celular e em uma TV física: o comportamento do navegador varia por fabricante e versão.
 
 Observação: o código foi validado sintaticamente. A instalação das dependências para executar um build de produção excedeu o tempo disponível neste ambiente, então o build final deve ser confirmado pelo Render após o push.
+
+
+Para o perfil específico da LG 50UN8000PSD, consulte `ATUALIZACAO-LG-UN8000.md`.

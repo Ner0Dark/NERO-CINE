@@ -5,7 +5,9 @@ export default defineConfig({
   plugins: [react()],
   server: { port: 5200, open: true },
   build: {
-    // Conservative syntax target for older Smart TV web runtimes.
-    target: 'es2017'
+    // A LG UN8000 de 2020 usa webOS TV 5.x, baseado em Chromium 68.
+    target: 'chrome68',
+    cssTarget: 'chrome68',
+    sourcemap: false
   }
 });
