@@ -190,3 +190,13 @@ html.nero-webos-tv .nero-tv-channel-grid{grid-gap:8px}
 .nero-tv-hero-actions button:disabled{opacity:.65;cursor:wait}
 .nero-tv-spin{animation:nero-tv-rotate 1s linear infinite}
 @keyframes nero-tv-rotate{to{transform:rotate(360deg)}}
+
+
+/* Aviso temporário exibido na tela da NERO TV enquanto o player não está disponível. */
+.nero-tv-coming-soon-label{border-color:#a779e755;background:#9b6cff20;color:#d8c0ff}
+.nero-tv-coming-soon{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:13px;padding:24px;text-align:center;background:radial-gradient(ellipse at 50% 42%,#38245a 0%,#171023 48%,#08070d 100%);}
+.nero-tv-coming-soon-mark{display:grid;place-items:center;width:62px;height:62px;border:1px solid #c3a1ff66;border-radius:18px;background:#a477ed24;color:#d7baff;box-shadow:0 0 36px #9563e34a}
+.nero-tv-coming-soon b{max-width:90%;color:#f1e8ff;font-size:clamp(12px,2vw,18px);font-weight:850;letter-spacing:1.1px;line-height:1.4;text-shadow:0 0 20px #ac80f04a}
+.nero-tv-coming-soon small{color:#c6a7f5;font-size:clamp(9px,1.3vw,12px);font-weight:750;letter-spacing:1.4px;line-height:1.6}
+html.nero-webos-tv .nero-tv-coming-soon{gap:0}
+html.nero-webos-tv .nero-tv-coming-soon>*+*{margin-top:13px}

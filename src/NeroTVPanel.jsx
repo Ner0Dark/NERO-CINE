@@ -266,19 +266,10 @@ export function NeroTVPanel() {
     // Carrega a grade ao abrir a seção NERO TV.
   }, []);
 
-  useEffect(() => {
-    if (!selected || !(selected.sourceType === 'iframe' || selected.embed)) return undefined;
-    setPlayerStatus('loading');
-    const timer = window.setTimeout(() => {
-      setPlayerStatus(current => current === 'loading' ? 'error' : current);
-    }, 20000);
-    return () => window.clearTimeout(timer);
-  }, [selectedId, retryToken]);
-
   function selectChannel(channel) {
     setSelectedId(channel.id);
     setPlayerError('');
-    setPlayerStatus('loading');
+    setPlayerStatus('empty');
     setShowGuide(false);
   }
   function toggleFavorite(channel) {
@@ -511,28 +502,13 @@ export function NeroTVPanel() {
       </div>
 
       <aside className="nero-tv-watch-area">
-        <div className="nero-tv-watch-head"><div><span className="nero-tv-eyebrow">AGORA NA NERO TV</span><h3>{selected ? selected.name : 'Player ao vivo'}</h3><small>{selected ? selected.group || 'Canal selecionado' : 'Escolha um canal da sua grade'}</small></div><span className="nero-tv-onair"><i/> AO VIVO</span></div>
-        <div className="nero-tv-screen">
-          {selected ? selected.sourceType === 'iframe' || selected.embed ? <>
-            <iframe
-              key={`${selected.id}-${retryToken}`}
-              className="nero-tv-channel-iframe"
-              src={selected.embed}
-              title={`Player ao vivo — ${selected.name}`}
-              allow="autoplay https://redeflixapi.my; encrypted-media https://redeflixapi.my; fullscreen https://redeflixapi.my; picture-in-picture https://redeflixapi.my"
-              allowFullScreen
-              loading="eager"
-              onLoad={() => setPlayerStatus('ready')}
-            />
-            {playerStatus === 'loading' && <div className="nero-tv-screen-state"><span className="nero-tv-spinner"/><b>Conectando ao canal</b><small>Carregando o player incorporado...</small></div>}
-            {playerStatus === 'error' && <div className="nero-tv-screen-state error"><AlertCircle size={26}/><b>O player não respondeu</b><small>A origem pode estar indisponível ou ter recusado a incorporação.</small><button type="button" onClick={retryPlayback}>Tentar novamente</button></div>}
-            <div className="nero-tv-iframe-open"><a href={selected.embed} target="_blank" rel="noopener noreferrer"><ExternalLink size={14}/> Abrir player em outra aba</a></div>
-          </> : <>
-            <video ref={videoRef} controls playsInline preload="none" onCanPlay={handleVideoReady} onPlaying={handleVideoReady} onError={handleVideoError} aria-label={`Transmissão de ${selected.name}`}/>
-            {playerStatus === 'loading' && <div className="nero-tv-screen-state"><span className="nero-tv-spinner"/><b>Preparando transmissão</b><small>Pressione reproduzir quando o vídeo estiver pronto.</small></div>}
-            {playerStatus === 'error' && <div className="nero-tv-screen-state error"><AlertCircle size={26}/><b>Não foi possível iniciar</b><small>{playerError}</small><button type="button" onClick={retryPlayback}>Tentar novamente</button></div>}
-            {playerError && playerStatus !== 'error' && <div className="nero-tv-player-hint"><AlertCircle size={14}/>{playerError}</div>}
-          </> : <div className="nero-tv-screen-placeholder"><div className="nero-tv-screen-mark"><Radio size={34}/></div><b>Sua próxima transmissão começa aqui</b><small>Selecione um canal da sua grade para abrir o player.</small></div>}
+        <div className="nero-tv-watch-head"><div><span className="nero-tv-eyebrow">AGORA NA NERO TV</span><h3>{selected ? selected.name : 'Player ao vivo'}</h3><small>{selected ? selected.group || 'Canal selecionado' : 'Escolha um canal da sua grade'}</small></div><span className="nero-tv-onair nero-tv-coming-soon-label">EM BREVE</span></div>
+        <div className="nero-tv-screen" role="status" aria-live="polite">
+          <div className="nero-tv-coming-soon">
+            <div className="nero-tv-coming-soon-mark"><Tv size={30}/></div>
+            <b>EM BREVE ESTARÁ DISPONÍVEL</b>
+            <small>AGRADECEMOS A COMPREENSÃO.</small>
+          </div>
         </div>
         {selected && <div className="nero-tv-selected-meta"><div className="nero-tv-selected-logo">{selected.logo ? <img src={selected.logo} alt=""/> : <Tv size={19}/>}</div><div className="nero-tv-selected-copy"><b>{selected.name}</b><small>{sourceName}{loadedSource === "redeflix" ? ` · ${apiTotal || channels.length} listados` : ""}</small></div><button type="button" onClick={() => toggleFavorite(selected)} aria-label="Alternar favorito"><Heart size={17} fill={favorites.includes(selected.id) ? 'currentColor' : 'none'}/></button></div>}
         <div className="nero-tv-guide-card">
