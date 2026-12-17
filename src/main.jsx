@@ -13,3 +13,21 @@ class Guard extends React.Component {
   }
 }
 createRoot(document.getElementById('root')).render(<Guard><App /></Guard>);
+
+
+// Registra o service worker apenas na versão publicada. O cache cobre o app shell
+// e os assets compilados; chamadas TMDB e streams externos continuam online.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/service-worker.js', { scope: '/' })
+      .then(function (registration) {
+        if (registration && typeof registration.update === 'function') {
+          registration.update().catch(function () {});
+        }
+      })
+      .catch(function (error) {
+        // Falha no registro não deve impedir a abertura do Nero Cine.
+        if (import.meta.env.DEV) console.warn('PWA indisponível:', error);
+      });
+  });
+}

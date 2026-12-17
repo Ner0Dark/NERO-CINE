@@ -10,6 +10,7 @@ import { useCatalogo, OndeAssistir } from './extras';
 import { Player } from './upscale';
 import { EmbedPlayer } from './EmbedPlayer';
 import { LazyImage } from './LazyImage';
+import { InstallApp } from './InstallApp';
 import './fx.css';
 
 const API = 'https://api.themoviedb.org/3';
@@ -538,6 +539,7 @@ export default function App() {
         {user ? <button className="user-chip" onClick={logout}><User size={16}/><span>Sair</span><LogOut size={15}/></button> : <button className="login-btn" onClick={()=>setAuthOpen(true)}><LogIn size={16}/> Entrar</button>}
       </div>
     </header>
+    <InstallApp />
 
     {section==='home' && <section className="hero" onMouseEnter={()=>rot.setPaused(true)} onMouseLeave={()=>rot.setPaused(false)} onFocus={()=>rot.setPaused(true)} onBlur={()=>rot.setPaused(false)}><div className="hero-bg" key={featured.id} style={backdrop(featured)?{backgroundImage:`linear-gradient(90deg,#090910 5%,rgba(9,9,16,.78) 45%,rgba(9,9,16,.1)),linear-gradient(0deg,#090910,transparent 55%),url("${backdrop(featured)}")`}:{}}/>
       <div className="hero-content" key={featured.id}>

@@ -32,3 +32,7 @@ O projeto inclui `render.yaml` para publicar o frontend como Static Site no Rend
 ## Perfil de Smart TV LG
 
 Esta atualização inclui um perfil de compatibilidade para LG webOS TV 5.x / Chromium 68, usado como alvo de referência na LG 50UN8000PSD. Consulte `ATUALIZACAO-LG-UN8000.md` para detalhes e testes.
+
+## Instalar como aplicativo (PWA)
+
+O Nero Cine inclui um manifesto PWA, ícones de instalação e um service worker leve. Consulte [PWA-INSTALAR.md](./PWA-INSTALAR.md) para as instruções de instalação no Chrome (Android/desktop) e na Tela de Início do iPhone/iPad.
