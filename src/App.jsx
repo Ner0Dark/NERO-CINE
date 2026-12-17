@@ -16,30 +16,10 @@ const IMG = 'https://image.tmdb.org/t/p/';
 // EmbedMovies aceita IDs numéricos do TMDB ou IDs IMDb.
 const EMBED_MOVIES = { id: 'embedmovies', name: 'EmbedMovies', movie: 'https://myembed.biz/filme/{id}', series: 'https://myembed.biz/serie/{id}/{season}/{episode}' };
 function titleOf(item) { return item.title || item.name || 'Sem título'; }
-function poster(item) { return item.poster_path ? IMG + 'w500' + item.poster_path : item.art || ''; }
-function backdrop(item) { return item.backdrop_path ? IMG + 'original' + item.backdrop_path : item.wide || ''; }
+function poster(item) { return item.poster_path ? IMG + 'w342' + item.poster_path : item.art || ''; }
+function backdrop(item) { return item.backdrop_path ? IMG + 'w1280' + item.backdrop_path : item.wide || ''; }
 
 function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } }
-
-// Mantém a montagem das URLs compatível com Safari/iOS e WebViews antigos.
-function fillPlayerTemplate(template, values) {
-  if (typeof template !== 'string' || !template.trim()) return '';
-  return Object.keys(values).reduce((result, name) => {
-    const token = `{${name}}`;
-    return result.split(token).join(encodeURIComponent(String(values[name] ?? '')));
-  }, template.trim());
-}
-
-function loadSavedPlayers() {
-  const saved = load('nero2-players', []);
-  if (!Array.isArray(saved)) return [];
-  return saved
-    .filter(player => player && typeof player.movie === 'string' && player.movie.trim() && !player.movie.includes('myembed.'))
-    .map(player => ({
-      ...player,
-      series: typeof player.series === 'string' && player.series.trim() ? player.series : player.movie
-    }));
-}
 const CATS = {
   animes: ['Animes', 'tv', 'with_genres=16&with_original_language=ja'],
   doramas: ['Doramas', 'tv', 'with_genres=18&with_original_language=ko'],
@@ -71,7 +51,7 @@ export default function App() {
   const [adminTitle, setAdminTitle] = useState('');
   const [adminUrl, setAdminUrl] = useState('');
   const [customItems, setCustomItems] = useState([]);
-  const [players, setPlayers] = useState(loadSavedPlayers);
+  const [players, setPlayers] = useState(() => load('nero2-players', []).filter(p => !p.movie.includes('myembed.')));
   useEffect(() => { localStorage.setItem('nero2-players', JSON.stringify(players)); }, [players]);
   const [activePlayer, setActivePlayer] = useState('embedmovies');
   const [season, setSeason] = useState(1);
@@ -83,6 +63,8 @@ export default function App() {
   const [seriesError, setSeriesError] = useState('');
   const detailRequest = useRef(0);
   const seasonRequest = useRef(0);
+  const detailModalRef = useRef(null);
+  const playerSectionRef = useRef(null);
   const [playerName, setPlayerName] = useState('');
   const [playerMovieUrl, setPlayerMovieUrl] = useState('');
   const [playerSeriesUrl, setPlayerSeriesUrl] = useState('');
@@ -90,6 +72,9 @@ export default function App() {
   const [toast, setToast] = useState('');
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2200); return () => clearTimeout(t); }, [toast]);
   useEffect(() => { document.body.style.overflow = selected || authOpen ? 'hidden' : ''; }, [selected, authOpen]);
+  useEffect(() => {
+    if (selected && detailModalRef.current) detailModalRef.current.scrollTop = 0;
+  }, [selected?.id]);
 
   const key = (import.meta.env.VITE_TMDB_API_KEY || "").replace(/^COLOQUE.*/, "");
   const livre = useCatalogo(key);
@@ -106,14 +91,11 @@ export default function App() {
 
   useEffect(() => {
     let alive = true;
-    Promise.all([
-      tmdb('/trending/all/week'),
-      tmdb('/movie/popular'),
-      tmdb('/tv/popular')
-    ]).then(([a,b,c]) => {
-      if (!alive) return;
-      setTrending(a); setMovies(b); setSeries(c);
-    }).catch(() => {});
+    // Populate each catalog row independently so slower TMDB endpoints do not
+    // hold back the entire home screen, which is especially helpful on TVs.
+    tmdb('/trending/all/week').then(items => { if (alive) setTrending(items); }).catch(() => {});
+    tmdb('/movie/popular').then(items => { if (alive) setMovies(items); }).catch(() => {});
+    tmdb('/tv/popular').then(items => { if (alive) setSeries(items); }).catch(() => {});
     return () => { alive = false; };
   }, [key]);
 
@@ -164,14 +146,60 @@ export default function App() {
   useEffect(() => {
     const onKey = e => {
       if (e.key === 'Escape') { setSelected(null); setAuthOpen(false); return; }
-      const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-      if (!d || /INPUT|SELECT/.test(document.activeElement.tagName)) return;
-      const list = [...(document.querySelector('.modal-backdrop') || document).querySelectorAll('button,select')].filter(x => x.offsetParent);
-      list[(list.indexOf(document.activeElement) + d + list.length) % list.length]?.focus();
-      e.preventDefault();
+      const directions = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+      if (directions.indexOf(e.key) === -1) return;
+
+      const active = document.activeElement;
+      const tag = active && active.tagName ? active.tagName : '';
+      // Let native text fields and selects process their own arrow keys.
+      if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
+
+      const scope = document.querySelector('.modal-backdrop') || document.querySelector('.app') || document;
+      const selector = 'button:not([disabled]), a[href], select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+      const candidates = Array.prototype.slice.call(scope.querySelectorAll(selector)).filter(node => {
+        if (node.hidden) return false;
+        const rect = node.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      });
+      if (!candidates.length) return;
+
+      if (candidates.indexOf(active) === -1) {
+        candidates[0].focus();
+        e.preventDefault();
+        return;
+      }
+
+      const from = active.getBoundingClientRect();
+      const cx = from.left + from.width / 2;
+      const cy = from.top + from.height / 2;
+      const horizontal = e.key === 'ArrowLeft' || e.key === 'ArrowRight';
+      let best = null;
+      let bestScore = Infinity;
+
+      candidates.forEach(node => {
+        if (node === active) return;
+        const rect = node.getBoundingClientRect();
+        const nx = rect.left + rect.width / 2;
+        const ny = rect.top + rect.height / 2;
+        const dx = nx - cx;
+        const dy = ny - cy;
+        const inDirection = e.key === 'ArrowRight' ? dx > 4
+          : e.key === 'ArrowLeft' ? dx < -4
+          : e.key === 'ArrowDown' ? dy > 4 : dy < -4;
+        if (!inDirection) return;
+        const primary = horizontal ? Math.abs(dx) : Math.abs(dy);
+        const secondary = horizontal ? Math.abs(dy) : Math.abs(dx);
+        const score = primary + secondary * 1.65;
+        if (score < bestScore) { best = node; bestScore = score; }
+      });
+
+      if (best) {
+        best.focus();
+        e.preventDefault();
+      }
     };
-    addEventListener('keydown', onKey);
-    return () => removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   function watchKey(item) {
@@ -324,17 +352,41 @@ export default function App() {
   }
 
   function playerUrl(item) {
-    if (!item || item.id === undefined || item.id === null) return '';
     const player = activePlayer === EMBED_MOVIES.id
       ? EMBED_MOVIES
       : (players.find(p => p.id === activePlayer) || EMBED_MOVIES);
     const type = item.media_type || (item.first_air_date ? 'tv' : 'movie');
-    const candidate = type === 'tv' ? (player.series || player.movie) : player.movie;
-    const fallback = type === 'tv' ? EMBED_MOVIES.series : EMBED_MOVIES.movie;
-    const values = { id: item.id, season, episode, type };
-    const resolved = fillPlayerTemplate(candidate, values) || fillPlayerTemplate(fallback, values);
-    // Não permite que uma configuração antiga/inválida gere um src não navegável.
-    return /^https?:\/\//i.test(resolved) ? resolved : fillPlayerTemplate(fallback, values);
+    const template = type === 'tv' ? player.series : player.movie;
+    const safeTemplate = String(template || '');
+    return safeTemplate
+      .split('{id}').join(encodeURIComponent(item.id))
+      .split('{season}').join(encodeURIComponent(season))
+      .split('{episode}').join(encodeURIComponent(episode))
+      .split('{type}').join(type);
+  }
+
+  function scrollPlayerIntoView() {
+    const modal = detailModalRef.current;
+    const target = playerSectionRef.current;
+    if (!modal || !target) return;
+
+    const modalRect = modal.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const nextTop = Math.max(0, modal.scrollTop + targetRect.top - modalRect.top - 14);
+    // Numeric scrollTo is supported more broadly by older TV browsers than
+    // the newer options-object form. Fall back to scrollTop if unavailable.
+    if (typeof modal.scrollTo === 'function') {
+      try { modal.scrollTo(0, nextTop); return; } catch (_) { /* use scrollTop below */ }
+    }
+    modal.scrollTop = nextTop;
+  }
+
+  function schedulePlayerScroll() {
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(() => window.requestAnimationFrame(scrollPlayerIntoView));
+    } else {
+      setTimeout(scrollPlayerIntoView, 120);
+    }
   }
 
   function selectEpisode(ep) {
@@ -344,6 +396,7 @@ export default function App() {
       episodeName: ep.name || `Episódio ${ep.episode_number}`,
       episodeStill: ep.still_path ? `${IMG}w300${ep.still_path}` : ''
     });
+    schedulePlayerScroll();
   }
 
   function playNextEpisode() {
@@ -489,7 +542,7 @@ export default function App() {
     <footer><div className="footer-brand">NERO<span>CINE</span></div><p>YOUR CINEMA. YOUR UNIVERSE.</p><small>Catálogo informativo. Disponibilidade de vídeos depende dos direitos e das fontes autorizadas.</small><small>This product uses the TMDB API but is not endorsed or certified by TMDB.</small></footer>
     <div className="toast" role="status">{toast}</div>
 
-    {selected && <div className="modal-backdrop" onClick={()=>setSelected(null)}><div className="detail-modal" onClick={e=>e.stopPropagation()}>
+    {selected && <div className="modal-backdrop" onClick={()=>setSelected(null)}><div className="detail-modal" ref={detailModalRef} onClick={e=>e.stopPropagation()}>
       <button className="close" onClick={()=>setSelected(null)}><X/></button>
       <div className="detail-cover" style={backdrop(selected)?{backgroundImage:`linear-gradient(0deg,#11111b,transparent),url("${backdrop(selected)}")`}:{}}/>
       <div className="detail-body"><div className="eyebrow">NERO CINE • {selected.media_type==='tv'?'SÉRIE':'FILME'}</div><h2>{titleOf(selected)}</h2><p>{selected.overview || 'Sinopse não disponível.'}</p><div className="hero-meta">{selected.vote_average>0 && <span className="rating">★ {selected.vote_average.toFixed(1)}</span>}<span>{(selected.release_date||selected.first_air_date||'').slice(0,4)}</span></div>
@@ -505,19 +558,20 @@ export default function App() {
           {tvSeasons.length > 0 && <>
             <div className="season-strip" aria-label="Selecionar temporada">
               {tvSeasons.map(s => <button type="button" key={s.id || s.season_number} className={`season-card ${season===s.season_number?'active':''}`} onClick={()=>{setSeason(s.season_number);setEpisode(1);}}>
-                <span className="season-poster">{s.poster_path ? <img src={`${IMG}w185${s.poster_path}`} alt="" loading="lazy"/> : poster(selected) ? <img src={poster(selected)} alt="" loading="lazy"/> : <Tv size={22}/>}</span>
+                <span className="season-poster">{s.poster_path ? <img src={`${IMG}w185${s.poster_path}`} alt="" loading="lazy" decoding="async"/> : poster(selected) ? <img src={poster(selected)} alt="" loading="lazy" decoding="async"/> : <Tv size={22}/>}</span>
                 <span className="season-card-copy"><b>{s.name || `Temporada ${s.season_number}`}</b><small>{s.episode_count ?? '—'} episódios</small>{s.air_date && <small>{s.air_date.slice(0,4)}</small>}</span>
               </button>)}
             </div>
             <div className="episodes-heading"><div><b>{tvSeasons.find(s=>s.season_number===season)?.name || `Temporada ${season}`}</b><small>{seasonEpisodes.length ? `${seasonEpisodes.length} episódios disponíveis` : 'Selecione um episódio para reproduzir'}</small></div><span>EPISÓDIOS</span></div>
             {episodesLoading ? <div className="series-status">Carregando episódios...</div> : seasonEpisodes.length ? <div className="episodes-grid">
               {seasonEpisodes.map(ep => <button type="button" key={ep.id || `${season}-${ep.episode_number}`} className={`episode-card ${episode===ep.episode_number?'active':''}`} onClick={()=>selectEpisode(ep)} aria-pressed={episode===ep.episode_number}>
-                <span className="episode-still">{ep.still_path ? <img src={`${IMG}w300${ep.still_path}`} alt={`Cena do episódio ${ep.episode_number}`} loading="lazy"/> : <span className="episode-placeholder"><Film size={25}/><small>NERO CINE</small></span>}<i>{String(ep.episode_number).padStart(2,'0')}</i>{episode===ep.episode_number && <em><Check size={16}/> Selecionado</em>}</span>
+                <span className="episode-still">{ep.still_path ? <img src={`${IMG}w300${ep.still_path}`} alt={`Cena do episódio ${ep.episode_number}`} loading="lazy" decoding="async"/> : <span className="episode-placeholder"><Film size={25}/><small>NERO CINE</small></span>}<i>{String(ep.episode_number).padStart(2,'0')}</i>{episode===ep.episode_number && <em><Check size={16}/> Selecionado</em>}</span>
                 <span className="episode-copy"><b>{ep.name || `Episódio ${ep.episode_number}`}</b><small>{ep.air_date || 'Data não disponível'}{ep.runtime ? ` · ${ep.runtime} min` : ''}</small><span>{ep.overview || 'Sinopse deste episódio ainda não disponível.'}</span></span>
               </button>)}
             </div> : !seriesError && <div className="series-status">Nenhum episódio encontrado para esta temporada.</div>}
           </>}
         </section>}
+        <section className="player-section" ref={playerSectionRef} aria-label="Central de players">
         <h3 className="trailer-heading"><Play size={17}/> Central de players</h3>
         <div className="player-toolbar">
           <label>Servidor
@@ -535,7 +589,8 @@ export default function App() {
           subtitle={(selected.media_type==='tv' || selected.first_air_date) ? `Temporada ${season} · Episódio ${episode}` : 'Filme'}
           serverName={activePlayer === EMBED_MOVIES.id ? EMBED_MOVIES.name : (players.find(p => p.id === activePlayer)?.name || 'Player externo')}
         />
-        <p className="player-disclaimer">A resolução e os controles de reprodução são fornecidos pelo servidor selecionado. O Nero Cine não altera a qualidade do vídeo dentro de um iframe externo. Para a melhor imagem, abra as configurações do próprio player e escolha a maior resolução disponível.</p></>
+        <p className="player-disclaimer">A resolução e os controles de reprodução são fornecidos pelo servidor selecionado. O Nero Cine não altera a qualidade do vídeo dentro de um iframe externo. Para a melhor imagem, abra as configurações do próprio player e escolha a maior resolução disponível.</p>
+        </section></>
         <h3 className="trailer-heading"><Play size={17}/> Trailer / prévia</h3>
         {trailer ? <div className="video-frame"><iframe src={`https://www.youtube-nocookie.com/embed/${trailer}`} title="Trailer" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen/></div> : <div className="empty trailer-empty">Trailer não disponível para este título.</div>}</>}
       </div>
@@ -555,7 +610,7 @@ function WatchCard({entry,onOpen}) {
     : percent ? `${percent}% assistido` : entry.completed ? 'Concluído' : 'Aberto recentemente';
   return <article className="watch-card">
     <button type="button" className="watch-card-main" onClick={()=>onOpen(item)}>
-      <span className="watch-thumb">{thumb ? <img src={thumb} alt="" loading="lazy"/> : <span className="poster-placeholder"><Clapperboard size={25}/></span>}<i><Play size={18} fill="currentColor"/></i></span>
+      <span className="watch-thumb">{thumb ? <img src={thumb} alt="" loading="lazy" decoding="async"/> : <span className="poster-placeholder"><Clapperboard size={25}/></span>}<i><Play size={18} fill="currentColor"/></i></span>
       <span className="watch-card-copy"><b>{titleOf(item)}</b><small>{label}</small>{percent > 0 && <span className="watch-progress"><i style={{width:`${percent}%`}}/></span>}</span>
     </button>
   </article>;
@@ -564,7 +619,7 @@ function WatchCard({entry,onOpen}) {
 function MovieCard({item,onOpen,favorite,onFavorite}) {
   return <article className="movie-card" onPointerMove={tilt} onPointerLeave={untilt}>
     <button className="poster-button" onClick={()=>onOpen(item)}>
-      {poster(item) ? <img src={poster(item)} alt={titleOf(item)} loading="lazy"/> : <div className="poster-placeholder"><Clapperboard size={30}/><span>NERO CINE</span></div>}
+      {poster(item) ? <img src={poster(item)} alt={titleOf(item)} loading="lazy" decoding="async"/> : <div className="poster-placeholder"><Clapperboard size={30}/><span>NERO CINE</span></div>}
       <span className="poster-overlay"><Play size={28} fill="currentColor"/></span>
     </button>
     <button className={`favorite-toggle ${favorite?'saved':''}`} onClick={()=>onFavorite(item)} aria-label="Favoritar">{favorite?<Check size={16}/>:<Heart size={16}/>}</button>
