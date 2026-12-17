@@ -37,7 +37,7 @@ export function OndeAssistir({ item, apiKey }) {
     <h3>Onde assistir no Brasil</h3>
     {!br ? <p>Procurando…</p> : br.erro ? <p>Não foi possível consultar agora.</p> : !tipos.length ? <p>Nenhum serviço informado para o Brasil.</p> :
       tipos.map(k => <div className="onde-linha" key={k}><b>{TIPOS[k]}</b>{br[k].map(p =>
-        <a key={p.provider_id} href={br.link} target="_blank" rel="noreferrer"><img src={`https://image.tmdb.org/t/p/w92${p.logo_path}`} alt="" />{p.provider_name}</a>)}</div>)}
+        <a key={p.provider_id} href={br.link} target="_blank" rel="noreferrer"><img decoding="async" src={`https://image.tmdb.org/t/p/w92${p.logo_path}`} alt="" />{p.provider_name}</a>)}</div>)}
     <small>Dados de disponibilidade: JustWatch</small>
   </div>;
 }

@@ -17,7 +17,15 @@ const IMG = 'https://image.tmdb.org/t/p/';
 const EMBED_MOVIES = { id: 'embedmovies', name: 'EmbedMovies', movie: 'https://myembed.biz/filme/{id}', series: 'https://myembed.biz/serie/{id}/{season}/{episode}' };
 function titleOf(item) { return item.title || item.name || 'Sem título'; }
 function poster(item) { return item.poster_path ? IMG + 'w500' + item.poster_path : item.art || ''; }
-function backdrop(item) { return item.backdrop_path ? IMG + 'original' + item.backdrop_path : item.wide || ''; }
+function backdrop(item) { return item.backdrop_path ? IMG + 'w1280' + item.backdrop_path : item.wide || ''; }
+// Evita String.prototype.replaceAll, ausente em navegadores antigos de Smart TV.
+function fillPlayerTemplate(template, values) {
+  let url = typeof template === 'string' ? template : '';
+  Object.keys(values).forEach(token => {
+    url = url.split(`{${token}}`).join(encodeURIComponent(String(values[token] ?? '')));
+  });
+  return url;
+}
 
 function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } }
 const CATS = {
@@ -51,7 +59,8 @@ export default function App() {
   const [adminTitle, setAdminTitle] = useState('');
   const [adminUrl, setAdminUrl] = useState('');
   const [customItems, setCustomItems] = useState([]);
-  const [players, setPlayers] = useState(() => load('nero2-players', []).filter(p => !p.movie.includes('myembed.')));
+  const [players, setPlayers] = useState(() => load('nero2-players', [])
+    .filter(p => p && typeof p.movie === 'string' && typeof p.series === 'string' && !p.movie.includes('myembed.')));
   useEffect(() => { localStorage.setItem('nero2-players', JSON.stringify(players)); }, [players]);
   const [activePlayer, setActivePlayer] = useState('embedmovies');
   const [season, setSeason] = useState(1);
@@ -86,14 +95,11 @@ export default function App() {
 
   useEffect(() => {
     let alive = true;
-    Promise.all([
-      tmdb('/trending/all/week'),
-      tmdb('/movie/popular'),
-      tmdb('/tv/popular')
-    ]).then(([a,b,c]) => {
-      if (!alive) return;
-      setTrending(a); setMovies(b); setSeries(c);
-    }).catch(() => {});
+    // Carrega cada faixa assim que sua própria resposta chega. A home não
+    // precisa esperar a requisição mais lenta para começar a preencher.
+    tmdb('/trending/all/week').then(items => { if (alive) setTrending(items); });
+    tmdb('/movie/popular').then(items => { if (alive) setMovies(items); });
+    tmdb('/tv/popular').then(items => { if (alive) setSeries(items); });
     return () => { alive = false; };
   }, [key]);
 
@@ -309,11 +315,9 @@ export default function App() {
       : (players.find(p => p.id === activePlayer) || EMBED_MOVIES);
     const type = item.media_type || (item.first_air_date ? 'tv' : 'movie');
     const template = type === 'tv' ? player.series : player.movie;
-    return template
-      .replaceAll('{id}', encodeURIComponent(item.id))
-      .replaceAll('{season}', encodeURIComponent(season))
-      .replaceAll('{episode}', encodeURIComponent(episode))
-      .replaceAll('{type}', type);
+    return fillPlayerTemplate(template, {
+      id: item.id, season, episode, type
+    });
   }
 
   function selectEpisode(ep) {
@@ -484,14 +488,14 @@ export default function App() {
           {tvSeasons.length > 0 && <>
             <div className="season-strip" aria-label="Selecionar temporada">
               {tvSeasons.map(s => <button type="button" key={s.id || s.season_number} className={`season-card ${season===s.season_number?'active':''}`} onClick={()=>{setSeason(s.season_number);setEpisode(1);}}>
-                <span className="season-poster">{s.poster_path ? <img src={`${IMG}w185${s.poster_path}`} alt="" loading="lazy"/> : poster(selected) ? <img src={poster(selected)} alt="" loading="lazy"/> : <Tv size={22}/>}</span>
+                <span className="season-poster">{s.poster_path ? <img decoding="async" src={`${IMG}w185${s.poster_path}`} alt="" loading="lazy"/> : poster(selected) ? <img decoding="async" src={poster(selected)} alt="" loading="lazy"/> : <Tv size={22}/>}</span>
                 <span className="season-card-copy"><b>{s.name || `Temporada ${s.season_number}`}</b><small>{s.episode_count ?? '—'} episódios</small>{s.air_date && <small>{s.air_date.slice(0,4)}</small>}</span>
               </button>)}
             </div>
             <div className="episodes-heading"><div><b>{tvSeasons.find(s=>s.season_number===season)?.name || `Temporada ${season}`}</b><small>{seasonEpisodes.length ? `${seasonEpisodes.length} episódios disponíveis` : 'Selecione um episódio para reproduzir'}</small></div><span>EPISÓDIOS</span></div>
             {episodesLoading ? <div className="series-status">Carregando episódios...</div> : seasonEpisodes.length ? <div className="episodes-grid">
               {seasonEpisodes.map(ep => <button type="button" key={ep.id || `${season}-${ep.episode_number}`} className={`episode-card ${episode===ep.episode_number?'active':''}`} onClick={()=>selectEpisode(ep)} aria-pressed={episode===ep.episode_number}>
-                <span className="episode-still">{ep.still_path ? <img src={`${IMG}w300${ep.still_path}`} alt={`Cena do episódio ${ep.episode_number}`} loading="lazy"/> : <span className="episode-placeholder"><Film size={25}/><small>NERO CINE</small></span>}<i>{String(ep.episode_number).padStart(2,'0')}</i>{episode===ep.episode_number && <em><Check size={16}/> Selecionado</em>}</span>
+                <span className="episode-still">{ep.still_path ? <img decoding="async" src={`${IMG}w300${ep.still_path}`} alt={`Cena do episódio ${ep.episode_number}`} loading="lazy"/> : <span className="episode-placeholder"><Film size={25}/><small>NERO CINE</small></span>}<i>{String(ep.episode_number).padStart(2,'0')}</i>{episode===ep.episode_number && <em><Check size={16}/> Selecionado</em>}</span>
                 <span className="episode-copy"><b>{ep.name || `Episódio ${ep.episode_number}`}</b><small>{ep.air_date || 'Data não disponível'}{ep.runtime ? ` · ${ep.runtime} min` : ''}</small><span>{ep.overview || 'Sinopse deste episódio ainda não disponível.'}</span></span>
               </button>)}
             </div> : !seriesError && <div className="series-status">Nenhum episódio encontrado para esta temporada.</div>}
@@ -534,7 +538,7 @@ function WatchCard({entry,onOpen}) {
     : percent ? `${percent}% assistido` : entry.completed ? 'Concluído' : 'Aberto recentemente';
   return <article className="watch-card">
     <button type="button" className="watch-card-main" onClick={()=>onOpen(item)}>
-      <span className="watch-thumb">{thumb ? <img src={thumb} alt="" loading="lazy"/> : <span className="poster-placeholder"><Clapperboard size={25}/></span>}<i><Play size={18} fill="currentColor"/></i></span>
+      <span className="watch-thumb">{thumb ? <img decoding="async" src={thumb} alt="" loading="lazy"/> : <span className="poster-placeholder"><Clapperboard size={25}/></span>}<i><Play size={18} fill="currentColor"/></i></span>
       <span className="watch-card-copy"><b>{titleOf(item)}</b><small>{label}</small>{percent > 0 && <span className="watch-progress"><i style={{width:`${percent}%`}}/></span>}</span>
     </button>
   </article>;
@@ -543,7 +547,7 @@ function WatchCard({entry,onOpen}) {
 function MovieCard({item,onOpen,favorite,onFavorite}) {
   return <article className="movie-card" onPointerMove={tilt} onPointerLeave={untilt}>
     <button className="poster-button" onClick={()=>onOpen(item)}>
-      {poster(item) ? <img src={poster(item)} alt={titleOf(item)} loading="lazy"/> : <div className="poster-placeholder"><Clapperboard size={30}/><span>NERO CINE</span></div>}
+      {poster(item) ? <img decoding="async" src={poster(item)} alt={titleOf(item)} loading="lazy"/> : <div className="poster-placeholder"><Clapperboard size={30}/><span>NERO CINE</span></div>}
       <span className="poster-overlay"><Play size={28} fill="currentColor"/></span>
     </button>
     <button className={`favorite-toggle ${favorite?'saved':''}`} onClick={()=>onFavorite(item)} aria-label="Favoritar">{favorite?<Check size={16}/>:<Heart size={16}/>}</button>
