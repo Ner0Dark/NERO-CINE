@@ -14,8 +14,14 @@ export function EmbedPlayer({ src, title, subtitle, serverName = 'Player externo
   const [cinema, setCinema] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [slowHint, setSlowHint] = useState(false);
+  const [isIOS, setIsIOS] = useState(false);
   const loadTimer = useRef(null);
   const loaded = useRef(false);
+
+  useEffect(() => {
+    const ua = window.navigator?.userAgent || '';
+    setIsIOS(/iPad|iPhone|iPod/.test(ua) || (window.navigator?.platform === 'MacIntel' && window.navigator?.maxTouchPoints > 1));
+  }, []);
 
   useEffect(() => {
     const updateFullscreen = () => setFullscreen(document.fullscreenElement === shell.current);
@@ -81,10 +87,11 @@ export function EmbedPlayer({ src, title, subtitle, serverName = 'Player externo
           key={`${src}-${reloadId}`}
           src={src}
           title={`Player ${title}`}
-          allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share"
+          allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share; clipboard-write"
           allowFullScreen
+          webkitallowfullscreen="true"
           loading="eager"
-          referrerPolicy="origin"
+          referrerPolicy="strict-origin-when-cross-origin"
           onLoad={() => { loaded.current = true; if (loadTimer.current) window.clearTimeout(loadTimer.current); setLoading(false); setLoadError(false); setSlowHint(false); }}
           onError={() => { loaded.current = true; if (loadTimer.current) window.clearTimeout(loadTimer.current); setLoading(false); setSlowHint(false); setLoadError(true); }}
         />
@@ -93,7 +100,7 @@ export function EmbedPlayer({ src, title, subtitle, serverName = 'Player externo
       </div>
       <div className="embed-player-footer">
         <span><i className="embed-live-dot"/> Player incorporado</span>
-        <span>{slowHint ? 'O servidor ainda pode estar carregando. Use Recarregar se o vídeo não aparecer.' : 'Ajuste a resolução nos controles do próprio vídeo, quando disponível.'}</span>
+        <span>{slowHint ? (isIOS ? 'O player demorou a responder. Se continuar preto no iPhone, a fonte externa precisa confirmar compatibilidade com Safari/WebKit.' : 'O servidor ainda pode estar carregando. Use Recarregar se o vídeo não aparecer.') : 'Ajuste a resolução nos controles do próprio vídeo, quando disponível.'}</span>
       </div>
     </section>
   );

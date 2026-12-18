@@ -58,6 +58,7 @@ export default function App() {
   const lastVideoCheckpoint = useRef({ key: '', time: 0, pending: 0 });
   const [selected, setSelected] = useState(null);
   const [trailer, setTrailer] = useState('');
+  const [detailInfo, setDetailInfo] = useState(null);
   const [user, setUser] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
@@ -123,8 +124,13 @@ export default function App() {
   useEffect(() => {
     const ua = (window.navigator && window.navigator.userAgent) || '';
     const isWebOS = /web0s|webos/i.test(ua) || Boolean(window.PalmSystem);
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (window.navigator?.platform === 'MacIntel' && window.navigator?.maxTouchPoints > 1);
     if (isWebOS) document.documentElement.classList.add('nero-webos-tv');
-    return () => document.documentElement.classList.remove('nero-webos-tv');
+    if (isIOS) document.documentElement.classList.add('nero-ios');
+    return () => {
+      document.documentElement.classList.remove('nero-webos-tv');
+      document.documentElement.classList.remove('nero-ios');
+    };
   }, []);
   useEffect(() => {
     if (selected && detailModalRef.current) detailModalRef.current.scrollTop = 0;
@@ -424,6 +430,7 @@ export default function App() {
     setEpisode(resume?.episode ?? 1);
     recordWatch(item, resume ? { ...(resume.season ? { season: resume.season } : {}), ...(resume.episode ? { episode: resume.episode } : {}) } : (type === 'tv' ? { season: 1, episode: 1 } : {}));
     setSelected(item);
+    setDetailInfo(item);
     setTrailer('');
     setTvSeasons([]);
     setSeasonEpisodes([]);
@@ -438,6 +445,7 @@ export default function App() {
         if (!res.ok) throw new Error('Não foi possível carregar as temporadas.');
         const details = await res.json();
         if (requestId !== detailRequest.current) return;
+        setDetailInfo(details);
         const seasons = (details.seasons || []).filter(s => Number.isInteger(s.season_number));
         setTvSeasons(seasons);
         const preferred = seasons.find(s => s.season_number === resume?.season)
@@ -451,6 +459,14 @@ export default function App() {
       } finally {
         if (requestId === detailRequest.current) setSeasonsLoading(false);
       }
+    } else {
+      try {
+        const res = await fetch(`${API}/movie/${item.id}?api_key=${key}&language=pt-BR`);
+        if (res.ok) {
+          const details = await res.json();
+          if (requestId === detailRequest.current) setDetailInfo(details);
+        }
+      } catch { /* Mantém os metadados básicos do catálogo quando a TMDB falhar. */ }
     }
 
     try {
@@ -854,6 +870,11 @@ export default function App() {
     setToast('Histórico apagado.');
   }
 
+  function removeWatchEntry(key) {
+    setWatchHistory(old => old.filter(entry => entry.key !== key));
+    setToast('Título removido do histórico.');
+  }
+
   async function authenticate(e) {
     e.preventDefault(); setAuthMessage('');
     if (!supabase) { setAuthMessage('Configure o Supabase no arquivo .env para ativar login.'); return; }
@@ -1005,6 +1026,13 @@ export default function App() {
       <button type="button" className={section==='favorites'?'active':''} onClick={()=>go('favorites')}><Heart size={19}/><span>Minha lista</span></button>
       <button type="button" className={mobileMoreOpen?'active':''} onClick={()=>setMobileMoreOpen(open=>!open)} aria-expanded={mobileMoreOpen}><Menu size={19}/><span>Mais</span></button>
     </nav>
+    <nav className="mobile-discover-rail" aria-label="Atalhos de descoberta">
+      <button type="button" className={section==='home'?'active':''} onClick={()=>go('home')}>Para você</button>
+      <button type="button" onClick={()=>surpriseMe()}><Shuffle size={13}/> Surpreenda-me</button>
+      <button type="button" onClick={()=>executeDesktopCommand('advanced')}><SlidersHorizontal size={13}/> Filtros</button>
+      <button type="button" onClick={()=>go('discover')}><Sparkles size={13}/> Descobrir</button>
+      <button type="button" onClick={loadReleases}><CalendarDays size={13}/> Estreias</button>
+    </nav>
     {mobileMoreOpen && <div className="mobile-more-backdrop" onClick={()=>setMobileMoreOpen(false)}>
       <section className="mobile-more-sheet" role="dialog" aria-modal="true" aria-label="Mais opções" onClick={event=>event.stopPropagation()}>
         <div className="mobile-more-handle"/>
@@ -1079,7 +1107,7 @@ export default function App() {
         </div>
       </> : <p>Área restrita a administradores.</p>}</section>
       : section==='home' ? <>
-        {continueHistory.length > 0 && <Row title="Continuar assistindo" className="watch-row">{continueHistory.slice(0,10).map(entry => <WatchCard key={entry.key} entry={entry} onOpen={openDetails}/>)}</Row>}
+        {continueHistory.length > 0 && <Row title="Continuar assistindo" className="watch-row">{continueHistory.slice(0,10).map(entry => <WatchCard key={entry.key} entry={entry} onOpen={openDetails} onRemove={removeWatchEntry}/>)}</Row>}
         {recommendations.length > 0 && <Row title="Recomendados para você">{recommendations.map(card)}</Row>}
         {customItems.length > 0
           ? <Row title="Novidades na plataforma" className="platform-novelties-row">{customItems.map(item => <PlatformNoveltyCard key={item.id} item={item}/>)}</Row>
@@ -1091,7 +1119,7 @@ export default function App() {
       </>
       : section==='continue' || section==='history' ? <>
         {section==='history' && watchHistory.length > 0 && <div className="history-actions"><span>{watchHistory.length} título(s) no histórico</span><button type="button" className="secondary-btn" onClick={clearWatchHistory}><Trash2 size={15}/> Limpar histórico</button></div>}
-        <div className="watch-grid">{(section==='continue' ? continueHistory : watchHistory).map(entry => <WatchCard key={entry.key} entry={entry} onOpen={openDetails}/>)}</div>
+        <div className="watch-grid">{(section==='continue' ? continueHistory : watchHistory).map(entry => <WatchCard key={entry.key} entry={entry} onOpen={openDetails} onRemove={removeWatchEntry}/>)}</div>
         {!(section==='continue' ? continueHistory : watchHistory).length && <div className="empty">{section==='continue' ? 'Nada pendente por enquanto. Abra um filme ou episódio para ele aparecer aqui.' : 'Seu histórico está vazio. Os títulos que você abrir aparecerão aqui.'}</div>}
       </>
       : <>{section==='search' && <AdvancedSearchPanel filters={advancedFilters} onChange={setAdvancedFilters} query={query} onQueryChange={setQuery} onSearch={runAdvancedSearch} busy={advancedLoading}/>}<div className="movie-grid" key={section}>{currentList.map(card)}</div></>}
@@ -1120,8 +1148,8 @@ export default function App() {
     {selected && <div className="modal-backdrop" onClick={()=>setSelected(null)}><div className="detail-modal" ref={detailModalRef} onClick={e=>e.stopPropagation()}>
       <button className="close" onClick={()=>setSelected(null)}><X/></button>
       <div className="detail-cover" style={backdrop(selected)?{backgroundImage:`linear-gradient(0deg,#11111b,transparent),url("${backdrop(selected)}")`}:{}}/>
-      <div className="detail-body"><div className="eyebrow">NERO CINE • {selected.media_type==='tv'?'SÉRIE':'FILME'}</div><h2>{titleOf(selected)}</h2><p>{selected.overview || 'Sinopse não disponível.'}</p><div className="hero-meta">{selected.vote_average>0 && <span className="rating">★ {selected.vote_average.toFixed(1)}</span>}<span>{(selected.release_date||selected.first_air_date||'').slice(0,4)}</span></div>
-        <div className="hero-buttons"><button className="secondary-btn" onClick={()=>toggleFavorite(selected)}>{isFavorite(selected)?<Check/>:<Heart/>} {isFavorite(selected)?'Salvo':'Favoritar'}</button><button className="secondary-btn" type="button" onClick={()=>{setSelected(null);setSection('cineparty');}}><Users size={15}/> CineParty</button>{watchHistory.find(entry=>entry.key===watchKey(selected))?.mediaType==='tv' && <span className="resume-pill"><History size={14}/> Retomar T{String(watchHistory.find(entry=>entry.key===watchKey(selected))?.season ?? season).padStart(2,'0')} · E{String(watchHistory.find(entry=>entry.key===watchKey(selected))?.episode ?? episode).padStart(2,'0')}</span>}</div>
+      <div className="detail-body"><div className="eyebrow">NERO CINE • {selected.media_type==='tv'?'SÉRIE':'FILME'}</div><h2>{titleOf(selected)}</h2>{detailInfo?.tagline && <p className="detail-tagline">“{detailInfo.tagline}”</p>}<p>{detailInfo?.overview || selected.overview || 'Sinopse não disponível.'}</p><div className="detail-meta-chips">{(detailInfo?.genres || []).slice(0,4).map(genre=><span key={genre.id}>{genre.name}</span>)}{(detailInfo?.runtime || detailInfo?.episode_run_time?.[0]) ? <span>{detailInfo.runtime || detailInfo.episode_run_time[0]} min</span> : null}{detailInfo?.number_of_seasons ? <span>{detailInfo.number_of_seasons} temporada(s)</span> : null}</div><div className="hero-meta">{(detailInfo?.vote_average || selected.vote_average)>0 && <span className="rating">★ {(detailInfo?.vote_average || selected.vote_average).toFixed(1)}</span>}<span>{(detailInfo?.release_date||detailInfo?.first_air_date||selected.release_date||selected.first_air_date||'').slice(0,4)}</span>{detailInfo?.status && <span>{detailInfo.status}</span>}</div>
+        <div className="hero-buttons"><button className="primary-btn" type="button" onClick={schedulePlayerScroll}><Play size={16} fill="currentColor"/> Ir para reprodução</button><button className="secondary-btn" onClick={()=>toggleFavorite(selected)}>{isFavorite(selected)?<Check/>:<Heart/>} {isFavorite(selected)?'Salvo':'Favoritar'}</button><button className="secondary-btn" type="button" onClick={()=>{setSelected(null);setSection('cineparty');}}><Users size={15}/> CineParty</button>{watchHistory.find(entry=>entry.key===watchKey(selected))?.mediaType==='tv' && <span className="resume-pill"><History size={14}/> Retomar T{String(watchHistory.find(entry=>entry.key===watchKey(selected))?.season ?? season).padStart(2,'0')} · E{String(watchHistory.find(entry=>entry.key===watchKey(selected))?.episode ?? episode).padStart(2,'0')}</span>}</div>
         {key && !selected.art && <OndeAssistir item={selected} apiKey={key}/> }
         <div className="detail-collection-add"><select aria-label="Escolher coleção" value={collectionTarget} onChange={e=>setCollectionTarget(e.target.value)}><option value="">Adicionar a uma coleção…</option>{collections.map(collection=><option key={collection.id} value={collection.id}>{collection.name}</option>)}</select><button className="secondary-btn" type="button" onClick={addToCollection} disabled={!collectionTarget}><ListPlus size={15}/> Salvar</button><button className="text-button" type="button" onClick={()=>{setSelected(null);setSection('collections');}}>Gerenciar coleções</button>{section==='collectionDetail' && activeCollection && <button className="text-button" type="button" onClick={removeFromActiveCollection}>Remover desta coleção</button>}</div>
         <CastStrip cast={credits.cast} crew={credits.crew} onPerson={setPerson}/>
@@ -1179,19 +1207,22 @@ export default function App() {
   </div>;
 }
 
-function WatchCard({entry,onOpen}) {
+function WatchCard({entry,onOpen,onRemove}) {
   const item = entry.item || {};
   const isSeries = entry.mediaType === 'tv' || item.media_type === 'tv' || Boolean(item.first_air_date);
   const percent = entry.duration > 0 && entry.progress > 0 ? Math.min(100, Math.round(entry.progress / entry.duration * 100)) : 0;
   const thumb = isSeries && entry.episodeStill ? entry.episodeStill : poster(item);
+  const remaining = entry.duration > 0 && entry.progress > 0 ? Math.max(0, Math.ceil((entry.duration - entry.progress) / 60)) : 0;
+  const progressLabel = percent ? `${percent}% assistido${remaining ? ` · ${remaining} min restantes` : ''}` : '';
   const label = isSeries
-    ? `T${String(entry.season ?? 1).padStart(2,'0')} · E${String(entry.episode ?? 1).padStart(2,'0')}${entry.episodeName ? ` — ${entry.episodeName}` : ''}`
-    : percent ? `${percent}% assistido` : entry.completed ? 'Concluído' : 'Aberto recentemente';
+    ? `T${String(entry.season ?? 1).padStart(2,'0')} · E${String(entry.episode ?? 1).padStart(2,'0')}${entry.episodeName ? ` — ${entry.episodeName}` : ''}${progressLabel ? ` · ${progressLabel}` : ''}`
+    : entry.completed ? 'Concluído' : progressLabel || 'Aberto recentemente';
   return <article className="watch-card">
-    <button type="button" className="watch-card-main" onClick={()=>onOpen(item)}>
+    <button type="button" className="watch-card-main" onClick={()=>onOpen(item,entry)} aria-label={`Continuar ${titleOf(item)}`}>
       <span className="watch-thumb">{thumb ? <LazyImage src={thumb} alt=""/> : <span className="poster-placeholder"><Clapperboard size={25}/></span>}<i><Play size={18} fill="currentColor"/></i></span>
       <span className="watch-card-copy"><b>{titleOf(item)}</b><small>{label}</small>{percent > 0 && <span className="watch-progress"><i style={{width:`${percent}%`}}/></span>}</span>
     </button>
+    <button type="button" className="watch-card-remove" onClick={()=>onRemove?.(entry.key)} aria-label={`Remover ${titleOf(item)} do histórico`} title="Remover do histórico"><X size={14}/></button>
   </article>;
 }
 
