@@ -7,7 +7,7 @@
 .player-toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:0 0 14px}
 .player-toolbar label{display:flex;flex-direction:column;gap:6px;color:#aaa7b8;font-size:11px;font-weight:600}
 .player-server-select{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.player-apple-badge{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 11px;border:1px solid #a78bfa55;border-radius:9px;background:linear-gradient(110deg,#9b6cff20,#6f4ca522);color:#d8c4ff;font-size:11px;font-weight:700;white-space:nowrap}
+.player-provider-badge{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 11px;border:1px solid #a78bfa55;border-radius:9px;background:linear-gradient(110deg,#9b6cff20,#6f4ca522);color:#d8c4ff;font-size:11px;font-weight:700;white-space:nowrap}
 .player-toolbar select,.player-toolbar input{min-width:170px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#0c0b13;color:white;outline:none}
 .player-toolbar input{min-width:85px;width:95px}
 .player-frame{border:1px solid #ffffff18;box-shadow:0 18px 55px #0008}
