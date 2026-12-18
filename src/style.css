@@ -1134,85 +1134,85 @@ html.nero-ios .embed-player{transform:none;filter:none;}
   html.nero-ios .embed-player-actions button{min-height:42px;width:100%}
 }
 
-/* ================================================================
-   NERO CINE MOBILE 2.0 — interface própria, não apenas desktop menor
-   ================================================================ */
-.mobile-discover-rail { display:none; }
-@media (max-width:700px) {
-  .mobile-discover-rail {
-    display:flex; align-items:center; gap:8px; overflow-x:auto; overscroll-behavior-x:contain;
-    padding:11px 15px 12px; margin:0; scrollbar-width:none; background:#0b0a12;
-    border-bottom:1px solid rgba(255,255,255,.055); -webkit-overflow-scrolling:touch;
-  }
-  .mobile-discover-rail::-webkit-scrollbar { display:none; }
-  .mobile-discover-rail button {
-    flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; gap:6px;
-    min-height:34px; padding:0 12px; border:1px solid #ffffff16; border-radius:999px;
-    background:#15131e; color:#bcb4ca; font-size:10px; font-weight:650; white-space:nowrap;
-  }
-  .mobile-discover-rail button.active { color:#f4edff; border-color:#a77aff70; background:linear-gradient(110deg,#8e5edb44,#4b347244); }
-  .mobile-discover-rail button:active { transform:scale(.97); }
+/* NERO CINE — experiência cinematográfica desktop + mobile */
+.desktop-top-context { position:relative; min-width:260px; padding:0 0 0 18px; gap:6px!important; border-left:2px solid #a982f5; }
+.desktop-top-context .eyebrow { color:#a78bd9!important; font-size:8px!important; font-weight:800; letter-spacing:2px!important; }
+.desktop-top-context b { color:#fbf8ff!important; font:700 clamp(15px,1.25vw,19px) 'Trebuchet MS',Arial!important; letter-spacing:-.35px; }
+.top-context-glow { position:absolute; left:-2px; top:4px; bottom:4px; width:2px; background:#bd9cff; box-shadow:0 0 16px 3px #9b6cff88; }
+html:not(.nero-webos-tv) .desktop-sidebar-foot i { letter-spacing:.7px; }
+html:not(.nero-webos-tv) .hero { isolation:isolate; }
+html:not(.nero-webos-tv) .hero-bg { transform:scale(1.015); transition:transform 8s ease,background-image .5s ease; }
+html:not(.nero-webos-tv) .hero:hover .hero-bg { transform:scale(1.055); }
+html:not(.nero-webos-tv) .hero-content { animation:nero-hero-enter .55s ease both; }
+@keyframes nero-hero-enter { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
+html:not(.nero-webos-tv) .section-heading h2 { letter-spacing:-.65px; }
+html:not(.nero-webos-tv) .movie-grid { gap:28px 19px; }
+html:not(.nero-webos-tv) .movie-card { transition:transform .22s ease,filter .22s ease; }
+html:not(.nero-webos-tv) .movie-card:hover { transform:translateY(-5px); filter:drop-shadow(0 15px 22px #0007); }
+html:not(.nero-webos-tv) .poster-button { border-radius:14px; box-shadow:0 10px 24px #0004; }
+html:not(.nero-webos-tv) .card-info b { font-size:13px; }
+html:not(.nero-webos-tv) .card-info span { font-size:10px; }
 
-  /* Destaque vertical com poster/backdrop em tela cheia e ações claras. */
-  .hero {
-    min-height:0; height:min(690px,76svh); max-height:690px; padding:0 20px 38px;
-    align-items:flex-end; overflow:hidden; isolation:isolate;
-    background:radial-gradient(ellipse at 72% 24%,#54347c 0,transparent 48%),linear-gradient(160deg,#1b1428,#090910 78%);
-  }
-  .hero:after { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
-    background:linear-gradient(180deg,rgba(7,6,12,.08) 0%,rgba(7,6,12,.1) 28%,rgba(7,6,12,.62) 57%,#090910 100%); }
-  .hero-bg { position:absolute; inset:0; z-index:-2; background-position:58% 25%; background-size:cover; transform:scale(1.015); }
-  .hero-content { width:100%; max-width:520px; padding-bottom:2px; animation:neroMobileRise .55s cubic-bezier(.2,.7,.2,1) both; }
-  .hero-content .eyebrow { font-size:9px; letter-spacing:1.65px; text-shadow:0 2px 12px #000; }
-  .hero h1 { max-width:100%; margin:12px 0 9px; font:800 clamp(32px,9vw,48px)/.99 'Trebuchet MS',Arial; letter-spacing:-1.35px; text-wrap:balance; text-shadow:0 4px 25px #000b; }
-  .hero p { display:-webkit-box; max-width:520px; margin:0; color:#e0dbe8; font-size:12px; line-height:1.55; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; text-shadow:0 2px 12px #000; }
-  .hero-meta { margin:12px 0 15px; font-size:10px; }
-  .hero-buttons { display:grid; grid-template-columns:1.2fr 1fr; gap:9px; }
-  .hero-buttons button { min-height:48px; border-radius:13px; font-size:11px; }
-  .hero-buttons .primary-btn { box-shadow:0 9px 24px #8653d455; }
-  .dots { right:20px; top:20px; bottom:auto; }
-  .dots button { width:6px; height:6px; background:#ffffff66; }
-  .dots button.on { width:20px; background:#c4a5ff; }
-
-  /* O conteúdo passa a usar ritmo editorial e trilhos de cinema. */
-  .content { padding:25px 0 42px; }
-  .content>.section-heading { padding:0 17px; margin-bottom:18px; }
-  .content>.section-heading h2 { font-size:25px; letter-spacing:-.5px; }
-  .row { margin:0 0 29px; padding-left:16px; }
-  .row-head { display:flex; align-items:center; justify-content:space-between; padding:0 16px 0 0; }
-  .row-head h2 { font-size:17px; letter-spacing:-.25px; }
-  .row-head:after { content:"DESLIZE"; color:#716a80; font-size:7px; font-weight:800; letter-spacing:1.3px; }
-  .track { grid-auto-columns:clamp(126px,37vw,158px); gap:12px; padding:12px 16px 12px 2px; scroll-padding-left:2px; scroll-snap-type:x mandatory; }
-  .movie-card { scroll-snap-align:start; }
-  .poster-button { border-radius:13px; box-shadow:0 10px 24px #0007; }
-  .poster-button img { transition:transform .35s ease; }
-  .movie-card:active .poster-button img { transform:scale(.97); }
-  .favorite-toggle { width:32px; height:32px; border:1px solid #ffffff30; backdrop-filter:blur(8px); }
-  .card-info { padding:9px 2px 2px; }
-  .card-info b { font-size:11px; line-height:1.35; }
-  .card-info span { font-size:9px; }
-  .platform-novelties-empty { margin:0 15px 27px; }
-  .platform-novelties-heading h2 { font-size:18px; }
-  .platform-novelties-empty-state { border-radius:16px; background:linear-gradient(125deg,#211832,#111019 75%); }
-  .watch-row { padding-left:15px; }
-  .watch-row .track { grid-auto-columns:minmax(270px,86vw); }
-  .watch-card { border:1px solid #ffffff17; background:linear-gradient(115deg,#1a1724,#100f17); }
-  .watch-card-main { min-height:100px; }
-  .watch-progress { height:4px; }
-  .movie-grid { padding:0 15px; gap:20px 12px; }
-
-  /* Navegação inferior com estado ativo em cápsula e safe area. */
-  .mobile-bottom-nav { min-height:72px; padding:8px 9px calc(8px + env(safe-area-inset-bottom,0px)); background:rgba(12,10,18,.96); border-top:1px solid #ffffff14; }
-  .mobile-bottom-nav button { min-height:50px; border-radius:13px; font-size:9px; transition:background .18s,color .18s; }
-  .mobile-bottom-nav button.active { background:linear-gradient(180deg,#a77aff24,#8d5bd50c); color:#e0ceff; }
-  .mobile-bottom-nav button.active:after { width:22px; height:2px; }
-  .app { padding-bottom:calc(82px + env(safe-area-inset-bottom,0px)); }
+.detail-modal { width:min(1220px,100%); background:#100f18; border-color:#b18cff30; box-shadow:0 35px 120px #000c; }
+.detail-cover { height:clamp(260px,34vw,410px); background-position:center 28%; position:relative; }
+.detail-cover:after { content:''; position:absolute; inset:0; background:linear-gradient(0deg,#100f18 0%,rgba(16,15,24,.18) 55%,rgba(5,4,8,.18) 100%),linear-gradient(90deg,rgba(9,8,14,.2),transparent 65%); }
+.detail-body { padding:0 clamp(22px,4.4vw,56px) 44px; }
+.detail-intro { display:grid; grid-template-columns:minmax(150px,220px) minmax(0,1fr); align-items:end; gap:clamp(22px,3vw,38px); margin-top:-135px; position:relative; z-index:1; }
+.detail-poster { width:100%; max-width:220px; aspect-ratio:2/3; overflow:hidden; border-radius:14px; background:linear-gradient(145deg,#332448,#15121f); border:1px solid #ffffff32; box-shadow:0 22px 55px #0009; }
+.detail-poster img { width:100%; height:100%; display:block; object-fit:cover; }
+.detail-poster>span { height:100%; display:grid; place-items:center; color:#c2a5ff; }
+.detail-copy { min-width:0; padding:0 0 5px; }
+.detail-kicker { display:flex; align-items:center; gap:8px; color:#c1a5f5; font-size:9px; font-weight:800; letter-spacing:1.8px; }
+.detail-kicker i { color:#746987; font-style:normal; }
+.detail-kicker-dot { width:6px; height:6px; border-radius:50%; background:#bd9aff; box-shadow:0 0 12px #a879ff; }
+.detail-copy h2 { margin:13px 0 8px; color:#fff; font:800 clamp(28px,4vw,48px)/1.03 'Trebuchet MS',Arial; letter-spacing:-1.3px; }
+.detail-overview { max-width:780px; margin:12px 0 16px!important; color:#c2bdcc!important; font-size:13px!important; line-height:1.8!important; }
+.detail-tagline { color:#d5c1ff!important; font-size:13px!important; font-style:italic; margin:0 0 8px!important; }
+.detail-meta-chips { display:flex; flex-wrap:wrap; gap:7px; margin:15px 0 11px; }
+.detail-meta-chips span { padding:6px 10px; border:1px solid #ffffff1b; border-radius:30px; background:#ffffff09; color:#d4cce1; font-size:9px; }
+.detail-facts { display:flex; flex-wrap:wrap; align-items:center; gap:9px 15px; margin:12px 0 19px; color:#aaa2b7; font-size:10px; }
+.detail-facts>span+span { padding-left:14px; border-left:1px solid #ffffff20; }
+.detail-rating { color:#ffd17a; font-weight:800; }
+.detail-rating small { color:#898194; font-size:8px; letter-spacing:1px; }
+.detail-actions { flex-wrap:wrap; gap:9px; }
+.detail-actions .primary-btn { min-height:44px; padding:0 19px; }
+.detail-actions .secondary-btn { min-height:44px; }
+.watch-card { background:linear-gradient(135deg,#191624,#100f18); border-color:#ffffff16; border-radius:14px; box-shadow:0 8px 24px #0002; }
+.watch-card-main { min-height:112px; padding:12px; gap:14px; }
+.watch-thumb { width:126px; flex-basis:126px; border-radius:10px; }
+.watch-thumb>em { position:absolute; left:7px; bottom:7px; padding:4px 7px; border:1px solid #ffffff24; border-radius:5px; background:#090810d9; color:#e8dcff; font-size:8px; font-style:normal; font-weight:800; letter-spacing:.7px; }
+.watch-card-copy { gap:6px; }
+.watch-card-copy>b { font-size:13px; }
+.watch-episode-label { color:#c6b5e8!important; }
+.watch-status-label { color:#8f899d!important; }
+.watch-progress { height:5px; background:#ffffff20; }
+.watch-progress i { background:linear-gradient(90deg,#8d5ce0,#d16cce); box-shadow:0 0 10px #a36be966; }
+.watch-card-remove { opacity:.85; }
+@media(max-width:900px) {
+  .detail-intro { grid-template-columns:145px minmax(0,1fr); margin-top:-95px; gap:18px; }
+  .detail-poster { max-width:145px; }
+  .detail-copy h2 { font-size:clamp(25px,5vw,36px); }
 }
-@keyframes neroMobileRise { from { opacity:0; transform:translateY(15px); } to { opacity:1; transform:translateY(0); } }
-@media (max-width:390px) {
-  .hero { height:min(640px,73svh); padding-left:16px; padding-right:16px; }
-  .hero h1 { font-size:32px; }
-  .track { grid-auto-columns:126px; }
-  .mobile-discover-rail { padding-left:12px; }
+@media(max-width:640px) {
+  .desktop-top-context { display:none!important; }
+  .detail-cover { height:245px; }
+  .detail-body { padding:0 16px 30px; }
+  .detail-intro { grid-template-columns:86px minmax(0,1fr); align-items:start; gap:13px; margin-top:-70px; }
+  .detail-poster { max-width:86px; border-radius:9px; }
+  .detail-copy { padding-top:5px; }
+  .detail-kicker { font-size:7px; letter-spacing:1px; gap:5px; }
+  .detail-copy h2 { margin:8px 0 7px; font-size:clamp(21px,6vw,29px); letter-spacing:-.6px; }
+  .detail-overview { grid-column:1/-1; font-size:11px!important; line-height:1.65!important; }
+  .detail-meta-chips { gap:5px; margin:10px 0; }
+  .detail-meta-chips span { font-size:8px; padding:5px 8px; }
+  .detail-facts { gap:7px 10px; font-size:9px; }
+  .detail-facts>span+span { padding-left:9px; }
+  .detail-actions { grid-column:1/-1; }
+  .detail-actions .primary-btn,.detail-actions .secondary-btn { min-height:40px; padding:0 12px; font-size:10px; }
+  .watch-card-main { min-height:100px; padding:10px; gap:10px; }
+  .watch-thumb { width:105px; flex-basis:105px; }
+  .watch-card-copy>b { font-size:12px; }
 }
-@media (prefers-reduced-motion:reduce) { .hero-content { animation:none!important; } }
+@media(prefers-reduced-motion:reduce) {
+  .hero-content,.hero-bg,.movie-card,.poster-button img { animation:none!important; transition:none!important; }
+}

@@ -986,7 +986,7 @@ export default function App() {
       <div className="desktop-sidebar-bottom">
         <div className="desktop-sidebar-promo"><span><Zap size={15}/></span><div><b>Seu cinema, do seu jeito</b><small>Descubra sua próxima história.</small></div></div>
         <button className="desktop-command-hint" type="button" onClick={()=>{setDesktopCommandOpen(true);setDesktopCommandQuery('');}}><Command size={15}/><span>Comandos rápidos</span><kbd>Ctrl K</kbd></button>
-        <div className="desktop-sidebar-foot"><span className="sidebar-status-dot"/> NERO CINE <i>DESKTOP EXPERIENCE</i></div>
+        <div className="desktop-sidebar-foot"><span className="sidebar-status-dot"/> NERO CINE <i>SEU UNIVERSO</i></div>
       </div>
     </aside>
     <header className="topbar">
@@ -1002,7 +1002,7 @@ export default function App() {
         <button className={['discover','releases','collections','wrapped','cineparty'].includes(section)?'active':''} onClick={()=>setDesktopMoreOpen(open=>!open)}>Explorar ▾</button>
         {isAdmin && <button onClick={()=>go('admin')}>Admin</button>}
       </nav>
-      <div className="desktop-top-context"><span className="eyebrow">NERO CINE / DESKTOP</span><b>{section==='home' ? 'Seu cinema começa aqui' : heading}</b></div>
+      <div className="desktop-top-context"><span className="eyebrow">{section==='home' ? 'SUA PRÓXIMA SESSÃO COMEÇA AGORA' : 'NAVEGUE PELO NERO CINE'}</span><b>{section==='home' ? 'Encontre sua próxima história' : heading}</b><span className="top-context-glow"/></div>
       <div className={`top-actions${mobileSearchOpen ? ' mobile-search-open' : ''}`}>
         <button type="button" className="desktop-command-trigger" onClick={()=>{setDesktopCommandOpen(true);setDesktopCommandQuery('');}}><Search size={16}/><span>Buscar ou executar...</span><kbd>Ctrl K</kbd></button>
         <button type="button" className="mobile-search-toggle" onClick={()=>setMobileSearchOpen(open=>!open)} aria-label={mobileSearchOpen ? 'Fechar busca' : 'Abrir busca'} aria-expanded={mobileSearchOpen}><Search size={19}/></button>
@@ -1025,13 +1025,6 @@ export default function App() {
       <button type="button" className={section==='series'?'active':''} onClick={()=>go('series')}><Tv size={19}/><span>Séries</span></button>
       <button type="button" className={section==='favorites'?'active':''} onClick={()=>go('favorites')}><Heart size={19}/><span>Minha lista</span></button>
       <button type="button" className={mobileMoreOpen?'active':''} onClick={()=>setMobileMoreOpen(open=>!open)} aria-expanded={mobileMoreOpen}><Menu size={19}/><span>Mais</span></button>
-    </nav>
-    <nav className="mobile-discover-rail" aria-label="Atalhos de descoberta">
-      <button type="button" className={section==='home'?'active':''} onClick={()=>go('home')}>Para você</button>
-      <button type="button" onClick={()=>surpriseMe()}><Shuffle size={13}/> Surpreenda-me</button>
-      <button type="button" onClick={()=>executeDesktopCommand('advanced')}><SlidersHorizontal size={13}/> Filtros</button>
-      <button type="button" onClick={()=>go('discover')}><Sparkles size={13}/> Descobrir</button>
-      <button type="button" onClick={loadReleases}><CalendarDays size={13}/> Estreias</button>
     </nav>
     {mobileMoreOpen && <div className="mobile-more-backdrop" onClick={()=>setMobileMoreOpen(false)}>
       <section className="mobile-more-sheet" role="dialog" aria-modal="true" aria-label="Mais opções" onClick={event=>event.stopPropagation()}>
@@ -1147,9 +1140,20 @@ export default function App() {
 
     {selected && <div className="modal-backdrop" onClick={()=>setSelected(null)}><div className="detail-modal" ref={detailModalRef} onClick={e=>e.stopPropagation()}>
       <button className="close" onClick={()=>setSelected(null)}><X/></button>
-      <div className="detail-cover" style={backdrop(selected)?{backgroundImage:`linear-gradient(0deg,#11111b,transparent),url("${backdrop(selected)}")`}:{}}/>
-      <div className="detail-body"><div className="eyebrow">NERO CINE • {selected.media_type==='tv'?'SÉRIE':'FILME'}</div><h2>{titleOf(selected)}</h2>{detailInfo?.tagline && <p className="detail-tagline">“{detailInfo.tagline}”</p>}<p>{detailInfo?.overview || selected.overview || 'Sinopse não disponível.'}</p><div className="detail-meta-chips">{(detailInfo?.genres || []).slice(0,4).map(genre=><span key={genre.id}>{genre.name}</span>)}{(detailInfo?.runtime || detailInfo?.episode_run_time?.[0]) ? <span>{detailInfo.runtime || detailInfo.episode_run_time[0]} min</span> : null}{detailInfo?.number_of_seasons ? <span>{detailInfo.number_of_seasons} temporada(s)</span> : null}</div><div className="hero-meta">{(detailInfo?.vote_average || selected.vote_average)>0 && <span className="rating">★ {(detailInfo?.vote_average || selected.vote_average).toFixed(1)}</span>}<span>{(detailInfo?.release_date||detailInfo?.first_air_date||selected.release_date||selected.first_air_date||'').slice(0,4)}</span>{detailInfo?.status && <span>{detailInfo.status}</span>}</div>
-        <div className="hero-buttons"><button className="primary-btn" type="button" onClick={schedulePlayerScroll}><Play size={16} fill="currentColor"/> Ir para reprodução</button><button className="secondary-btn" onClick={()=>toggleFavorite(selected)}>{isFavorite(selected)?<Check/>:<Heart/>} {isFavorite(selected)?'Salvo':'Favoritar'}</button><button className="secondary-btn" type="button" onClick={()=>{setSelected(null);setSection('cineparty');}}><Users size={15}/> CineParty</button>{watchHistory.find(entry=>entry.key===watchKey(selected))?.mediaType==='tv' && <span className="resume-pill"><History size={14}/> Retomar T{String(watchHistory.find(entry=>entry.key===watchKey(selected))?.season ?? season).padStart(2,'0')} · E{String(watchHistory.find(entry=>entry.key===watchKey(selected))?.episode ?? episode).padStart(2,'0')}</span>}</div>
+      <div className="detail-cover" style={backdrop(selected)?{backgroundImage:`linear-gradient(90deg,rgba(10,9,15,.08),rgba(10,9,15,.2)),url("${backdrop(selected)}")`}:{}}/>
+      <div className="detail-body">
+        <section className="detail-intro">
+          <div className="detail-poster">{poster(selected) ? <LazyImage src={poster(selected)} alt={`Pôster de ${titleOf(selected)}`}/> : <span><Film size={34}/></span>}</div>
+          <div className="detail-copy">
+            <div className="detail-kicker"><span className="detail-kicker-dot"/>{selected.media_type==='tv'?'SÉRIE':'FILME'} <i>•</i> NERO CINE ORIGINAL EXPERIENCE</div>
+            <h2>{titleOf(selected)}</h2>
+            {detailInfo?.tagline && <p className="detail-tagline">“{detailInfo.tagline}”</p>}
+            <p className="detail-overview">{detailInfo?.overview || selected.overview || 'Sinopse não disponível.'}</p>
+            <div className="detail-meta-chips">{(detailInfo?.genres || []).slice(0,4).map(genre=><span key={genre.id}>{genre.name}</span>)}{(detailInfo?.runtime || detailInfo?.episode_run_time?.[0]) ? <span>{detailInfo.runtime || detailInfo.episode_run_time[0]} min</span> : null}{detailInfo?.number_of_seasons ? <span>{detailInfo.number_of_seasons} temporadas</span> : null}</div>
+            <div className="detail-facts">{(detailInfo?.vote_average || selected.vote_average)>0 && <span className="detail-rating">★ {(detailInfo?.vote_average || selected.vote_average).toFixed(1)} <small>TMDB</small></span>}<span>{(detailInfo?.release_date||detailInfo?.first_air_date||selected.release_date||selected.first_air_date||'').slice(0,4)}</span>{detailInfo?.status && <span>{detailInfo.status}</span>}{credits.crew?.find(person=>person.job==='Director')?.name && <span>Direção: {credits.crew.find(person=>person.job==='Director').name}</span>}{detailInfo?.created_by?.length>0 && <span>Criação: {detailInfo.created_by.map(person=>person.name).join(', ')}</span>}</div>
+            <div className="hero-buttons detail-actions"><button className="primary-btn" type="button" onClick={schedulePlayerScroll}><Play size={16} fill="currentColor"/> Ir para reprodução</button><button className="secondary-btn" onClick={()=>toggleFavorite(selected)}>{isFavorite(selected)?<Check/>:<Heart/>} {isFavorite(selected)?'Salvo':'Favoritar'}</button><button className="secondary-btn" type="button" onClick={()=>{setSelected(null);setSection('cineparty');}}><Users size={15}/> CineParty</button>{watchHistory.find(entry=>entry.key===watchKey(selected))?.mediaType==='tv' && <span className="resume-pill"><History size={14}/> Retomar T{String(watchHistory.find(entry=>entry.key===watchKey(selected))?.season ?? season).padStart(2,'0')} · E{String(watchHistory.find(entry=>entry.key===watchKey(selected))?.episode ?? episode).padStart(2,'0')}</span>}</div>
+        </div>
+        </section>
         {key && !selected.art && <OndeAssistir item={selected} apiKey={key}/> }
         <div className="detail-collection-add"><select aria-label="Escolher coleção" value={collectionTarget} onChange={e=>setCollectionTarget(e.target.value)}><option value="">Adicionar a uma coleção…</option>{collections.map(collection=><option key={collection.id} value={collection.id}>{collection.name}</option>)}</select><button className="secondary-btn" type="button" onClick={addToCollection} disabled={!collectionTarget}><ListPlus size={15}/> Salvar</button><button className="text-button" type="button" onClick={()=>{setSelected(null);setSection('collections');}}>Gerenciar coleções</button>{section==='collectionDetail' && activeCollection && <button className="text-button" type="button" onClick={removeFromActiveCollection}>Remover desta coleção</button>}</div>
         <CastStrip cast={credits.cast} crew={credits.crew} onPerson={setPerson}/>
@@ -1212,15 +1216,14 @@ function WatchCard({entry,onOpen,onRemove}) {
   const isSeries = entry.mediaType === 'tv' || item.media_type === 'tv' || Boolean(item.first_air_date);
   const percent = entry.duration > 0 && entry.progress > 0 ? Math.min(100, Math.round(entry.progress / entry.duration * 100)) : 0;
   const thumb = isSeries && entry.episodeStill ? entry.episodeStill : poster(item);
-  const remaining = entry.duration > 0 && entry.progress > 0 ? Math.max(0, Math.ceil((entry.duration - entry.progress) / 60)) : 0;
-  const progressLabel = percent ? `${percent}% assistido${remaining ? ` · ${remaining} min restantes` : ''}` : '';
-  const label = isSeries
-    ? `T${String(entry.season ?? 1).padStart(2,'0')} · E${String(entry.episode ?? 1).padStart(2,'0')}${entry.episodeName ? ` — ${entry.episodeName}` : ''}${progressLabel ? ` · ${progressLabel}` : ''}`
-    : entry.completed ? 'Concluído' : progressLabel || 'Aberto recentemente';
+  const remainingSeconds = entry.duration > 0 && entry.progress > 0 ? Math.max(0, Math.ceil(entry.duration - entry.progress)) : 0;
+  const remaining = remainingSeconds ? (remainingSeconds >= 3600 ? `${Math.floor(remainingSeconds/3600)}h ${Math.ceil((remainingSeconds%3600)/60)}min` : `${Math.ceil(remainingSeconds/60)} min`) : '';
+  const episodeLabel = isSeries ? `T${String(entry.season ?? 1).padStart(2,'0')} · E${String(entry.episode ?? 1).padStart(2,'0')}${entry.episodeName ? ` — ${entry.episodeName}` : ''}` : 'Filme';
+  const statusLabel = entry.completed ? 'Concluído' : percent ? `${percent}% assistido${remaining ? ` · ${remaining} restantes` : ''}` : 'Pronto para continuar';
   return <article className="watch-card">
     <button type="button" className="watch-card-main" onClick={()=>onOpen(item,entry)} aria-label={`Continuar ${titleOf(item)}`}>
-      <span className="watch-thumb">{thumb ? <LazyImage src={thumb} alt=""/> : <span className="poster-placeholder"><Clapperboard size={25}/></span>}<i><Play size={18} fill="currentColor"/></i></span>
-      <span className="watch-card-copy"><b>{titleOf(item)}</b><small>{label}</small>{percent > 0 && <span className="watch-progress"><i style={{width:`${percent}%`}}/></span>}</span>
+      <span className="watch-thumb">{thumb ? <LazyImage src={thumb} alt=""/> : <span className="poster-placeholder"><Clapperboard size={25}/></span>}<i><Play size={18} fill="currentColor"/></i><em>{percent ? `${percent}%` : 'RETOMAR'}</em></span>
+      <span className="watch-card-copy"><b>{titleOf(item)}</b><small className="watch-episode-label">{episodeLabel}</small><small className="watch-status-label">{statusLabel}</small>{percent > 0 && <span className="watch-progress" role="progressbar" aria-label={`Progresso de ${titleOf(item)}`} aria-valuemin="0" aria-valuemax="100" aria-valuenow={percent}><i style={{width:`${percent}%`}}/></span>}</span>
     </button>
     <button type="button" className="watch-card-remove" onClick={()=>onRemove?.(entry.key)} aria-label={`Remover ${titleOf(item)} do histórico`} title="Remover do histórico"><X size={14}/></button>
   </article>;
