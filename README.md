@@ -4,8 +4,11 @@ Windows: clique duas vezes em INICIAR.bat. Ou no terminal, nesta pasta: `npm ins
 Abre em http://localhost:5200. Precisa do Node.js 18 ou mais novo. Deixe o terminal aberto.
 ## Catálogo real
 Copie .env.example para .env, preencha VITE_TMDB_API_KEY e reinicie.
-## Login
-Preencha as variáveis do Supabase no .env e execute supabase/schema.sql no SQL Editor.
+## Login e cadastro
+O acesso usa Supabase Auth para criar conta, entrar, sair e solicitar recuperação de senha. Configure `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`, execute `supabase/profile_customization.sql` no SQL Editor e siga os guias [LOGIN-SUPABASE.md](./LOGIN-SUPABASE.md) e [PERFIL-SUPABASE.md](./PERFIL-SUPABASE.md). O catálogo continua público e esta etapa não inclui pagamentos, planos ou assinaturas.
+## Perfil e personalização
+Depois de entrar, o usuário pode abrir **Meu perfil** para trocar nome de exibição, foto, banner estático ou vídeo em loop e senha. Consulte [PERFIL-SUPABASE.md](./PERFIL-SUPABASE.md) e execute `supabase/profile_customization.sql` no SQL Editor.
+
 ## Players
 Cadastre no Admin apenas fontes que você tem direito de usar. Em séries, a página de detalhes busca na TMDB as temporadas e os episódios, incluindo imagens, datas e sinopses. Selecione um episódio para atualizar o player automaticamente. A opção “Próximo episódio” avança na temporada e, ao chegar ao fim, pula para a próxima temporada disponível.
 

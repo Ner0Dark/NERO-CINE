@@ -11,6 +11,7 @@ import { Player } from './upscale';
 import { EmbedPlayer } from './EmbedPlayer';
 import { LazyImage } from './LazyImage';
 import { InstallApp } from './InstallApp';
+import { ProfilePanel } from './ProfilePanel';
 import { NeroTVPanel } from './NeroTVPanel';
 import { AdvancedSearchPanel, DiscoverPanel, CollectionManager, ReleasePanel, WrappedPanel, CastStrip, PersonPanel, CinePartyPanel } from './feature-panels';
 import './fx.css';
@@ -60,12 +61,16 @@ export default function App() {
   const [trailer, setTrailer] = useState('');
   const [detailInfo, setDetailInfo] = useState(null);
   const [user, setUser] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const sessionLoadRequest = useRef(0);
   const [isAdmin, setIsAdmin] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authMessage, setAuthMessage] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
   const [adminTitle, setAdminTitle] = useState('');
   const [adminUrl, setAdminUrl] = useState('');
   const [customItems, setCustomItems] = useState([]);
@@ -204,7 +209,14 @@ export default function App() {
   useEffect(() => {
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => handleSession(data.session));
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => handleSession(session));
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      handleSession(session);
+      if (event === 'PASSWORD_RECOVERY') {
+        setAuthMode('new-password');
+        setAuthMessage('Defina uma nova senha para sua conta.');
+        setAuthOpen(true);
+      }
+    });
     return () => listener.subscription.unsubscribe();
   }, []);
 
@@ -229,16 +241,38 @@ export default function App() {
   }, []);
 
   async function handleSession(session) {
+    const requestId = ++sessionLoadRequest.current;
     const current = session?.user || null;
     setUser(current);
     setIsAdmin(false);
     setCloudLoaded(false);
+    if (!current) {
+      setProfile(null);
+      setProfileLoading(false);
+      setCloudLoaded(true);
+      return;
+    }
     if (current && supabase) {
-      const [{ data: profile }, { data: library, error: libraryError }] = await Promise.all([
-        supabase.from('profiles').select('role').eq('id', current.id).maybeSingle(),
+      setProfileLoading(true);
+      const [{ data: profileData, error: profileError }, { data: library, error: libraryError }] = await Promise.all([
+        supabase.from('profiles').select('role,display_name,avatar_path,banner_path,banner_type').eq('id', current.id).maybeSingle(),
         supabase.from('user_library').select('watch_history,favorites,collections').eq('user_id', current.id).maybeSingle()
       ]);
-      setIsAdmin(profile?.role === 'admin');
+      if (requestId !== sessionLoadRequest.current) return;
+      if (profileError) console.info('Personalização do perfil indisponível. Execute supabase/profile_customization.sql.', profileError.message);
+      const [avatarUrl, bannerUrl] = await Promise.all([
+        createProfileMediaUrl(profileData?.avatar_path),
+        createProfileMediaUrl(profileData?.banner_path)
+      ]);
+      if (requestId !== sessionLoadRequest.current) return;
+      setProfile({
+        display_name: profileData?.display_name || current.user_metadata?.display_name || current.email?.split('@')[0] || 'Cinéfilo',
+        avatar_url: avatarUrl,
+        banner_url: bannerUrl,
+        banner_type: profileData?.banner_type || null
+      });
+      setProfileLoading(false);
+      setIsAdmin(profileData?.role === 'admin');
       if (!libraryError && library) {
         if (Array.isArray(library.watch_history)) setWatchHistory(local => {
           const merged = new Map();
@@ -269,7 +303,7 @@ export default function App() {
         console.info('Sincronização da biblioteca indisponível. Execute supabase/upgrade_features.sql.', libraryError.message);
       }
     }
-    setCloudLoaded(true);
+    if (requestId === sessionLoadRequest.current) setCloudLoaded(true);
   }
 
   useEffect(() => {
@@ -875,18 +909,144 @@ export default function App() {
     setToast('Título removido do histórico.');
   }
 
-  async function authenticate(e) {
-    e.preventDefault(); setAuthMessage('');
-    if (!supabase) { setAuthMessage('Configure o Supabase no arquivo .env para ativar login.'); return; }
-    const action = authMode === 'login'
-      ? supabase.auth.signInWithPassword({ email, password })
-      : supabase.auth.signUp({ email, password });
-    const { error } = await action;
-    setAuthMessage(error ? error.message : (authMode === 'login' ? 'Login realizado.' : 'Cadastro iniciado. Verifique seu e-mail.'));
-    if (!error && authMode === 'login') setAuthOpen(false);
+  function authErrorMessage(error) {
+    const message = String(error?.message || '').toLowerCase();
+    if (message.includes('invalid login credentials')) return 'E-mail ou senha incorretos.';
+    if (message.includes('email not confirmed')) return 'Confirme seu e-mail antes de entrar.';
+    if (message.includes('user already registered')) return 'Este e-mail já possui uma conta. Entre ou recupere sua senha.';
+    if (message.includes('password should be at least')) return 'A senha precisa ter pelo menos 6 caracteres.';
+    if (message.includes('rate limit') || message.includes('too many requests')) return 'Muitas tentativas. Aguarde um pouco e tente novamente.';
+    if (message.includes('network') || message.includes('fetch')) return 'Falha de conexão. Verifique sua internet e tente novamente.';
+    return error?.message || 'Não foi possível concluir a operação. Tente novamente.';
   }
 
-  async function logout() { if (supabase) await supabase.auth.signOut(); }
+  async function authenticate(e) {
+    e.preventDefault();
+    if (authBusy) return;
+    setAuthMessage('');
+    if (!supabase) { setAuthMessage('O login ainda não está configurado. Adicione as chaves públicas do Supabase nas variáveis de ambiente.'); return; }
+    setAuthBusy(true);
+    try {
+      let result;
+      if (authMode === 'recover') {
+        result = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
+      } else if (authMode === 'new-password') {
+        result = await supabase.auth.updateUser({ password });
+      } else if (authMode === 'login') {
+        result = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      } else {
+        result = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { emailRedirectTo: window.location.origin, data: { display_name: email.trim().split('@')[0] } }
+        });
+      }
+      if (result.error) {
+        setAuthMessage(authErrorMessage(result.error));
+        return;
+      }
+      if (authMode === 'new-password') {
+        setAuthMessage('Senha atualizada com sucesso.');
+        setAuthOpen(false);
+        setPassword('');
+      } else if (authMode === 'login') {
+        setAuthMessage('Login realizado com sucesso.');
+        setAuthOpen(false);
+        setPassword('');
+      } else if (authMode === 'signup') {
+        setAuthMessage(result.data?.session
+          ? 'Conta criada com sucesso! Você já está conectado.'
+          : 'Cadastro iniciado! Enviamos um link de confirmação para seu e-mail.');
+      } else {
+        setAuthMessage('Se esse e-mail estiver cadastrado, você receberá um link para redefinir sua senha.');
+      }
+    } catch (error) {
+      setAuthMessage(authErrorMessage(error));
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  async function logout() {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) setToast('Não foi possível sair da conta. Tente novamente.');
+    else { setPassword(''); setSection('home'); setToast('Você saiu da sua conta.'); }
+  }
+
+  async function createProfileMediaUrl(path) {
+    if (!supabase || !path) return null;
+    const { data, error } = await supabase.storage.from('profile-media').createSignedUrl(path, 60 * 60 * 24 * 7);
+    if (error) {
+      console.info('Não foi possível gerar o link temporário da mídia do perfil:', error.message);
+      return null;
+    }
+    return data?.signedUrl || null;
+  }
+
+  async function saveProfileName(displayName) {
+    if (!supabase || !user) throw new Error('Entre na sua conta para editar o perfil.');
+    const { data, error } = await supabase
+      .from('profiles')
+      .update({ display_name: displayName })
+      .eq('id', user.id)
+      .select('display_name')
+      .single();
+    if (error) throw new Error(error.message.includes('0 rows') ? 'Seu perfil ainda não existe no banco. Execute o script supabase/profile_customization.sql.' : authErrorMessage(error));
+    setProfile(current => ({ ...current, display_name: data.display_name }));
+  }
+
+  async function uploadProfileMedia(kind, file) {
+    if (!supabase || !user) throw new Error('Entre na sua conta para enviar arquivos.');
+    const path = `${user.id}/${kind}`;
+    const storage = supabase.storage.from('profile-media');
+    const { error: uploadError } = await storage.upload(path, file, {
+      cacheControl: '3600', upsert: true, contentType: file.type
+    });
+    if (uploadError) throw new Error(uploadError.message.includes('Bucket not found') ? 'O armazenamento ainda não foi criado. Execute supabase/profile_customization.sql no SQL Editor.' : uploadError.message);
+    const { data: signedData, error: signedError } = await storage.createSignedUrl(path, 60 * 60 * 24 * 7);
+    if (signedError) throw new Error(signedError.message);
+    const patch = kind === 'avatar'
+      ? { avatar_path: path }
+      : { banner_path: path, banner_type: file.type.startsWith('video/') ? 'video' : 'image' };
+    const { error } = await supabase.from('profiles').update(patch).eq('id', user.id)
+      .select('display_name').single();
+    if (error) throw new Error(authErrorMessage(error));
+    setProfile(current => ({
+      ...current,
+      avatar_url: kind === 'avatar' ? signedData.signedUrl : current?.avatar_url || null,
+      banner_url: kind === 'banner' ? signedData.signedUrl : current?.banner_url || null,
+      banner_type: kind === 'banner' ? (file.type.startsWith('video/') ? 'video' : 'image') : current?.banner_type || null
+    }));
+  }
+
+  async function removeProfileMedia(kind) {
+    if (!supabase || !user) throw new Error('Entre na sua conta para editar o perfil.');
+    const path = `${user.id}/${kind}`;
+    const patch = kind === 'avatar'
+      ? { avatar_path: null }
+      : { banner_path: null, banner_type: null };
+    const { error } = await supabase.from('profiles').update(patch).eq('id', user.id)
+      .select('display_name').single();
+    if (error) throw new Error(authErrorMessage(error));
+    setProfile(current => ({
+      ...current,
+      avatar_url: kind === 'avatar' ? null : current?.avatar_url || null,
+      banner_url: kind === 'banner' ? null : current?.banner_url || null,
+      banner_type: kind === 'banner' ? null : current?.banner_type || null
+    }));
+    const { error: removeError } = await supabase.storage.from('profile-media').remove([path]);
+    if (removeError) console.info('O arquivo foi desvinculado do perfil, mas não pôde ser removido do Storage:', removeError.message);
+  }
+
+  async function changeAccountPassword(currentPassword, newPassword) {
+    if (!supabase || !user?.email) throw new Error('Sua sessão não está disponível. Entre novamente.');
+    const { error: verifyError } = await supabase.auth.signInWithPassword({ email: user.email, password: currentPassword });
+    if (verifyError) throw new Error('A senha atual está incorreta.');
+    const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+    if (updateError) throw new Error(authErrorMessage(updateError));
+  }
+
   async function addCustom(e) {
     e.preventDefault();
     if (!supabase || !isAdmin) return;
@@ -921,7 +1081,7 @@ export default function App() {
     return trending;
   }, [section, movies, series, favorites, watchHistory, results, trending, catItems, query, livre, advancedResults, discoveryItems, collections, activeCollection]);
 
-  const heading = ({home:'Em destaque', movies:'Filmes', series:'Séries', favorites:'Minha lista', continue:'Continuar assistindo', history:'Histórico', search:'Resultados da busca', admin:'Painel administrativo', discover:'Descobrir', releases:'Lançamentos', collections:'Coleções', collectionDetail:collections.find(c=>c.id===activeCollection)?.name || 'Coleção', wrapped:'Nero Wrapped', cineparty:'CineParty', neroTv:'NERO TV — Canais ao vivo'})[section] || CATS[section]?.[0];
+  const heading = ({home:'Em destaque', movies:'Filmes', series:'Séries', favorites:'Minha lista', continue:'Continuar assistindo', history:'Histórico', search:'Resultados da busca', admin:'Painel administrativo', discover:'Descobrir', releases:'Lançamentos', collections:'Coleções', collectionDetail:collections.find(c=>c.id===activeCollection)?.name || 'Coleção', wrapped:'Nero Wrapped', cineparty:'CineParty', neroTv:'NERO TV — Canais ao vivo', profile:'Meu perfil'})[section] || CATS[section]?.[0];
 
   function go(next) { setSection(next); setQuery(''); setAdvancedResults([]); setSelected(null); setMobileSearchOpen(false); setMobileMoreOpen(false); setDesktopMoreOpen(false); setDesktopCommandOpen(false); }
 
@@ -950,7 +1110,8 @@ export default function App() {
     { id: 'wrapped', label: 'Nero Wrapped', detail: 'Ver suas estatísticas', icon: Star },
     { id: 'cineparty', label: 'CineParty', detail: 'Criar ou entrar em uma sala', icon: Users },
     { id: 'history', label: 'Histórico', detail: 'Consultar títulos acessados', icon: History },
-    { id: 'neroTv', label: 'NERO TV', detail: 'Abrir canais de televisão ao vivo', icon: Radio }
+    { id: 'neroTv', label: 'NERO TV', detail: 'Abrir canais de televisão ao vivo', icon: Radio },
+    ...(user ? [{ id: 'profile', label: 'Meu perfil', detail: 'Personalizar foto, banner e segurança da conta', icon: User }] : [])
   ];
   const filteredDesktopCommands = desktopCommands.filter(command => `${command.label} ${command.detail}`.toLowerCase().includes(desktopCommandQuery.trim().toLowerCase()));
 
@@ -983,6 +1144,10 @@ export default function App() {
         <button className={section==='cineparty'?'active':''} onClick={()=>go('cineparty')}><Users size={17}/><span>CineParty</span></button>
         {isAdmin && <button className={section==='admin'?'active':''} onClick={()=>go('admin')}><Shield size={17}/><span>Administração</span></button>}
       </div>
+      {user && <div className="desktop-sidebar-group">
+        <span className="desktop-sidebar-label">CONTA</span>
+        <button className={section==='profile'?'active':''} onClick={()=>go('profile')}><User size={17}/><span>Meu perfil</span></button>
+      </div>}
       <div className="desktop-sidebar-bottom">
         <div className="desktop-sidebar-promo"><span><Zap size={15}/></span><div><b>Seu cinema, do seu jeito</b><small>Descubra sua próxima história.</small></div></div>
         <button className="desktop-command-hint" type="button" onClick={()=>{setDesktopCommandOpen(true);setDesktopCommandQuery('');}}><Command size={15}/><span>Comandos rápidos</span><kbd>Ctrl K</kbd></button>
@@ -1000,6 +1165,7 @@ export default function App() {
         <button className={section==='history'?'active':''} onClick={()=>go('history')}>Histórico</button>
         {Object.entries(CATS).map(([k,c])=><button key={k} className={section===k?'active':''} onClick={()=>go(k)}>{c[0]}</button>)}
         <button className={['discover','releases','collections','wrapped','cineparty'].includes(section)?'active':''} onClick={()=>setDesktopMoreOpen(open=>!open)}>Explorar ▾</button>
+        {user && <button className={section==='profile'?'active':''} onClick={()=>go('profile')}>Perfil</button>}
         {isAdmin && <button onClick={()=>go('admin')}>Admin</button>}
       </nav>
       <div className="desktop-top-context"><span className="eyebrow">{section==='home' ? 'SUA PRÓXIMA SESSÃO COMEÇA AGORA' : 'NAVEGUE PELO NERO CINE'}</span><b>{section==='home' ? 'Encontre sua próxima história' : heading}</b><span className="top-context-glow"/></div>
@@ -1007,7 +1173,7 @@ export default function App() {
         <button type="button" className="desktop-command-trigger" onClick={()=>{setDesktopCommandOpen(true);setDesktopCommandQuery('');}}><Search size={16}/><span>Buscar ou executar...</span><kbd>Ctrl K</kbd></button>
         <button type="button" className="mobile-search-toggle" onClick={()=>setMobileSearchOpen(open=>!open)} aria-label={mobileSearchOpen ? 'Fechar busca' : 'Abrir busca'} aria-expanded={mobileSearchOpen}><Search size={19}/></button>
         <div className="searchbox"><Search size={17}/><input aria-label="Buscar filmes e séries" value={query} onChange={e=>{setQuery(e.target.value);setAdvancedResults([]);setSection(e.target.value?'search':'home')}} placeholder="Buscar filmes e séries..."/>{query && <button aria-label="Limpar busca" onClick={()=>{setQuery('');setResults([]);setSection('home');}}><X size={15}/></button>}</div>
-        {user ? <button className="user-chip" onClick={logout} aria-label="Sair da conta"><User size={16}/><span>Sair</span><LogOut size={15}/></button> : <button className="login-btn" onClick={()=>setAuthOpen(true)} aria-label="Entrar"><LogIn size={16}/><span>Entrar</span></button>}
+        {user ? <button className="user-chip" onClick={()=>go('profile')} aria-label="Abrir meu perfil" title="Meu perfil">{profile?.avatar_url ? <img className="user-chip-avatar" src={profile.avatar_url} alt=""/> : <User size={16}/>}<span>{profile?.display_name || 'Meu perfil'}</span></button> : <button className="login-btn" onClick={()=>setAuthOpen(true)} aria-label="Entrar"><LogIn size={16}/><span>Entrar</span></button>}
       </div>
       {desktopMoreOpen && <div className="desktop-extra-menu">
         <button type="button" onClick={()=>go('neroTv')}><Radio size={16}/> NERO TV — Canais ao vivo</button>
@@ -1040,6 +1206,7 @@ export default function App() {
           <button type="button" onClick={()=>go('wrapped')}><Star size={18}/><span>Nero Wrapped</span></button>
           <button type="button" onClick={()=>go('cineparty')}><Users size={18}/><span>CineParty</span></button>
           {Object.entries(CATS).map(([k,c])=><button type="button" key={k} onClick={()=>go(k)}><Clapperboard size={18}/><span>{c[0]}</span></button>)}
+          {user && <button type="button" onClick={()=>go('profile')}><User size={18}/><span>Meu perfil</span></button>}
           {isAdmin && <button type="button" onClick={()=>go('admin')}><Shield size={18}/><span>Painel administrativo</span></button>}
           {user && <button type="button" onClick={()=>{logout();setMobileMoreOpen(false);}}><LogOut size={18}/><span>Sair da conta</span></button>}
         </div>
@@ -1078,7 +1245,8 @@ export default function App() {
       </section>}
       {section!=='home' && <div className="section-heading"><h2>{heading}</h2></div>}
 
-      {section==='neroTv' ? <NeroTVPanel/>
+      {section==='profile' ? (user ? <ProfilePanel user={user} profile={profile} profileLoading={profileLoading} supabaseReady={!!supabase} onSaveName={saveProfileName} onUploadMedia={uploadProfileMedia} onRemoveMedia={removeProfileMedia} onChangePassword={changeAccountPassword} onLogout={logout}/> : <section className="profile-signin-prompt"><User size={28}/><h3>Entre para acessar seu perfil</h3><p>Crie uma conta gratuita para personalizar sua foto, banner e senha.</p><button className="primary-btn" onClick={()=>setAuthOpen(true)}><LogIn size={16}/> Entrar ou criar conta</button></section>)
+      : section==='neroTv' ? <NeroTVPanel/>
       : section==='discover' ? <><DiscoverPanel mood={mood} onMoodChange={setMood} onRoulette={surpriseMe} onDiscover={discoverMood} loading={discoveryLoading}/><div className="movie-grid">{discoveryItems.map(card)}</div></>
       : section==='releases' ? <ReleasePanel movies={releaseMovies} series={releaseSeries} onOpen={openDetails} onEnableNotifications={enableReleaseNotifications} notificationsEnabled={notificationsEnabled} loading={releaseLoading}/>
       : section==='collections' ? <CollectionManager collections={collections} favorites={favorites} onCreate={createCollection} onDelete={deleteCollection} onOpen={item=>item.__collectionId?openCollection(item.__collectionId):openDetails(item)}/>
@@ -1207,7 +1375,7 @@ export default function App() {
     </div></div>}
 
     <PersonPanel person={person} details={personDetails} credits={personCredits} onClose={()=>setPerson(null)} onOpenTitle={item=>{setPerson(null);openDetails(item);}}/>
-    {authOpen && <div className="modal-backdrop" onClick={()=>setAuthOpen(false)}><div className="auth-modal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setAuthOpen(false)}><X/></button><div className="brand large"><span className="brand-mark">N</span><span>NERO<span className="brand-light">CINE</span></span></div><h2>{authMode==='login'?'Bem-vindo de volta':'Crie sua conta'}</h2><p>Acesse sua experiência NERO CINE.</p><form onSubmit={authenticate}><input type="email" required placeholder="Seu e-mail" value={email} onChange={e=>setEmail(e.target.value)}/><input type="password" required minLength="6" placeholder="Senha (mínimo 6 caracteres)" value={password} onChange={e=>setPassword(e.target.value)}/><button className="primary-btn full">{authMode==='login'?'Entrar':'Criar conta'}</button></form>{authMessage && <p className="auth-message">{authMessage}</p>}<button className="switch-auth" onClick={()=>{setAuthMode(authMode==='login'?'signup':'login');setAuthMessage('')}}>{authMode==='login'?'Não tem conta? Cadastre-se':'Já tem conta? Entrar'}</button></div></div>}
+    {authOpen && <div className="modal-backdrop" onClick={()=>{if(!authBusy)setAuthOpen(false);}}><div className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={e=>e.stopPropagation()}><button type="button" className="close" aria-label="Fechar" disabled={authBusy} onClick={()=>setAuthOpen(false)}><X/></button><div className="brand large"><span className="brand-mark">N</span><span>NERO<span className="brand-light">CINE</span></span></div><span className="auth-eyebrow">SUA EXPERIÊNCIA, DO SEU JEITO</span><h2 id="auth-title">{authMode==='login'?'Bem-vindo de volta':authMode==='signup'?'Crie sua conta':authMode==='new-password'?'Nova senha':'Recuperar senha'}</h2><p>{authMode==='login'?'Entre para acessar seu perfil e manter sua biblioteca sincronizada.':authMode==='signup'?'Crie sua conta gratuita para começar.':authMode==='new-password'?'Escolha uma nova senha para proteger sua conta.':'Informe seu e-mail e enviaremos um link seguro para redefinir sua senha.'}</p><form onSubmit={authenticate}>{authMode!=='new-password' && <><label className="auth-label" htmlFor="nero-auth-email">E-mail</label><input id="nero-auth-email" type="email" autoComplete="email" required placeholder="voce@exemplo.com" value={email} onChange={e=>setEmail(e.target.value)}/></>}{authMode!=='recover' && <><label className="auth-label" htmlFor="nero-auth-password">Senha</label><input id="nero-auth-password" type="password" autoComplete={authMode==='login'?'current-password':'new-password'} required minLength="6" placeholder="Mínimo de 6 caracteres" value={password} onChange={e=>setPassword(e.target.value)}/></>}{authMode==='login' && <button type="button" className="auth-forgot" onClick={()=>{setAuthMode('recover');setAuthMessage('');}}>Esqueci minha senha</button>}<button className="primary-btn full" disabled={authBusy}>{authBusy?'Aguarde...':authMode==='login'?'Entrar':authMode==='signup'?'Criar conta':authMode==='new-password'?'Salvar nova senha':'Enviar link de recuperação'}</button></form>{authMessage && <p className="auth-message" role="status">{authMessage}</p>}<button type="button" className="switch-auth" disabled={authBusy} onClick={()=>{setAuthMode(authMode==='login'?'signup':'login');setAuthMessage('');setPassword('');}}>{authMode==='login'?'Não tem conta? Cadastre-se':authMode==='signup'?'Já tem conta? Entrar':authMode==='new-password'?'Voltar para entrar':'Voltar para entrar'}</button><p className="auth-privacy">Conta gratuita. Sem planos, pagamentos ou cobranças.</p></div></div>}
   </div>;
 }
 
