@@ -18,8 +18,10 @@ import './fx.css';
 
 const API = 'https://api.themoviedb.org/3';
 const IMG = 'https://image.tmdb.org/t/p/';
-// EmbedMovies aceita IDs numéricos do TMDB ou IDs IMDb.
+// Servidores externos: use apenas fontes que você tenha autorização para incorporar.
 const EMBED_MOVIES = { id: 'embedmovies', name: 'EmbedMovies', movie: 'https://myembed.biz/filme/{id}', series: 'https://myembed.biz/serie/{id}/{season}/{episode}' };
+// Viduki API 1: endpoints oficiais para filmes e episódios por ID do TMDB.
+const VIDUKI = { id: 'viduki', name: 'Viduki', movie: 'https://www.viduki.net/1/movie/{id}', series: 'https://www.viduki.net/1/tv/{id}/{season}/{episode}' };
 function titleOf(item) { return item.title || item.name || 'Sem título'; }
 function poster(item) { return item.poster_path ? IMG + 'w342' + item.poster_path : item.art || ''; }
 function backdrop(item) { return item.backdrop_path ? IMG + 'w1280' + item.backdrop_path : item.wide || ''; }
@@ -664,9 +666,11 @@ export default function App() {
   }
 
   function playerUrl(item) {
-    const player = activePlayer === EMBED_MOVIES.id
-      ? EMBED_MOVIES
-      : (players.find(p => p.id === activePlayer) || EMBED_MOVIES);
+    const player = activePlayer === VIDUKI.id
+      ? VIDUKI
+      : activePlayer === EMBED_MOVIES.id
+        ? EMBED_MOVIES
+        : (players.find(p => p.id === activePlayer) || EMBED_MOVIES);
     const type = item.media_type || (item.first_air_date ? 'tv' : 'movie');
     const template = type === 'tv' ? player.series : player.movie;
     const safeTemplate = String(template || '');
@@ -1353,10 +1357,14 @@ export default function App() {
         <h3 className="trailer-heading"><Play size={17}/> Central de players</h3>
         <div className="player-toolbar">
           <label>Servidor
-            <select value={activePlayer} onChange={e=>setActivePlayer(e.target.value)}>
-              <option value={EMBED_MOVIES.id}>{EMBED_MOVIES.name} · padrão</option>
-              {players.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
+            <span className="player-server-select">
+              <select value={activePlayer} onChange={e=>setActivePlayer(e.target.value)}>
+                <option value={EMBED_MOVIES.id}>{EMBED_MOVIES.name} · padrão</option>
+                <option value={VIDUKI.id}>{VIDUKI.name} · Para Apple</option>
+                {players.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+              {activePlayer === VIDUKI.id && <span className="player-apple-badge" aria-label="Player indicado para dispositivos Apple"> Para Apple</span>}
+            </span>
           </label>
           {(selected.media_type==='tv' || selected.first_air_date) && <><div className="selected-episode-label">Reproduzindo: T{String(season).padStart(2,'0')} · E{String(episode).padStart(2,'0')}</div><button type="button" className="next-episode-btn" onClick={playNextEpisode}><SkipForward size={15}/> Próximo episódio</button></>}
         </div>
@@ -1365,7 +1373,7 @@ export default function App() {
           src={playerUrl(selected)}
           title={titleOf(selected)}
           subtitle={(selected.media_type==='tv' || selected.first_air_date) ? `Temporada ${season} · Episódio ${episode}` : 'Filme'}
-          serverName={activePlayer === EMBED_MOVIES.id ? EMBED_MOVIES.name : (players.find(p => p.id === activePlayer)?.name || 'Player externo')}
+          serverName={activePlayer === VIDUKI.id ? `${VIDUKI.name} · Para Apple` : activePlayer === EMBED_MOVIES.id ? EMBED_MOVIES.name : (players.find(p => p.id === activePlayer)?.name || 'Player externo')}
         />
         <p className="player-disclaimer">A resolução e os controles de reprodução são fornecidos pelo servidor selecionado. O Nero Cine não altera a qualidade do vídeo dentro de um iframe externo. Para a melhor imagem, abra as configurações do próprio player e escolha a maior resolução disponível.</p>
         </section></>
