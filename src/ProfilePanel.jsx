@@ -4,7 +4,7 @@ import {
   Eye, EyeOff, LogOut, CheckCircle2, AlertCircle, ShieldCheck, LoaderCircle
 } from 'lucide-react';
 
-const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
 const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
 
 function getVideoDuration(file) {
@@ -80,8 +80,8 @@ export function ProfilePanel({
     const allowedTypes = isAvatar ? IMAGE_TYPES : [...IMAGE_TYPES, ...VIDEO_TYPES];
     if (!allowedTypes.includes(file.type)) {
       notify('error', isAvatar
-        ? 'Use uma imagem JPG, PNG, WebP ou AVIF.'
-        : 'Use uma imagem JPG, PNG, WebP ou AVIF, ou um vídeo MP4, WebM ou MOV.');
+        ? 'Use uma imagem JPG, PNG, WebP, AVIF ou GIF.'
+        : 'Use uma imagem JPG, PNG, WebP, AVIF ou GIF, ou um vídeo MP4, WebM ou MOV.');
       return;
     }
 
@@ -171,7 +171,7 @@ export function ProfilePanel({
           : profile?.banner_url && <img src={profile.banner_url} alt="Banner personalizado do perfil" />}
         <div className="profile-banner-shade" />
         <div className="profile-banner-caption"><span>NERO CINE / PERFIL</span><b>{displayLabel}</b></div>
-        <span className="profile-banner-kind">{profile?.banner_type === 'video' ? <><Video size={13}/> VÍDEO EM LOOP</> : profile?.banner_url ? <><ImageIcon size={13}/> IMAGEM ESTÁTICA</> : 'BANNER PERSONALIZÁVEL'}</span>
+        <span className="profile-banner-kind">{profile?.banner_type === 'video' ? <><Video size={13}/> VÍDEO EM LOOP</> : profile?.banner_type === 'gif' ? <><ImageIcon size={13}/> GIF ANIMADO</> : profile?.banner_url ? <><ImageIcon size={13}/> IMAGEM ESTÁTICA</> : 'BANNER PERSONALIZÁVEL'}</span>
       </div>
       <div className="profile-identity-row">
         <div className="profile-avatar-wrap">
@@ -194,8 +194,8 @@ export function ProfilePanel({
         <div className="profile-card-heading"><span className="profile-card-icon"><Camera size={18}/></span><div><h3>Identidade</h3><p>Escolha como você aparece no NERO CINE.</p></div></div>
         <div className="profile-avatar-editor">
           <div className="profile-avatar large">{profile?.avatar_url ? <img src={profile.avatar_url} alt="Prévia da foto"/> : <UserRound size={34}/>}</div>
-          <div><b>Foto de perfil</b><small>JPG, PNG, WebP ou AVIF · até 5 MB</small><div className="profile-inline-actions"><button type="button" className="profile-action-button" disabled={!supabaseReady || !!mediaBusy} onClick={()=>avatarInput.current?.click()}><Upload size={14}/> {mediaBusy==='avatar'?'Enviando...':'Enviar foto'}</button>{profile?.avatar_url && <button type="button" className="profile-text-button" disabled={!!mediaBusy} onClick={()=>removeMedia('avatar')}><Trash2 size={13}/> Remover</button>}</div></div>
-          <input ref={avatarInput} className="profile-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={event=>selectMedia(event,'avatar')}/>
+          <div><b>Foto de perfil</b><small>JPG, PNG, WebP, AVIF ou GIF animado · até 5 MB</small><div className="profile-inline-actions"><button type="button" className="profile-action-button" disabled={!supabaseReady || !!mediaBusy} onClick={()=>avatarInput.current?.click()}><Upload size={14}/> {mediaBusy==='avatar'?'Enviando...':'Enviar foto'}</button>{profile?.avatar_url && <button type="button" className="profile-text-button" disabled={!!mediaBusy} onClick={()=>removeMedia('avatar')}><Trash2 size={13}/> Remover</button>}</div></div>
+          <input ref={avatarInput} className="profile-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" onChange={event=>selectMedia(event,'avatar')}/>
         </div>
         <form className="profile-name-form" onSubmit={saveName}>
           <label htmlFor="nero-display-name">Nome de exibição</label>
@@ -212,14 +212,14 @@ export function ProfilePanel({
             ? <video key={`mini-${profile.banner_url}`} src={profile.banner_url} autoPlay muted loop playsInline preload="metadata" />
             : profile?.banner_url && <img src={profile.banner_url} alt="Prévia do banner"/>}
           {!profile?.banner_url && <div className="profile-banner-placeholder"><ImageIcon size={25}/><span>SEU BANNER</span></div>}
-          <div className="profile-banner-mini-overlay"><span>{profile?.banner_type === 'video' ? 'ANIMADO' : 'ESTÁTICO'}</span></div>
+          <div className="profile-banner-mini-overlay"><span>{profile?.banner_type === 'video' || profile?.banner_type === 'gif' ? 'ANIMADO' : 'ESTÁTICO'}</span></div>
         </div>
         <div className="profile-upload-actions">
-          <button type="button" className="profile-action-button" disabled={!supabaseReady || !!mediaBusy} onClick={()=>bannerInput.current?.click()}><Upload size={14}/> {mediaBusy==='banner'?'Enviando...':'Escolher foto ou vídeo'}</button>
+          <button type="button" className="profile-action-button" disabled={!supabaseReady || !!mediaBusy} onClick={()=>bannerInput.current?.click()}><Upload size={14}/> {mediaBusy==='banner'?'Enviando...':'Escolher imagem, GIF ou vídeo'}</button>
           {profile?.banner_url && <button type="button" className="profile-text-button" disabled={!!mediaBusy} onClick={()=>removeMedia('banner')}><Trash2 size={13}/> Remover banner</button>}
-          <input ref={bannerInput} className="profile-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime" onChange={event=>selectMedia(event,'banner')}/>
+          <input ref={bannerInput} className="profile-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif,video/mp4,video/webm,video/quicktime" onChange={event=>selectMedia(event,'banner')}/>
         </div>
-        <div className="profile-file-rules"><span><ImageIcon size={13}/> Imagem: até 8 MB</span><span><Video size={13}/> Vídeo: até 20 MB e 15 s</span><small>Vídeos reproduzem automaticamente, em loop e sem áudio. O banner usa corte automático para se ajustar às telas.</small></div>
+        <div className="profile-file-rules"><span><ImageIcon size={13}/> Imagem ou GIF: até 8 MB</span><span><Video size={13}/> Vídeo: até 20 MB e 15 s</span><small>GIFs e vídeos são reproduzidos automaticamente em loop. Vídeos ficam sem áudio; o banner se ajusta às telas.</small></div>
       </section>
 
       <section className="profile-settings-card profile-security-card">

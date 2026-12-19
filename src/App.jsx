@@ -1022,7 +1022,7 @@ export default function App() {
     if (signedError) throw new Error(signedError.message);
     const patch = kind === 'avatar'
       ? { avatar_path: path }
-      : { banner_path: path, banner_type: file.type.startsWith('video/') ? 'video' : 'image' };
+      : { banner_path: path, banner_type: file.type.startsWith('video/') ? 'video' : file.type === 'image/gif' ? 'gif' : 'image' };
     const { error } = await supabase.from('profiles').update(patch).eq('id', user.id)
       .select('display_name').single();
     if (error) throw new Error(authErrorMessage(error));
@@ -1030,7 +1030,7 @@ export default function App() {
       ...current,
       avatar_url: kind === 'avatar' ? signedData.signedUrl : current?.avatar_url || null,
       banner_url: kind === 'banner' ? signedData.signedUrl : current?.banner_url || null,
-      banner_type: kind === 'banner' ? (file.type.startsWith('video/') ? 'video' : 'image') : current?.banner_type || null
+      banner_type: kind === 'banner' ? (file.type.startsWith('video/') ? 'video' : file.type === 'image/gif' ? 'gif' : 'image') : current?.banner_type || null
     }));
   }
 
