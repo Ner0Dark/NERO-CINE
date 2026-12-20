@@ -200,3 +200,4 @@ html.nero-webos-tv .nero-tv-channel-grid{grid-gap:8px}
 .nero-tv-coming-soon small{color:#c6a7f5;font-size:clamp(9px,1.3vw,12px);font-weight:750;letter-spacing:1.4px;line-height:1.6}
 html.nero-webos-tv .nero-tv-coming-soon{gap:0}
 html.nero-webos-tv .nero-tv-coming-soon>*+*{margin-top:13px}
+.nero-tv-screen iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}.nero-tv-watch-area{scroll-margin-top:90px}.nero-tv-watch-area .nero-pills a{color:#d2bfff}

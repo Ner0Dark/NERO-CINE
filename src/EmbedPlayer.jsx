@@ -87,7 +87,8 @@ export function EmbedPlayer({ src, title, subtitle, onFailure, serverName = 'Pla
           key={`${src}-${reloadId}`}
           src={src}
           title={`Player ${title}`}
-          allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share; clipboard-write"
+          sandbox="allow-scripts allow-same-origin allow-presentation"
+          allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
           allowFullScreen
           webkitallowfullscreen="true"
           loading="eager"

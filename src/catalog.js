@@ -5,7 +5,7 @@ export function catalogFetch(url) {
   const controller = typeof AbortController === 'function' ? new AbortController() : null;
   const timeout = setTimeout(() => controller?.abort(), 12000);
   const promise = fetch(url,controller ? {signal:controller.signal} : {}).then(async res => {
-    if (!res.ok) throw Error('Catálogo temporariamente indisponível.');
+    if (!res.ok) throw Object.assign(Error('Catálogo temporariamente indisponível.'), {status:res.status});
     const payload = await res.json();
     return {ok:true, json: async () => payload};
   }).catch(error => { cache.delete(url); throw error; }).finally(()=>clearTimeout(timeout));

@@ -1,0 +1,15 @@
+{
+  "id": "br.cine.nero",
+  "version": "0.1.0",
+  "vendor": "Nero Cine",
+  "type": "web",
+  "main": "index.html",
+  "title": "Nero Cine",
+  "icon": "icon.png",
+  "largeIcon": "large.png",
+  "resolution": "1920x1080",
+  "bgColor": "#090910",
+  "iconColor": "#090910",
+  "disableBackHistoryAPI": true,
+  "requiredACG": []
+}

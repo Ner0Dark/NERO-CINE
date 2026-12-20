@@ -3,6 +3,8 @@ import {
   Search, Play, Plus, Check, X, Menu, Clapperboard, Film, Tv, Radio,
   Heart, LogIn, LogOut, Shield, Sparkles, ChevronRight, User, History, SkipForward, Trash2, Home, CalendarDays, Users, Star, Shuffle, ListPlus, Compass, SlidersHorizontal, Command, Zap, ArrowUpRight
 } from 'lucide-react';
+import { portugueseSources, parseReference, resolveReference, sourceUrl } from './sources';
+import { isTV, scanId, TvSignIn, AuthorizeTV } from './tv/Pairing';
 import { supabase } from './supabase';
 import { DEMO, demoFor } from './demo';
 import { useRotation, Row, tilt, untilt } from './fx';
@@ -37,6 +39,7 @@ function revealFocused(node) {
 }
 const CATS = {
   animes: ['Animes', 'tv', 'with_genres=16&with_original_language=ja'],
+  novelas: ['Novelas','tv','with_genres=10766&with_origin_country=BR'],
   doramas: ['Doramas', 'tv', 'with_genres=18&with_original_language=ko'],
   docs: ['Documentários', 'movie', 'with_genres=99'],
   reality: ['Reality', 'tv', 'with_genres=10764']
@@ -44,22 +47,40 @@ const CATS = {
 
 export default function App() {
   const [session,setSession] = useState(supabase ? undefined : null);
+  const [pairId,setPairId] = useState(scanId);
+  const [displayQR,setDisplayQR]=useState(isTV && !pairId);
+  const [passwordOpen,showLogin]=useState(Boolean(pairId));
+  function clearPair() {
+    history.replaceState(null,'',location.pathname+location.search);
+    setPairId('');showLogin(false);
+  }
+  useEffect(()=>{
+    const changed=()=>{setPairId(scanId());showLogin(!!scanId());setDisplayQR(false);};
+    window.addEventListener('hashchange',changed);
+    return ()=>window.removeEventListener('hashchange',changed);
+  },[]);
   const [recover,setRecover] = useState(false);
   useEffect(()=>{
     if (!supabase) return;
     const {data:{subscription}} = supabase.auth.onAuthStateChange((event,next)=>{
       if (event==='PASSWORD_RECOVERY') setRecover(true);
+      if (next) { setDisplayQR(false);showLogin(false); }
       if (!next) setRecover(false);
+      if (event==='PASSWORD_RECOVERY') setPairId('');
       setSession(next);
     });
     const timeout = setTimeout(()=>setSession(value=>value===undefined ? null : value),8000);
     return ()=>{clearTimeout(timeout);subscription.unsubscribe();};
   },[]);
   if (session === undefined) return <div className="empty">Carregando Nero Cine…</div>;
-  return <Cinema key={session?.user.id || 'guest'} user={session?.user} recover={recover}/>;
+  if (supabase && pairId && session?.user && !recover)
+    return <AuthorizeTV key={pairId} id={pairId} user={session.user} onClose={clearPair}/>;
+  if (supabase && displayQR && !session && !pairId)
+    return <TvSignIn onClose={()=>{setDisplayQR(false);showLogin(false)}} onPassword={()=>{setDisplayQR(false);showLogin(true)}}/>;
+  return <Cinema passwordOpen={passwordOpen} pairing={!!pairId} cancelPair={clearPair} displayCode={()=>setDisplayQR(true)} key={session?.user.id || 'guest'} user={session?.user} recover={recover}/>;
 }
 
-function Cinema({user,recover}) {
+function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   const key = (import.meta.env.VITE_TMDB_API_KEY || "").replace(/^COLOQUE.*/, "");
   const [catItems, setCatItems] = useState([]);
   const [fail, setFail] = useState(false);
@@ -86,7 +107,13 @@ function Cinema({user,recover}) {
   const [profileLoading, setProfileLoading] = useState(false);
   const sessionLoadRequest = useRef(0);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [authOpen, setAuthOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(passwordOpen);
+  useEffect(()=>{ if (passwordOpen) setAuthOpen(true); },[passwordOpen]);
+  function closeLogin() {
+    if (authBusy) return;
+    if (pairing) cancelPair();
+    setPassword('');setAuthOpen(false);
+  }
   const [authMode, setAuthMode] = useState('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -201,7 +228,7 @@ function Cinema({user,recover}) {
   // Detecta o navegador integrado das TVs LG (webOS 5 / Chromium 68 no modelo de referência).
   useEffect(() => {
     const ua = (window.navigator && window.navigator.userAgent) || '';
-    const isWebOS = /web0s|webos|tizen|smart-tv|android tv|googletv|aftb/i.test(ua) || Boolean(window.PalmSystem);
+    const isWebOS = isTV;
     const isIOS = /iPad|iPhone|iPod/.test(ua) || (window.navigator?.platform === 'MacIntel' && window.navigator?.maxTouchPoints > 1);
     if (isWebOS) document.documentElement.classList.add('nero-webos-tv');
     if (isIOS) document.documentElement.classList.add('nero-ios');
@@ -314,6 +341,12 @@ function Cinema({user,recover}) {
     let active = true;
     const timer = setTimeout(async () => {
       try {
+        const ref = parseReference(query);
+        if (key && ref) {
+          const items = await resolveReference(ref,async path=>(await catalogFetch(API+path+(path.includes('?')?'&':'?')+'api_key='+key+'&language=pt-BR')).json());
+          if (active) {setResults(items);setPeople([]);setNextPage(0);}
+          return;
+        }
         const path = '/search/multi?query='+encodeURIComponent(query.trim())+'&page=1';
         const data = key ? await (await catalogFetch(API+path+'&api_key='+key+'&language=pt-BR')).json() : {results:demoFor(path,CATS)};
         if (active) {
@@ -375,7 +408,7 @@ function Cinema({user,recover}) {
         if (desktopMoreOpen) { setDesktopMoreOpen(false); return; }
         if (mobileMoreOpen) { setMobileMoreOpen(false); return; }
         if (mobileSearchOpen) { setMobileSearchOpen(false); return; }
-        if (authOpen) { setAuthOpen(false); return; }
+        if (authOpen) { closeLogin(); return; }
         if (selected) { setSelected(null); return; }
         if (section!=='home') go('home');
         return;
@@ -453,7 +486,7 @@ function Cinema({user,recover}) {
     };
     window.addEventListener('keydown', onKey, false);
     return () => window.removeEventListener('keydown', onKey, false);
-  }, [authOpen, selected, mobileMoreOpen, mobileSearchOpen, desktopCommandOpen, desktopMoreOpen, person, section]);
+  }, [authOpen, selected, mobileMoreOpen, mobileSearchOpen, desktopCommandOpen, desktopMoreOpen, person, section, authBusy, pairing]);
 
   function watchKey(item) {
     const type = item.media_type || (item.first_air_date ? 'tv' : 'movie');
@@ -688,26 +721,9 @@ function Cinema({user,recover}) {
     if (activePlayer === id) setActivePlayer('');
   }
 
-  function playerUrl(item) {
-    const player = activePlayer === BINGE_API.id
-      ? BINGE_API
-      : activePlayer === EMBED_MOVIES.id
-        ? EMBED_MOVIES
-        : (players.find(p => p.id === activePlayer) || EMBED_MOVIES);
-    const type = item.media_type || (item.first_air_date ? 'tv' : 'movie');
-    const template = type === 'tv' ? player.series : player.movie;
-    const safeTemplate = /^https:\/\//i.test(template) ? template : '';
-    const url = safeTemplate
-      .split('{id}').join(encodeURIComponent(item.id))
-      .split('{season}').join(encodeURIComponent(season))
-      .split('{episode}').join(encodeURIComponent(episode))
-      .split('{type}').join(type);
-    if (activePlayer === BINGE_API.id) {
-      const options = new URLSearchParams({ color: '9b6cff', sub_lang: 'pob', sub_os: '1', autoplay: '1', skip: '1' });
-      return `${url}?${options.toString()}`;
-    }
-    return url;
-  }
+  const sources = [EMBED_MOVIES,BINGE_API,...portugueseSources,...players];
+  const currentSource = sources.find(p=>p.id===activePlayer) || EMBED_MOVIES;
+  function playerUrl(item) { return sourceUrl(currentSource,item,season,episode); }
 
   function scrollPlayerIntoView() {
     const modal = detailModalRef.current;
@@ -747,7 +763,7 @@ function Cinema({user,recover}) {
   function fallbackSource() {
     tried.current.add(activePlayer);
     const tv = selected.media_type==='tv' || selected.first_air_date;
-    const next = [EMBED_MOVIES,BINGE_API,...players].find(p=>!tried.current.has(p.id) && (tv?p.series:p.movie));
+    const next = sources.find(p=>!tried.current.has(p.id) && (tv?p.series:p.movie));
     if (next) { setActivePlayer(next.id); setToast('Tentando '+next.name); }
     else setToast('Sem outra fonte disponível.');
   }
@@ -831,6 +847,7 @@ function Cinema({user,recover}) {
 
 
   async function runAdvancedSearch(page=1) {
+    if (parseReference(query)) { setToast('A busca por código já mostra o título correspondente.');return; }
     if (!key) { setToast('Configure a chave TMDB para usar a busca avançada.'); return; }
     const request = ++searchId.current;
     setSearchError(false);setAdvancedLoading(true);
@@ -1255,8 +1272,8 @@ function Cinema({user,recover}) {
       <div className={`top-actions${mobileSearchOpen ? ' mobile-search-open' : ''}`}>
         <button type="button" className="desktop-command-trigger" onClick={()=>{setDesktopCommandOpen(true);setDesktopCommandQuery('');}}><Search size={16}/><span>Buscar ou executar...</span><kbd>Ctrl K</kbd></button>
         <button type="button" className="mobile-search-toggle" onClick={()=>setMobileSearchOpen(open=>!open)} aria-label={mobileSearchOpen ? 'Fechar busca' : 'Abrir busca'} aria-expanded={mobileSearchOpen}><Search size={19}/></button>
-        <div className="searchbox"><Search size={17}/><input aria-label="Buscar filmes e séries" value={query} onChange={e=>{changeQuery(e.target.value);setSection(e.target.value?'search':'home')}} placeholder="Buscar filmes e séries..."/>{query && <button aria-label="Limpar busca" onClick={()=>{changeQuery('');setSection('home');}}><X size={15}/></button>}</div>
-        {user ? <button className="user-chip" onClick={()=>go('profile')} aria-label="Abrir meu perfil" title="Meu perfil">{profile?.avatar_url ? <img className="user-chip-avatar" src={profile.avatar_url} alt=""/> : <User size={16}/>}<span>{profile?.display_name || 'Meu perfil'}</span></button> : <button className="login-btn" onClick={()=>setAuthOpen(true)} aria-label="Entrar"><LogIn size={16}/><span>Entrar</span></button>}
+        <div className="searchbox"><Search size={17}/><input aria-label="Buscar filmes e séries" value={query} onChange={e=>{changeQuery(e.target.value);setSection(e.target.value?'search':'home')}} placeholder="Nome, TMDB ou IMDb"/>{query && <button aria-label="Limpar busca" onClick={()=>{changeQuery('');setSection('home');}}><X size={15}/></button>}</div>
+        {user ? <button className="user-chip" onClick={()=>go('profile')} aria-label="Abrir meu perfil" title="Meu perfil">{profile?.avatar_url ? <img className="user-chip-avatar" src={profile.avatar_url} alt=""/> : <User size={16}/>}<span>{profile?.display_name || 'Meu perfil'}</span></button> : <button className="login-btn" onClick={()=>isTV && supabase ? displayCode() : setAuthOpen(true)} aria-label="Entrar"><LogIn size={16}/><span>Entrar</span></button>}
       </div>
       {desktopMoreOpen && <div className="desktop-extra-menu">
         <button type="button" onClick={()=>go('neroTv')}><Radio size={16}/> NERO TV — Canais ao vivo</button>
@@ -1369,6 +1386,7 @@ function Cinema({user,recover}) {
       </>
       : <>{section==='search' && <AdvancedSearchPanel filters={advancedFilters} onChange={patch=>{changeQuery(query);setAdvancedFilters(patch)}} query={query} onQueryChange={changeQuery} onSearch={()=>runAdvancedSearch()} busy={advancedLoading}/>}
       {section==='search' && <>
+        <p className="feature-note">Busque pelo nome, cole o link do título ou use um código como <b>tt0133093</b>, <b>tmdb:movie:603</b> ou <b>tmdb:tv:1399</b>.</p>
         {!query && advancedResults===null && recent.length>0 && <div className="nero-pills">Buscas recentes {recent.map(x=><button key={x} onClick={()=>changeQuery(x)}>{x}</button>)}<button onClick={()=>{save(searchesKey,[]);setRecent([])}}>Limpar</button></div>}
         {suggestion && <div className="nero-pills">Você quis dizer <button onClick={()=>changeQuery(suggestion)}>{suggestion}</button>?</div>}
         {people.length>0 && <div className="nero-pills">Elenco e direção {people.map(p=><button key={p.id} onClick={()=>{remember(query);setPerson(p)}}>{p.name}</button>)}</div>}
@@ -1450,6 +1468,7 @@ function Cinema({user,recover}) {
               <select value={activePlayer} onChange={e=>{tried.current.clear();setActivePlayer(e.target.value)}}>
                 <option value={EMBED_MOVIES.id}>{EMBED_MOVIES.name} · padrão</option>
                 <option value={BINGE_API.id}>{BINGE_API.name}</option>
+                {portugueseSources.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
                 {players.map(p=><option disabled={Boolean((selected.media_type==="tv"||selected.first_air_date) && !p.series)} key={p.id} value={p.id}>{p.name}</option>)}
               </select>
               {activePlayer === BINGE_API.id && <span className="player-provider-badge" aria-label="Player selecionado para doramas">✦ Doramas · Legenda PT-BR</span>}
@@ -1462,13 +1481,13 @@ function Cinema({user,recover}) {
           src={playerUrl(selected)}
           title={titleOf(selected)}
           subtitle={(selected.media_type==='tv' || selected.first_air_date) ? `Temporada ${season} · Episódio ${episode}` : 'Filme'}
-          serverName={activePlayer === BINGE_API.id ? BINGE_API.name : activePlayer === EMBED_MOVIES.id ? EMBED_MOVIES.name : (players.find(p => p.id === activePlayer)?.name || 'Player externo')}
+          serverName={currentSource.name}
         />}
         {(externalStarted || countdown!==null) && <div className="nero-pills">
           {countdown===null ? <button onClick={()=>{startExternal(false);handleVideoEnded()}}>Marcar como concluído</button>
             : <><span role="status">Próximo episódio em {countdown}s</span><button onClick={()=>setCountdown(null)}>Cancelar</button></>}
         </div>}
-        <p className="player-disclaimer">Ao abrir o player externo, salvamos o título ou episódio. O tempo assistido fica a cargo do servidor. A resolução e os controles de reprodução são fornecidos pelo servidor selecionado. O Nero Cine não altera a qualidade do vídeo dentro de um iframe externo. Para a melhor imagem, abra as configurações do próprio player e escolha a maior resolução disponível.</p>
+        <p className="player-disclaimer">Áudio e legendas em português dependem do título e da fonte. Ao abrir o player externo, salvamos o título ou episódio. O tempo assistido fica a cargo do servidor. A resolução e os controles de reprodução são fornecidos pelo servidor selecionado. O Nero Cine não altera a qualidade do vídeo dentro de um iframe externo. Para a melhor imagem, abra as configurações do próprio player e escolha a maior resolução disponível.</p>
         </section></>
         <h3 className="trailer-heading"><Play size={17}/> Trailer / prévia</h3>
         {trailer ? <div className="video-frame"><iframe src={`https://www.youtube-nocookie.com/embed/${trailer}`} title="Trailer" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen/></div> : <div className="empty trailer-empty">Trailer não disponível para este título.</div>}</>}
@@ -1476,7 +1495,9 @@ function Cinema({user,recover}) {
     </div></div>}
 
     <PersonPanel person={person} details={personDetails} credits={personCredits} onClose={()=>setPerson(null)} onOpenTitle={item=>{setPerson(null);openDetails(item);}}/>
-    {authOpen && <div className="modal-backdrop" onClick={()=>{if(!authBusy)setAuthOpen(false);}}><div className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={e=>e.stopPropagation()}><button type="button" className="close" aria-label="Fechar" disabled={authBusy} onClick={()=>setAuthOpen(false)}><X/></button><div className="brand large"><span className="brand-mark">N</span><span>NERO<span className="brand-light">CINE</span></span></div><span className="auth-eyebrow">SUA EXPERIÊNCIA, DO SEU JEITO</span><h2 id="auth-title">{authMode==='login'?'Bem-vindo de volta':authMode==='signup'?'Crie sua conta':authMode==='new-password'?'Nova senha':'Recuperar senha'}</h2><p>{authMode==='login'?'Entre para acessar seu perfil e manter sua biblioteca sincronizada.':authMode==='signup'?'Crie sua conta gratuita para começar.':authMode==='new-password'?'Escolha uma nova senha para proteger sua conta.':'Informe seu e-mail e enviaremos um link seguro para redefinir sua senha.'}</p><form onSubmit={authenticate}>{authMode!=='new-password' && <><label className="auth-label" htmlFor="nero-auth-email">E-mail</label><input id="nero-auth-email" type="email" autoComplete="email" required placeholder="voce@exemplo.com" value={email} onChange={e=>setEmail(e.target.value)}/></>}{authMode!=='recover' && <><label className="auth-label" htmlFor="nero-auth-password">Senha</label><input id="nero-auth-password" type="password" autoComplete={authMode==='login'?'current-password':'new-password'} required minLength="6" placeholder="Mínimo de 6 caracteres" value={password} onChange={e=>setPassword(e.target.value)}/></>}{authMode==='login' && <button type="button" className="auth-forgot" onClick={()=>{setAuthMode('recover');setAuthMessage('');}}>Esqueci minha senha</button>}<button className="primary-btn full" disabled={authBusy}>{authBusy?'Aguarde...':authMode==='login'?'Entrar':authMode==='signup'?'Criar conta':authMode==='new-password'?'Salvar nova senha':'Enviar link de recuperação'}</button></form>{authMessage && <p className="auth-message" role="status">{authMessage}</p>}<button type="button" className="switch-auth" disabled={authBusy} onClick={()=>{setAuthMode(authMode==='login'?'signup':'login');setAuthMessage('');setPassword('');}}>{authMode==='login'?'Não tem conta? Cadastre-se':authMode==='signup'?'Já tem conta? Entrar':authMode==='new-password'?'Voltar para entrar':'Voltar para entrar'}</button><p className="auth-privacy">Conta gratuita. Sem planos, pagamentos ou cobranças.</p></div></div>}
+    {authOpen && <div className="modal-backdrop" onClick={closeLogin}><div className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={e=>e.stopPropagation()}><button type="button" className="close" aria-label="Fechar" disabled={authBusy} onClick={closeLogin}><X/></button><div className="brand large"><span className="brand-mark">N</span><span>NERO<span className="brand-light">CINE</span></span></div><span className="auth-eyebrow">SUA EXPERIÊNCIA, DO SEU JEITO</span><h2 id="auth-title">{authMode==='login'?'Bem-vindo de volta':authMode==='signup'?'Crie sua conta':authMode==='new-password'?'Nova senha':'Recuperar senha'}</h2><p>{authMode==='login'?'Entre para acessar seu perfil e manter sua biblioteca sincronizada.':authMode==='signup'?'Crie sua conta gratuita para começar.':authMode==='new-password'?'Escolha uma nova senha para proteger sua conta.':'Informe seu e-mail e enviaremos um link seguro para redefinir sua senha.'}</p> {pairing && <p className="auth-message">Entre com sua conta para autorizar a TV. Em seguida, informe os números da tela.</p>}
+        {supabase && !pairing && authMode==='login' && <button className="secondary-btn pair-open" type="button" onClick={displayCode}><Tv size={17}/> Entrar com QR Code</button>}
+        <form onSubmit={authenticate}>{authMode!=='new-password' && <><label className="auth-label" htmlFor="nero-auth-email">E-mail</label><input id="nero-auth-email" type="email" autoComplete="email" required placeholder="voce@exemplo.com" value={email} onChange={e=>setEmail(e.target.value)}/></>}{authMode!=='recover' && <><label className="auth-label" htmlFor="nero-auth-password">Senha</label><input id="nero-auth-password" type="password" autoComplete={authMode==='login'?'current-password':'new-password'} required minLength="6" placeholder="Mínimo de 6 caracteres" value={password} onChange={e=>setPassword(e.target.value)}/></>}{authMode==='login' && <button type="button" className="auth-forgot" onClick={()=>{setAuthMode('recover');setAuthMessage('');}}>Esqueci minha senha</button>}<button className="primary-btn full" disabled={authBusy}>{authBusy?'Aguarde...':authMode==='login'?'Entrar':authMode==='signup'?'Criar conta':authMode==='new-password'?'Salvar nova senha':'Enviar link de recuperação'}</button></form>{authMessage && <p className="auth-message" role="status">{authMessage}</p>}<button type="button" className="switch-auth" disabled={authBusy} onClick={()=>{setAuthMode(authMode==='login'?'signup':'login');setAuthMessage('');setPassword('');}}>{authMode==='login'?'Não tem conta? Cadastre-se':authMode==='signup'?'Já tem conta? Entrar':authMode==='new-password'?'Voltar para entrar':'Voltar para entrar'}</button><p className="auth-privacy">Conta gratuita. Sem planos, pagamentos ou cobranças.</p></div></div>}
   </div>;
 }
 

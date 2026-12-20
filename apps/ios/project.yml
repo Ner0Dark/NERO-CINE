@@ -1,0 +1,24 @@
+name: NeroCine
+options:
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  NeroCine:
+    type: application
+    platform: iOS
+    sources:
+      - NeroCineApp.swift
+      - Assets.xcassets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: br.cine.nero
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_CFBundleDisplayName: "Nero Cine"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Escolha uma foto para personalizar o perfil do Nero Cine."
+        INFOPLIST_KEY_NSCameraUsageDescription: "Tire uma foto para o perfil do Nero Cine."

@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './nero-tv.css';
+import { normalize } from './catalog';
+import { officialChannels } from './sources';
 import {
   Radio, Search, Upload, ListVideo, Heart, Play, Pause, Volume2, Maximize,
   Plus, X, Tv, Clock3, CalendarDays, RefreshCw, AlertCircle, ShieldCheck,
@@ -7,6 +9,7 @@ import {
 } from 'lucide-react';
 
 const FAV_KEY = 'nero-tv-favorites-v1';
+const BR_LIST = 'https://iptv-org.github.io/iptv/countries/br.m3u';
 const HLS_MIME = 'application/vnd.apple.mpegurl';
 const REDEFLIX_CHANNELS_URL = 'https://redeflixapi.my/list-channels-ids.json';
 const REDEFLIX_ORIGIN = 'https://redeflixapi.my';
@@ -168,11 +171,19 @@ async function loadHlsJs() {
 export function NeroTVPanel({owner}) {
   const favKey = FAV_KEY+':'+(owner||'guest');
   const [channels, setChannels] = useState([]);
+  const [network,setNetwork] = useState([]);
+  const [brasil,setBrasil] = useState([]);
+  const grade = useMemo(()=>[...officialChannels,...network,...brasil,...channels],[network,brasil,channels]);
+  const [limit,setLimit] = useState(56);
+  const [provider,setProvider] = useState('');
   const [selectedId, setSelectedId] = useState('');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('Todos');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [favorites, setFavorites] = useState(() => safeLoad(favKey, []));
+  const [favorites, setFavorites] = useState(() => {
+    const value=safeLoad(favKey,[]);
+    return Array.isArray(value)?value:[];
+  });
   const [epg, setEpg] = useState({});
   const [sourceName, setSourceName] = useState('Nenhuma lista importada');
   const [message, setMessage] = useState('');
@@ -187,8 +198,6 @@ export function NeroTVPanel({owner}) {
   const [showGuide, setShowGuide] = useState(false);
   const [apiLoading, setApiLoading] = useState(false);
   const [apiError, setApiError] = useState('');
-  const [apiTotal, setApiTotal] = useState(0);
-  const [loadedSource, setLoadedSource] = useState('custom');
   const playlistInput = useRef(null);
   const epgInput = useRef(null);
   const videoRef = useRef(null);
@@ -199,53 +208,43 @@ export function NeroTVPanel({owner}) {
     if (hlsRef.current && typeof hlsRef.current.destroy === 'function') hlsRef.current.destroy();
   }, []);
 
-  const selected = channels.find(channel => channel.id === selectedId) || null;
-  const categories = useMemo(() => ['Todos', ...Array.from(new Set(channels.map(channel => channel.group || 'Outros'))).filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt-BR'))], [channels]);
-  const filtered = useMemo(() => channels.filter(channel => {
+  useEffect(()=>setLimit(56),[provider,category,query,favoritesOnly]);
+  const selected = grade.find(channel => channel.id === selectedId) || null;
+  const categories = useMemo(() => ['Todos', ...Array.from(new Set(grade.map(channel => channel.group || 'Outros'))).filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt-BR'))], [grade]);
+  const filtered = useMemo(() => grade.filter(channel => {
     const matchesCategory = category === 'Todos' || channel.group === category;
-    const matchesQuery = `${channel.name} ${channel.group} ${channel.tvgId || ''}`.toLowerCase().includes(query.trim().toLowerCase());
+    const matchesQuery = normalize(`${channel.name} ${channel.group} ${channel.tvgId || ''}`).includes(normalize(query));
     const matchesFavorite = !favoritesOnly || favorites.includes(channel.id);
-    return matchesCategory && matchesQuery && matchesFavorite;
-  }), [channels, category, query, favoritesOnly, favorites]);
+    return matchesCategory && matchesQuery && matchesFavorite && (!provider || provider===(channel.provider||'Minhas listas'));
+  }), [grade, category, query, favoritesOnly, favorites,provider]);
   const guide = selected ? currentAndNext(epg[selected.tvgId] || []) : {};
 
   async function loadRedeFlixCatalog() {
     setApiLoading(true);
     setApiError('');
-    try {
-      const response = await fetch(REDEFLIX_CHANNELS_URL, {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-        cache: 'no-store'
-      });
-      if (!response.ok) throw new Error(`A RedeFlixAPI respondeu com HTTP ${response.status}.`);
-      const payload = await response.json();
-      const parsed = normalizeRedeFlixChannels(payload);
-      if (!parsed.length) throw new Error('A API respondeu, mas não encontrei canais válidos no formato documentado.');
-      if (hlsRef.current && typeof hlsRef.current.destroy === 'function') hlsRef.current.destroy();
-      hlsRef.current = null;
-      if (videoRef.current) {
-        videoRef.current.pause();
-        videoRef.current.removeAttribute('src');
-        videoRef.current.load();
-      }
-      setChannels(parsed);
-      setSelectedId('');
-      setCategory('Todos');
-      setFavoritesOnly(false);
-      setEpg({});
-      setSourceName('Catálogo RedeFlixAPI');
-      setApiTotal(Number(payload.total) || parsed.length);
-      setLoadedSource('redeflix');
-      setPlayerStatus('empty');
-      setPlayerError('');
-      setMessage(`${parsed.length} canais carregados do catálogo RedeFlixAPI. Selecione um canal para abrir o player incorporado.`);
-    } catch (error) {
-      const detail = error && error.message ? error.message : 'Falha ao consultar a RedeFlixAPI.';
-      setApiError(/Failed to fetch|NetworkError|Load failed/i.test(detail) ? 'Não foi possível consultar a API pelo navegador. O administrador da RedeFlixAPI precisa liberar CORS para o domínio do Nero Cine, ou fornecer uma URL de catálogo estática compatível.' : detail);
-    } finally {
-      setApiLoading(false);
+    const failures=[];
+    async function read(url,name,parse,update) {
+      const controller = new AbortController();
+      const timer = setTimeout(()=>controller.abort(),15000);
+      try {
+        const response = await fetch(url,{signal:controller.signal, credentials:'omit',referrerPolicy:'no-referrer'});
+        if (!response.ok) throw Error();
+        const items=await parse(response);
+        if (!items.length) throw Error();
+        update(items);
+      } catch { failures.push(name); }
+      finally {clearTimeout(timer);}
     }
+    await Promise.all([
+      read(REDEFLIX_CHANNELS_URL,'RedeFlixAPI',async r=>normalizeRedeFlixChannels(await r.json()),setNetwork),
+      read(BR_LIST,'IPTV-org Brasil',async r=>parseM3U(await r.text()).map(ch=>({
+        ...ch, id:'br-'+makeId(ch.url,0),provider:'IPTV-org Brasil',
+        logo:/^https:\/\//i.test(ch.logo)?ch.logo:'',
+        originalUrl:ch.url, url:ch.url.replace(/^http:/i,'https:')
+      })),setBrasil)
+    ]);
+    if (failures.length) setApiError('Não foi possível atualizar '+failures.join(' e ')+'. As demais fontes continuam disponíveis.');
+    setApiLoading(false);
   }
 
   useEffect(() => {
@@ -254,9 +253,11 @@ export function NeroTVPanel({owner}) {
   }, []);
 
   function selectChannel(channel) {
+    if (channel.id===selectedId) {retryPlayback(); return;}
+    if (window.innerWidth<950) requestAnimationFrame(()=>document.querySelector('.nero-tv-watch-area')?.scrollIntoView({block:'start'}));
     setSelectedId(channel.id);
     setPlayerError('');
-    setPlayerStatus('empty');
+    setPlayerStatus('loading');
     setShowGuide(false);
   }
   function toggleFavorite(channel) {
@@ -266,7 +267,7 @@ export function NeroTVPanel({owner}) {
     if (hlsRef.current && typeof hlsRef.current.destroy === 'function') hlsRef.current.destroy();
     hlsRef.current = null;
     if (videoRef.current) { videoRef.current.pause(); videoRef.current.removeAttribute('src'); videoRef.current.load(); }
-    setChannels([]); setSelectedId(''); setEpg({}); setSourceName('Nenhuma lista importada'); setLoadedSource('custom'); setApiTotal(0); setPlayerStatus('empty'); setPlayerError(''); setMessage('Lista removida desta sessão.');
+    setChannels([]); setProvider(''); setQuery('');setCategory('Todos');setFavoritesOnly(false); setSelectedId(''); setEpg({}); setSourceName('Nenhuma lista importada'); setPlayerStatus('empty'); setPlayerError(''); setMessage('Lista removida desta sessão.');
   }
   async function importPlaylist(event) {
     const file = event.target.files && event.target.files[0];
@@ -277,14 +278,15 @@ export function NeroTVPanel({owner}) {
       if (!parsed.length) throw new Error('Não encontrei canais válidos. Verifique se o arquivo está no formato M3U.');
       if (hlsRef.current && typeof hlsRef.current.destroy === 'function') hlsRef.current.destroy();
       hlsRef.current = null;
-      setChannels(parsed);
-      setSelectedId(parsed[0].id);
+      const added = parsed.map(ch=>({...ch,id:'list-'+makeId(ch.url,0)}));
+      setChannels(old=>[...new Map([...old,...added].map(ch=>[ch.url,ch])).values()]);
+      setProvider('Minhas listas'); setQuery('');
+      setSelectedId(added[0].id);
       setCategory('Todos');
       setFavoritesOnly(false);
       setEpg({});
-      setLoadedSource('m3u');
-      setApiTotal(0);
-      setSourceName(file.name);
+
+      setSourceName('Listas importadas');
       setPlayerStatus('loading');
       setPlayerError('');
       setMessage(`${parsed.length} canais importados. A lista fica apenas nesta sessão do navegador.`);
@@ -296,7 +298,7 @@ export function NeroTVPanel({owner}) {
     if (!file) return;
     try {
       const text = await readFileText(file);
-      const parsed = parseXmltv(text, channels);
+      const parsed = parseXmltv(text, grade);
       setEpg(parsed);
       const count = Object.keys(parsed).length;
       setMessage(count ? `Guia de programação importado para ${count} canal(is).` : 'EPG carregado, mas não encontrei correspondência entre tvg-id e os canais desta lista.');
@@ -306,11 +308,11 @@ export function NeroTVPanel({owner}) {
   function addManualChannel(event) {
     event.preventDefault();
     const trimmedUrl = channelUrl.trim();
-    if (!/^https?:\/\//i.test(trimmedUrl)) { setMessage('Informe um endereço HTTPS ou HTTP válido.'); return; }
+    if (!/^https:\/\//i.test(trimmedUrl)) { setMessage('Informe um endereço HTTPS válido.'); return; }
     const next = { id: makeId(trimmedUrl, channels.length + 1), name: channelName.trim(), group: channelGroup.trim() || 'Outros', url: trimmedUrl, logo: channelLogo.trim(), tvgId: '', tvgName: '' };
     if (!next.name) { setMessage('Informe o nome do canal.'); return; }
-    setChannels(previous => [...previous, next]);
-    setLoadedSource('custom');
+    setProvider('Minhas listas');setQuery('');setCategory('Todos');setFavoritesOnly(false);setChannels(previous => [...previous, next]);
+
     setSelectedId(next.id);
     setSourceName(sourceName === 'Nenhuma lista importada' ? 'Canais adicionados manualmente' : sourceName);
     setPlayerStatus('loading');
@@ -354,6 +356,7 @@ export function NeroTVPanel({owner}) {
     let ready = false;
     let timeoutId = null;
     const url = selected.url;
+    if (!/^https:\/\//i.test(url)) {setPlayerError('Este canal precisa de um endereço HTTPS.');setPlayerStatus('error');return;}
     const isHls = /\.m3u8(?:$|[?#])/i.test(url) || selected.type === 'application/vnd.apple.mpegurl';
     setPlayerStatus('loading');
     setPlayerError('');
@@ -390,11 +393,13 @@ export function NeroTVPanel({owner}) {
       loadHlsJs().then(Hls => {
         if (cancelled) return;
         if (Hls && typeof Hls.isSupported === 'function' && Hls.isSupported()) {
-          instance = new Hls({ enableWorker: false, lowLatencyMode: false, maxBufferLength: 30 });
+          instance = new Hls({ enableWorker: false, lowLatencyMode: false, maxBufferLength: 30, audioPreference:{lang:'pt-BR'}, subtitlePreference:{lang:'pt-BR'} });
           hlsRef.current = instance;
           instance.attachMedia(video);
           instance.on(Hls.Events.MEDIA_ATTACHED, () => { if (!cancelled) instance.loadSource(url); });
-          instance.on(Hls.Events.MANIFEST_PARSED, markReady);
+          instance.on(Hls.Events.MANIFEST_PARSED, ()=>{
+            if (!cancelled) video.play().catch(()=>{});
+          });
           instance.on(Hls.Events.ERROR, (_event, data) => {
             if (data && data.fatal && !cancelled) {
               if (timeoutId) window.clearTimeout(timeoutId);
@@ -431,7 +436,7 @@ export function NeroTVPanel({owner}) {
       <div className="nero-tv-hero-copy">
         <div className="nero-tv-eyebrow"><span className="nero-tv-live-pulse"/> NERO ORIGINALS / TV AO VIVO</div>
         <h2>Todos os canais.<br/><em>Uma só tela.</em></h2>
-        <p>Explore o catálogo RedeFlixAPI, organize seus canais favoritos e conecte também listas M3U e guias XMLTV próprios.</p>
+        <p>Explore os canais do Brasil, salve favoritos ou adicione sua lista M3U e o guia de programação.</p>
         <div className="nero-tv-hero-actions">
           <button type="button" className="nero-tv-primary" onClick={loadRedeFlixCatalog} disabled={apiLoading}><RefreshCw size={16} className={apiLoading ? 'nero-tv-spin' : ''}/> {apiLoading ? 'Carregando catálogo...' : 'Atualizar catálogo API'}</button>
           <button type="button" className="nero-tv-secondary" onClick={() => playlistInput.current && playlistInput.current.click()}><Upload size={16}/> Importar lista M3U</button>
@@ -439,7 +444,7 @@ export function NeroTVPanel({owner}) {
         </div>
       </div>
       <div className="nero-tv-hero-stats">
-        <div><Radio size={18}/><b>{channels.length}</b><small>canais nesta sessão</small></div>
+        <div><Radio size={18}/><b>{grade.length}</b><small>opções de canais</small></div>
         <div><Heart size={18}/><b>{favorites.length}</b><small>favoritos neste navegador</small></div>
         <div><Signal size={18}/><b>{Object.keys(epg).length}</b><small>canais com EPG</small></div>
       </div>
@@ -447,10 +452,10 @@ export function NeroTVPanel({owner}) {
 
     <div className="nero-tv-import-strip">
       <div className="nero-tv-import-icon"><ShieldCheck size={19}/></div>
-      <div className="nero-tv-import-copy"><b>Suas fontes, seu controle</b><span>Catálogo RedeFlixAPI carregado do endpoint documentado. Você também pode importar uma lista M3U e um EPG XMLTV próprios; esses dados ficam apenas nesta sessão do navegador.</span></div>
+      <div className="nero-tv-import-copy"><b>Suas fontes, seu controle</b><span>TV Câmara, RedeFlixAPI e grade brasileira do IPTV-org. A disponibilidade varia por emissora e região. Você também pode importar uma lista M3U e um EPG XMLTV próprios; esses dados ficam apenas nesta sessão do navegador.</span></div>
       <div className="nero-tv-import-actions">
-        <button type="button" onClick={() => epgInput.current && epgInput.current.click()} disabled={!channels.length}><CalendarDays size={15}/> Importar EPG</button>
-        {channels.length > 0 && <button type="button" className="nero-tv-clear" onClick={clearPlaylist}><Trash2 size={14}/> Limpar</button>}
+        <button type="button" onClick={() => epgInput.current && epgInput.current.click()} disabled={!grade.length}><CalendarDays size={15}/> Importar EPG</button>
+        {channels.length > 0 && <button type="button" className="nero-tv-clear" onClick={clearPlaylist}><Trash2 size={14}/> Limpar importados</button>}
       </div>
       <input ref={playlistInput} className="nero-tv-hidden-input" type="file" accept=".m3u,.m3u8,text/plain,application/x-mpegURL" onChange={importPlaylist}/>
       <input ref={epgInput} className="nero-tv-hidden-input" type="file" accept=".xml,.xmltv,text/xml,application/xml" onChange={importEpg}/>
@@ -462,42 +467,50 @@ export function NeroTVPanel({owner}) {
     <div className="nero-tv-workspace">
       <div className="nero-tv-channel-area">
         <div className="nero-tv-list-head">
-          <div><span className="nero-tv-eyebrow">SUA GRADE</span><h3>Explorar canais</h3><small>{filtered.length} de {channels.length} canais</small></div>
+          <div><span className="nero-tv-eyebrow">SUA GRADE</span><h3>Explorar canais</h3><small>{filtered.length} de {grade.length} opções</small></div>
           <button className={`nero-tv-fav-toggle${favoritesOnly ? ' active' : ''}`} type="button" onClick={() => setFavoritesOnly(value => !value)}><Heart size={15} fill={favoritesOnly ? 'currentColor' : 'none'}/> Favoritos</button>
         </div>
         <div className="nero-tv-search"><Search size={17}/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Buscar canal, categoria ou identificador..." aria-label="Buscar canais"/></div>
+        <div className="nero-tv-categories">
+          {['','RedeFlixAPI','IPTV-org Brasil','Câmara dos Deputados','Minhas listas'].map(name=><button key={name} className={provider===name?'active':''} onClick={()=>{setProvider(name);setCategory('Todos');setQuery('');setFavoritesOnly(false)}}>{name||'Todas as fontes'} · {name ? grade.filter(c=>(c.provider||'Minhas listas')===name).length : grade.length}</button>)}
+        </div>
         {categories.length > 1 && <div className="nero-tv-categories">{categories.map(item => <button type="button" key={item} className={category === item ? 'active' : ''} onClick={() => setCategory(item)}>{item}</button>)}</div>}
-        {!channels.length && apiLoading ? <div className="nero-tv-empty"><div className="nero-tv-spinner"/><h3>Carregando canais</h3><p>Consultando a grade da RedeFlixAPI.</p></div> : !channels.length ? <div className="nero-tv-empty">
+        {!grade.length && apiLoading ? <div className="nero-tv-empty"><div className="nero-tv-spinner"/><h3>Carregando canais</h3><p>Consultando a grade da RedeFlixAPI.</p></div> : !grade.length ? <div className="nero-tv-empty">
           <div className="nero-tv-empty-mark"><Tv size={31}/></div>
           <h3>Sua programação começa aqui</h3>
           <p>Importe uma lista M3U fornecida pelo seu serviço de TV ou adicione canais com URLs que você tenha autorização para reproduzir. A central organiza tudo sem enviar sua lista para a nuvem.</p>
           <div className="nero-tv-empty-actions"><button type="button" className="nero-tv-primary" onClick={() => playlistInput.current && playlistInput.current.click()}><Upload size={15}/> Escolher arquivo M3U</button><button type="button" className="nero-tv-secondary" onClick={() => setShowAdd(true)}><Plus size={15}/> Canal manual</button></div>
           <small>Formatos: M3U / M3U8 · HLS · MP4 · EPG XMLTV</small>
-        </div> : filtered.length ? <div className="nero-tv-channel-grid">{filtered.map(channel => {
+        </div> : filtered.length ? <div className="nero-tv-channel-grid">{filtered.slice(0,limit).map(channel => {
           const isActive = selectedId === channel.id;
           const isFav = favorites.includes(channel.id);
           const program = currentAndNext(epg[channel.tvgId] || []);
           return <article className={`nero-tv-channel-card${isActive ? ' active' : ''}`} key={channel.id}>
             <button type="button" className="nero-tv-channel-main" onClick={() => selectChannel(channel)} aria-pressed={isActive}>
-              <span className="nero-tv-channel-logo">{channel.logo ? <img src={channel.logo} alt="" loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }}/> : <Tv size={23}/>}</span>
+              <span className="nero-tv-channel-logo">{channel.logo ? <img referrerPolicy="no-referrer" src={channel.logo} alt="" loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }}/> : <Tv size={23}/>}</span>
               <span className="nero-tv-channel-copy"><b>{channel.name}</b><small>{channel.group || 'Outros'}</small>{program.current && <span>{program.current.title}</span>}</span>
               <span className="nero-tv-channel-live"><i/>{isActive ? 'SELECIONADO' : 'CANAL'}</span>
             </button>
             <button type="button" className={`nero-tv-channel-favorite${isFav ? ' active' : ''}`} onClick={() => toggleFavorite(channel)} aria-label={isFav ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}><Heart size={15} fill={isFav ? 'currentColor' : 'none'}/></button>
           </article>;
-        })}</div> : <div className="nero-tv-no-results">Nenhum canal corresponde a esse filtro.</div>}
+        })}{limit<filtered.length && <button className="nero-tv-primary" onClick={()=>setLimit(n=>n+56)}>Mostrar mais ({filtered.length-limit} restantes)</button>}</div> : <div className="nero-tv-no-results">Nenhum canal corresponde a esse filtro.</div>}
       </div>
 
       <aside className="nero-tv-watch-area">
-        <div className="nero-tv-watch-head"><div><span className="nero-tv-eyebrow">AGORA NA NERO TV</span><h3>{selected ? selected.name : 'Player ao vivo'}</h3><small>{selected ? selected.group || 'Canal selecionado' : 'Escolha um canal da sua grade'}</small></div><span className="nero-tv-onair nero-tv-coming-soon-label">EM BREVE</span></div>
-        <div className="nero-tv-screen" role="status" aria-live="polite">
-          <div className="nero-tv-coming-soon">
-            <div className="nero-tv-coming-soon-mark"><Tv size={30}/></div>
-            <b>EM BREVE ESTARÁ DISPONÍVEL</b>
-            <small>AGRADECEMOS A COMPREENSÃO.</small>
-          </div>
+        <div className="nero-tv-watch-head"><div><span className="nero-tv-eyebrow">AGORA NA NERO TV</span><h3>{selected ? selected.name : 'Player ao vivo'}</h3><small>{selected ? selected.group || 'Canal selecionado' : 'Escolha um canal da sua grade'}</small></div><span className="nero-tv-onair">{!selected?'TV':playerStatus==='error'?'INDISPONÍVEL':playerStatus==='ready'?'PLAYER':'CONECTANDO'}</span></div>
+        <div className="nero-tv-screen">
+          {!selected ? <div className="nero-tv-screen-placeholder"><Tv size={32}/><b>Selecione um canal para assistir</b></div>
+            : selected.embed ? <iframe title={'NERO TV · '+selected.name} src={selected.embed} key={selected.id+'-'+retryToken}
+              sandbox="allow-scripts allow-same-origin allow-presentation" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen
+              referrerPolicy="strict-origin-when-cross-origin" onLoad={handleVideoReady} onError={handleVideoError}/>
+            : <video key={selected.id} ref={videoRef} controls playsInline autoPlay onCanPlay={handleVideoReady} onError={handleVideoError}/>}
+          {selected && playerError && <div role="alert" className="nero-tv-screen-state error"><b>{playerError}</b><button onClick={retryPlayback}>Tentar novamente</button></div>}
         </div>
-        {selected && <div className="nero-tv-selected-meta"><div className="nero-tv-selected-logo">{selected.logo ? <img src={selected.logo} alt=""/> : <Tv size={19}/>}</div><div className="nero-tv-selected-copy"><b>{selected.name}</b><small>{sourceName}{loadedSource === "redeflix" ? ` · ${apiTotal || channels.length} listados` : ""}</small></div><button type="button" onClick={() => toggleFavorite(selected)} aria-label="Alternar favorito"><Heart size={17} fill={favorites.includes(selected.id) ? 'currentColor' : 'none'}/></button></div>}
+        {selected && <div className="nero-pills"><button onClick={retryPlayback}>Recarregar canal</button>
+          {selected.originalUrl?.startsWith('http:') && <span>Fonte HTTP. Tentando a versão segura HTTPS.</span>}
+          {selected.provider==='IPTV-org Brasil' && <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener noreferrer">IPTV-org Brasil</a>}
+          {selected.embed && <a href={selected.embed} target="_blank" rel="noopener noreferrer">Abrir na fonte</a>}</div>}
+        {selected && <div className="nero-tv-selected-meta"><div className="nero-tv-selected-logo">{selected.logo ? <img src={selected.logo} alt=""/> : <Tv size={19}/>}</div><div className="nero-tv-selected-copy"><b>{selected.name}</b><small>{selected.provider || sourceName}</small></div><button type="button" onClick={() => toggleFavorite(selected)} aria-label="Alternar favorito"><Heart size={17} fill={favorites.includes(selected.id) ? 'currentColor' : 'none'}/></button></div>}
         <div className="nero-tv-guide-card">
           <div className="nero-tv-guide-card-head"><b><CalendarDays size={15}/> Guia de programação</b><button type="button" onClick={() => setShowGuide(value => !value)} disabled={!selected}>{showGuide ? 'Ocultar' : 'Ver guia'}</button></div>
           {selected && guide.current ? <div className="nero-tv-current-program"><span className="nero-tv-program-live">AGORA</span><div><b>{guide.current.title}</b><small>{formatTime(guide.current.start)} — {formatTime(guide.current.stop)}</small></div></div> : <p>{selected ? 'A rota de canais não inclui EPG. Para este canal, o guia depende de um XMLTV separado com tvg-id correspondente.' : 'A programação aparecerá após selecionar um canal e importar o EPG.'}</p>}

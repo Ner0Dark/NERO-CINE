@@ -1,0 +1,4 @@
+# A TV ainda não tem sessão. A função exige a chave aleatória do aparelho
+# e consome uma autorização vinculada a uma sessão ativa do celular.
+[functions.tv-session]
+verify_jwt = false
