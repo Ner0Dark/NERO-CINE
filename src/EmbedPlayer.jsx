@@ -6,7 +6,7 @@ import { Maximize, Minimize, RefreshCw, Clapperboard, Expand, Shrink } from 'luc
  * The shell improves the viewing experience but intentionally does not pretend
  * to control resolution or playback state inside a cross-origin iframe.
  */
-export function EmbedPlayer({ src, title, subtitle, serverName = 'Player externo' }) {
+export function EmbedPlayer({ src, title, subtitle, onFailure, serverName = 'Player externo' }) {
   const shell = useRef(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -93,13 +93,14 @@ export function EmbedPlayer({ src, title, subtitle, serverName = 'Player externo
           loading="eager"
           referrerPolicy="strict-origin-when-cross-origin"
           onLoad={() => { loaded.current = true; if (loadTimer.current) window.clearTimeout(loadTimer.current); setLoading(false); setLoadError(false); setSlowHint(false); }}
-          onError={() => { loaded.current = true; if (loadTimer.current) window.clearTimeout(loadTimer.current); setLoading(false); setSlowHint(false); setLoadError(true); }}
+          onError={() => { loaded.current = true; if (loadTimer.current) window.clearTimeout(loadTimer.current); setLoading(false); setSlowHint(false); setLoadError(true); onFailure?.(); }}
         />
         {loading && <div className="embed-player-loading"><span className="embed-spinner"/><b>Conectando ao servidor</b><small>Preparando o player de vídeo…</small></div>}
         {loadError && <div className="embed-player-error"><b>Não foi possível carregar o player.</b><small>Verifique sua conexão ou tente recarregar. A fonte externa também pode estar indisponível.</small><button type="button" onClick={reloadPlayer}><RefreshCw size={14}/> Tentar novamente</button></div>}
       </div>
       <div className="embed-player-footer">
-        <span><i className="embed-live-dot"/> Player incorporado</span>
+        <span><i className="embed-live-dot"/> {loadError?'Falha na fonte':loading?'Conectando…':slowHint?'Aguardando resposta':'Player carregado'}</span>
+        <button type="button" className="secondary-btn" onClick={onFailure}>Trocar fonte</button>
         <span>{slowHint ? (isIOS ? 'O player demorou a responder. Se continuar preto no iPhone, a fonte externa precisa confirmar compatibilidade com Safari/WebKit.' : 'O servidor ainda pode estar carregando. Use Recarregar se o vídeo não aparecer.') : 'Ajuste a resolução nos controles do próprio vídeo, quando disponível.'}</span>
       </div>
     </section>

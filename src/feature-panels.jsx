@@ -7,9 +7,10 @@ const titleOf = item => item?.title || item?.name || 'Sem título';
 const poster = item => item?.poster_path ? `${IMG}w342${item.poster_path}` : '';
 
 export function AdvancedSearchPanel({ filters, onChange, query, onQueryChange, onSearch, busy }) {
+  const [expanded, setExpanded] = useState(!query.trim());
   const patch = (key, value) => onChange(old => ({ ...old, [key]: value }));
-  return <section className="feature-panel advanced-search-panel">
-    <div className="feature-panel-heading"><div><span className="eyebrow"><SlidersHorizontal size={13}/> PESQUISA INTELIGENTE</span><h3>Encontre exatamente o que procura</h3></div></div>
+  return <section className={'feature-panel advanced-search-panel'+(expanded?'':' is-folded')}>
+    <div className="feature-panel-heading"><div><span className="eyebrow"><SlidersHorizontal size={13}/> PESQUISA INTELIGENTE</span><h3>Encontre exatamente o que procura</h3></div><button type="button" aria-expanded={expanded} className="secondary-btn nero-filters-toggle" onClick={()=>setExpanded(!expanded)}>{expanded?'Recolher':'Filtros'}</button></div>
     <div className="advanced-search-grid">
       <label>Nome do título<input value={query} onChange={e=>onQueryChange(e.target.value)} placeholder="Buscar por nome"/></label>
       <label>Tipo<select value={filters.type} onChange={e=>patch('type',e.target.value)}><option value="movie">Filmes</option><option value="tv">Séries</option><option value="multi">Filmes e séries</option></select></label>
@@ -17,7 +18,10 @@ export function AdvancedSearchPanel({ filters, onChange, query, onQueryChange, o
       <label>Ano<input inputMode="numeric" type="number" min="1900" max="2100" placeholder="Ex.: 2026" value={filters.year} onChange={e=>patch('year',e.target.value)}/></label>
       <label>Nota mínima<select value={filters.rating} onChange={e=>patch('rating',e.target.value)}><option value="">Qualquer nota</option><option value="6">6+</option><option value="7">7+</option><option value="8">8+</option><option value="9">9+</option></select></label>
       <label>Ordenar por<select value={filters.sort} onChange={e=>patch('sort',e.target.value)}><option value="popularity.desc">Popularidade</option><option value="vote_average.desc">Melhor avaliados</option><option value="primary_release_date.desc">Mais recentes</option><option value="primary_release_date.asc">Mais antigos</option></select></label>
-      <button type="button" className="primary-btn advanced-search-submit" onClick={onSearch} disabled={busy}><Search size={16}/>{busy?'Buscando…':'Aplicar filtros'}</button>
+      <label>Idioma original<select value={filters.language||''} onChange={e=>patch('language',e.target.value)}><option value="">Todos</option>{Object.entries({pt:'Português',en:'Inglês',es:'Espanhol',ja:'Japonês',ko:'Coreano',fr:'Francês',hi:'Hindi'}).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>
+      {!query.trim() && <><label>País de origem<select value={filters.country||''} onChange={e=>patch('country',e.target.value)}><option value="">Todos</option>{Object.entries({BR:'Brasil',US:'Estados Unidos',KR:'Coreia do Sul',JP:'Japão',GB:'Reino Unido',FR:'França',IN:'Índia'}).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>
+      <label>Disponível no Brasil<select value={filters.provider||''} onChange={e=>patch('provider',e.target.value)}><option value="">Todas as plataformas</option><option value="8">Netflix</option><option value="119">Prime Video</option><option value="337">Disney+</option><option value="350">Apple TV+</option></select></label></>}
+      <button type="button" className="primary-btn advanced-search-submit" onClick={()=>{onSearch();setExpanded(false);}} disabled={busy}><Search size={16}/>{busy?'Buscando…':'Aplicar filtros'}</button>
     </div>
   </section>;
 }
@@ -52,6 +56,13 @@ export function CollectionManager({ collections, favorites, onCreate, onDelete, 
   </section>;
 }
 
+function releaseCountdown(date) {
+  if (!date) return '';
+  const now = new Date();
+  const days = (Date.parse(date)-Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()))/86400000;
+  return days===0?' · Hoje':days===1?' · Amanhã':days>1?' · Em '+days+' dias':'';
+}
+
 export function ReleasePanel({ movies, series, onOpen, onEnableNotifications, notificationsEnabled, loading }) {
   const items = [...(movies||[]).map(item=>({...item,media_type:'movie'})), ...(series||[]).map(item=>({...item,media_type:'tv'}))]
     .sort((a,b)=>String(a.release_date||a.first_air_date||'').localeCompare(String(b.release_date||b.first_air_date||'')));
@@ -62,7 +73,7 @@ export function ReleasePanel({ movies, series, onOpen, onEnableNotifications, no
     <div className="release-list">{items.map(item=><button type="button" className="release-item" key={`${item.media_type}-${item.id}`} onClick={()=>onOpen(item)}>
       <span className="release-date">{(item.release_date||item.first_air_date||'').slice(5,10).split('-').reverse().join('/') || '—'}<small>{(item.release_date||item.first_air_date||'').slice(0,4)}</small></span>
       <span className="release-poster">{poster(item)?<LazyImage src={poster(item)} alt=""/>:<Film size={18}/>}</span>
-      <span className="release-copy"><b>{titleOf(item)}</b><small>{item.media_type==='tv'?'Série':'Filme'} · {item.vote_average>0?`★ ${item.vote_average.toFixed(1)}`:'Sem avaliação'}</small></span>
+      <span className="release-copy"><b>{titleOf(item)}</b><small>{item.media_type==='tv'?'Série':'Filme'} · {item.vote_average>0?`★ ${item.vote_average.toFixed(1)}`:'Sem avaliação'}{releaseCountdown(item.release_date||item.first_air_date)}</small></span>
       <span className="release-arrow">›</span>
     </button>)}</div>
     {!loading && !items.length && <div className="empty">Não há lançamentos para exibir agora.</div>}
@@ -80,7 +91,7 @@ export function WrappedPanel({ history, favorites }) {
   return <section className="feature-panel wrapped-panel">
     <div className="feature-panel-heading"><div><span className="eyebrow"><Star size={13}/> SEU ANO NO CINEMA</span><h3>Nero Wrapped</h3></div><span className="wrapped-year">{new Date().getFullYear()}</span></div>
     <div className="wrapped-grid">
-      <div><strong>{total}</strong><span>Títulos registrados</span></div><div><strong>{finished}</strong><span>Concluídos</span></div><div><strong>{favorites.length}</strong><span>Na sua lista</span></div><div><strong>{Math.floor(estimatedSeconds/3600)}h</strong><span>Tempo assistido estimado*</span></div>
+      <div><strong>{total}</strong><span>Títulos registrados</span></div><div><strong>{finished}</strong><span>Concluídos</span></div><div><strong>{favorites.length}</strong><span>Na sua lista</span></div><div><strong>{Math.floor(estimatedSeconds/3600)}h {Math.floor(estimatedSeconds/60)%60}min</strong><span>Tempo assistido estimado*</span></div>
     </div>
     <div className="wrapped-insight"><b>Seu gênero recorrente</b><span>{topGenre?genreNames[topGenre[0]]||'Variado':'Ainda não há dados suficientes'}</span></div>
     <small className="feature-note">* Estimativa calculada por eventos de reprodução enviados pelo player HTML5 próprio. Players externos em iframe não expõem duração nem tempo assistido ao Nero Cine.</small>

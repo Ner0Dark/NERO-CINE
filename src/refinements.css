@@ -1,0 +1,34 @@
+.nero-pills { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:16px 0 22px; color:var(--muted); font-size:14px }
+.nero-pills button,.nero-preview-toggle { background:#191722; border:1px solid var(--line); border-radius:24px; padding:10px 15px; color:#f5f4fb }
+.nero-pills button:hover,.nero-preview-toggle[aria-pressed=true] { border-color:var(--purple); background:#33254c }
+.nero-rank { position:absolute; z-index:2; top:0; left:0; padding:6px 11px; font-weight:900; font-size:19px; background:linear-gradient(135deg,#8755f3,#6626a5); border-radius:0 0 13px 0; color:white; pointer-events:none }
+.nero-preview-toggle { font-size:12px; line-height:1.25; padding:7px 12px; margin-left:8px; text-transform:none; letter-spacing:normal }
+.nero-preview { position:absolute; top:0; right:0; height:100%; width:72%; border:none; pointer-events:none; mask-image:linear-gradient(to right,transparent,#000 48%); -webkit-mask-image:linear-gradient(to right,transparent,#000 48%) }
+.nero-preview-cover { position:absolute; inset:0; background:linear-gradient(to top,#090910,transparent 30%); pointer-events:none }
+.nero-synopsis { display:none }
+@media(hover:hover) and (min-width:960px) {
+ .poster-button:hover .nero-synopsis,.poster-button:focus-visible .nero-synopsis { display:block; position:absolute; bottom:0; left:0; right:0; z-index:3; padding:30px 12px 14px; background:linear-gradient(transparent,#090910 36%); color:#fff; text-align:left; font-size:12px; line-height:1.45 }
+}
+.nero-skeleton { display:flex; overflow:hidden; gap:16px; margin:22px 0 }
+.nero-skeleton i { border-radius:14px; background:linear-gradient(100deg,#15131e 20%,#262135 48%,#15131e 78%); background-size:220% 100%; animation:nero-loading 1.6s linear infinite; flex:0 0 150px; height:220px }
+@keyframes nero-loading { to { background-position:-220% 0 } }
+.nero-webos-tv .movie-card,.nero-webos-tv .hero-bg,.nero-webos-tv .nero-skeleton i,.nero-webos-tv .poster-button img { animation:none!important; transition:none!important; transform:none!important }
+.nero-webos-tv button:focus,.nero-webos-tv select:focus,.nero-webos-tv input:focus { outline:3px solid #b28cff!important; outline-offset:-3px }
+@media(prefers-reduced-motion:reduce) {
+ .nero-skeleton i,.movie-card,.hero-bg,.poster-button img { animation:none!important; transition:none!important; transform:none!important }
+}
+@media(max-width:760px){.nero-preview-toggle,.nero-preview,.nero-preview-cover{display:none}.nero-rank{font-size:15px;padding:5px 8px}.nero-pills button{min-height:44px}}
+.video-frame > button.primary-btn:only-child { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) }
+
+.app .modal-backdrop { z-index:110 }
+.app .person-backdrop { z-index:120 }
+.app .toast { z-index:140 }
+.nero-filters-toggle { display:none }
+@media(max-width:760px) {
+ .advanced-search-panel .nero-filters-toggle { display:inline-flex; padding:10px 14px; min-height:42px }
+ .advanced-search-panel.is-folded .advanced-search-grid { display:none }
+ .advanced-search-panel .feature-panel-heading h3 { display:none }
+ .advanced-search-panel .feature-panel-heading { flex-direction:row; align-items:center; margin-bottom:0 }
+ .advanced-search-panel:not(.is-folded) .advanced-search-grid { margin-top:16px }
+ .modal-backdrop .auth-modal { max-height:100vh; max-height:100dvh; overflow-y:auto }
+}

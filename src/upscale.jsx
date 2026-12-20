@@ -25,7 +25,10 @@ export function Player({ src, initialTime = 0, onProgress, onEnded, onPlaybackEv
   const box = useRef(null);
   const video = useRef(null);
   const canvas = useRef(null);
-  const [quality, setQuality] = useState('original');
+  function pref(key, fallback) {
+    try {return localStorage.getItem('nero-player-'+key)||fallback;} catch {return fallback;}
+  }
+  const [quality, setQuality] = useState(()=>pref('quality','original'));
   const [size, setSize] = useState(null);
   const [play, setPlay] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -36,7 +39,25 @@ export function Player({ src, initialTime = 0, onProgress, onEnded, onPlaybackEv
   const [subtitleTracks, setSubtitleTracks] = useState([]);
   const [audioTracks, setAudioTracks] = useState([]);
   const [subtitleChoice, setSubtitleChoice] = useState(() => { try { return localStorage.getItem('nero-subtitle-choice') || 'auto'; } catch (_) { return 'auto'; } });
-  const [audioChoice, setAudioChoice] = useState('0');
+  const [audioChoice, setAudioChoice] = useState('auto');
+  const started = useRef(false);
+  const progressRef = useRef(onProgress);
+  progressRef.current = onProgress;
+  useEffect(()=>{
+    const element = video.current;
+    const checkpoint = ()=>{
+      if (started.current && element && !element.ended && !element.paused)
+        progressRef.current?.(element.currentTime,element.duration,true);
+    };
+    window.addEventListener('pagehide',checkpoint);
+    return ()=>{window.removeEventListener('pagehide',checkpoint);checkpoint();};
+  },[]);
+  useEffect(()=>{
+    try {
+      localStorage.setItem('nero-player-quality',quality);
+
+    } catch {}
+  },[quality]);
   const restoredTime = useRef(false);
   const applyingRemote = useRef(false);
   const enhanced = quality !== 'original';
@@ -166,6 +187,7 @@ export function Player({ src, initialTime = 0, onProgress, onEnded, onPlaybackEv
   function chooseAudio(value) {
     setAudioChoice(value);
     const tracks = video.current?.audioTracks ? Array.from(video.current.audioTracks) : [];
+    try { localStorage.setItem('nero-player-audio',tracks[Number(value)]?.language || 'track-'+value); } catch {}
     tracks.forEach((track,index)=>{ track.enabled = String(index) === value; });
   }
 
@@ -211,7 +233,9 @@ export function Player({ src, initialTime = 0, onProgress, onEnded, onPlaybackEv
           setSubtitleTracks(textTracks.map((track,index)=>({ index, label:track.label || track.language || `Legenda ${index+1}`, language:track.language || '' })));
           setAudioTracks(audio.map((track,index)=>({ index, label:track.label || track.language || `Áudio ${index+1}`, language:track.language || '' })));
           const portugueseAudio = audio.findIndex(track => /^pt([_-]|$)/i.test(track.language || ''));
-          const selectedAudio = audioChoice === '0' && portugueseAudio >= 0 ? portugueseAudio : Number(audioChoice);
+          const savedAudio = pref('audio','auto');
+          const preferred = audio.findIndex((track,index)=>(track.language || 'track-'+index)===savedAudio);
+          const selectedAudio = preferred>=0 ? preferred : Math.max(0,portugueseAudio);
           if (audio.length) setAudioChoice(String(selectedAudio));
           audio.forEach((track,index)=>{ track.enabled = index === selectedAudio; });
           const portugueseSubtitle = textTracks.findIndex(track => /^pt([_-]|$)/i.test(track.language || ''));
@@ -223,14 +247,14 @@ export function Player({ src, initialTime = 0, onProgress, onEnded, onPlaybackEv
           restoredTime.current = true;
           setErro('');
         }}
-        onPlay={event => { setPlay(true); if (!applyingRemote.current) onPlaybackEvent?.({ action: 'play', time: event.currentTarget.currentTime }); }}
-        onPause={event => { setPlay(false); if (!applyingRemote.current) onPlaybackEvent?.({ action: 'pause', time: event.currentTarget.currentTime }); }}
+        onPlay={event => { started.current=true; setPlay(true); onProgress?.(event.target.currentTime,event.target.duration,true); if (!applyingRemote.current) onPlaybackEvent?.({ action: 'play', time: event.currentTarget.currentTime }); }}
+        onPause={event => { if(started.current && !event.target.ended) onProgress?.(event.target.currentTime,event.target.duration,true); setPlay(false); if (!applyingRemote.current) onPlaybackEvent?.({ action: 'pause', time: event.currentTarget.currentTime }); }}
         onSeeked={event => { if (!applyingRemote.current) onPlaybackEvent?.({ action: 'time', time: event.currentTarget.currentTime }); }}
         onTimeUpdate={event => {
           setTime(event.target.currentTime);
-          onProgress?.(event.target.currentTime, event.target.duration);
+          if (started.current && !event.target.ended) onProgress?.(event.target.currentTime, event.target.duration);
         }}
-        onEnded={() => onEnded?.()}
+        onEnded={event => {started.current=false; onEnded?.(event.target.currentTime)}}
         onVolumeChange={event => setMuted(event.target.muted)}
         onError={() => setErro('Não foi possível abrir este vídeo. Confira a URL ou o arquivo.')}
       />
@@ -258,6 +282,10 @@ export function Player({ src, initialTime = 0, onProgress, onEnded, onPlaybackEv
       <label>Velocidade<select value={playbackRate} onChange={event=>changePlaybackRate(event.target.value)}><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1">1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="1.75">1,75×</option><option value="2">2×</option></select></label>
       {subtitleTracks.length>0 && <label>Legendas<select value={subtitleChoice} onChange={event=>chooseSubtitle(event.target.value)}><option value="auto">Automático</option><option value="off">Desativadas</option>{subtitleTracks.map(track=><option key={track.index} value={track.language || `track-${track.index}`}>{track.label}</option>)}</select></label>}
       {audioTracks.length>1 && <label>Áudio<select value={audioChoice} onChange={event=>chooseAudio(event.target.value)}>{audioTracks.map(track=><option key={track.index} value={String(track.index)}>{track.label}</option>)}</select></label>}
+      {document.pictureInPictureEnabled && <button type="button" onClick={async()=>{
+        try { if (document.pictureInPictureElement) await document.exitPictureInPicture(); else await video.current.requestPictureInPicture(); }
+        catch {setCastMessage('Inicie o vídeo para usar a janela flutuante.');}
+      }}>Janela flutuante</button>}
       <button type="button" onClick={castVideo}><Cast size={15}/> Transmitir</button>
     </div>
     {castMessage && <p className="cast-inline-message" role="status">{castMessage}</p>}

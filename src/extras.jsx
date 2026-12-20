@@ -7,10 +7,11 @@ import { art } from './demo';
 const API = 'https://api.themoviedb.org/3';
 const meus = MEUS.map((m, i) => ({ ...m, media_type: 'movie', license: 'Vídeo próprio', art: art(m.title, 200 + i * 40), wide: art(m.title, 200 + i * 40, true) }));
 
+const catalog = [...meus,...LIVRE];
 export function useCatalogo() {
   // O catálogo de obras abertas usa artes locais e não precisa fazer quatro
   // pesquisas adicionais na TMDB durante a inicialização da Smart TV.
-  return [...meus, ...LIVRE];
+  return catalog;
 }
 
 const TIPOS = { flatrate: 'Assinatura', free: 'Grátis', ads: 'Com anúncios', rent: 'Aluguel', buy: 'Compra' };

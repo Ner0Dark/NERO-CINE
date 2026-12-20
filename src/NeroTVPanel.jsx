@@ -157,35 +157,22 @@ function formatTime(timestamp) {
   try { return new Date(timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
   catch (_) { return '--:--'; }
 }
-function loadHlsJs() {
-  if (typeof window === 'undefined') return Promise.reject(new Error('Navegador indisponível.'));
-  if (window.Hls) return Promise.resolve(window.Hls);
-  if (hlsLoaderPromise) return hlsLoaderPromise;
-  hlsLoaderPromise = new Promise((resolve, reject) => {
-    const existing = document.querySelector('script[data-nero-hls]');
-    if (existing) {
-      existing.addEventListener('load', () => window.Hls ? resolve(window.Hls) : reject(new Error('Não foi possível inicializar HLS.')), { once: true });
-      existing.addEventListener('error', () => reject(new Error('A biblioteca HLS não carregou.')), { once: true });
-      return;
-    }
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/hls.js@0.14.17/dist/hls.min.js';
-    script.async = true;
-    script.setAttribute('data-nero-hls', 'true');
-    script.onload = () => window.Hls ? resolve(window.Hls) : reject(new Error('Biblioteca HLS indisponível neste navegador.'));
-    script.onerror = () => reject(new Error('Não foi possível baixar o suporte HLS. Verifique a conexão.'));
-    document.head.appendChild(script);
-  });
+async function loadHlsJs() {
+  if (!hlsLoaderPromise) {
+    hlsLoaderPromise = import('hls.js').then(module=>module.default)
+      .catch(error=>{hlsLoaderPromise=null; throw error;});
+  }
   return hlsLoaderPromise;
 }
 
-export function NeroTVPanel() {
+export function NeroTVPanel({owner}) {
+  const favKey = FAV_KEY+':'+(owner||'guest');
   const [channels, setChannels] = useState([]);
   const [selectedId, setSelectedId] = useState('');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('Todos');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [favorites, setFavorites] = useState(() => safeLoad(FAV_KEY, []));
+  const [favorites, setFavorites] = useState(() => safeLoad(favKey, []));
   const [epg, setEpg] = useState({});
   const [sourceName, setSourceName] = useState('Nenhuma lista importada');
   const [message, setMessage] = useState('');
@@ -207,7 +194,7 @@ export function NeroTVPanel() {
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
 
-  useEffect(() => { safeSave(FAV_KEY, favorites); }, [favorites]);
+  useEffect(() => { safeSave(favKey, favorites); }, [favorites]);
   useEffect(() => () => {
     if (hlsRef.current && typeof hlsRef.current.destroy === 'function') hlsRef.current.destroy();
   }, []);

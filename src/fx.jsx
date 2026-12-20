@@ -10,7 +10,7 @@ export function useRotation(total) {
   const [paused, setPaused] = useState(false);
   useEffect(() => {
     const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
-    const isWebOSTV = /web0s|webos/i.test(ua);
+    const isWebOSTV = /web0s|webos|tizen|smart-tv|android tv|googletv|aftb/i.test(ua);
     if (paused || calm() || isWebOSTV || total < 2) return undefined;
     const t = setTimeout(() => setI(current => (current + 1) % total), 7000);
     return () => clearTimeout(t);
