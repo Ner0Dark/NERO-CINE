@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseReference,resolveReference,sourceUrl,portugueseSources,officialChannels} from '../src/sources.js';
+import {playerSandbox,parseReference,resolveReference,sourceUrl,portugueseSources,officialChannels} from '../src/sources.js';
 
 test('aceita link IMDb, ID IMDb e link TMDB sem confundir títulos numéricos',()=>{
   assert.deepEqual(parseReference('https://www.imdb.com/title/tt0133093/?ref_=x'),{imdb:'tt0133093'});
@@ -39,4 +39,15 @@ test('preserva parâmetros de fontes cadastradas e preferência de legenda',()=>
   assert.equal(sourceUrl({movie:'https://example.org/{type}/{id}'},item),'https://example.org/movie/14');
   assert.match(sourceUrl({id:'bingeapi',movie:'https://example.org/{id}'},item),/sub_lang=pob/);
   assert.equal(new URL(officialChannels[0].embed).hostname,'www2.camara.leg.br');
+});
+
+test('só o MegaEmbed dublado nas rotas oficiais pode abrir sem sandbox',()=>{
+  const restricted = 'allow-scripts allow-same-origin allow-presentation';
+  const url = 'https://mgeb.space/embed/603';
+  for (const path of [url,url+'/1/2','https://mgeb.space/embed/tt0133093'])
+    assert.equal(playerSandbox('mega-dub',path),undefined);
+  for (const path of [url+'?next=out',url+'/../out','https://mgeb.space.example/embed/603','https://mgeb.space@evil.example/embed/603','http://mgeb.space/embed/603','/embed/603'])
+    assert.equal(playerSandbox('mega-dub',path),restricted);
+  assert.equal(playerSandbox('custom',url),restricted);
+  assert.equal(playerSandbox('mega-sub','https://nhdapi.com/embed/movie/603'),restricted);
 });

@@ -763,7 +763,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   function fallbackSource() {
     tried.current.add(activePlayer);
     const tv = selected.media_type==='tv' || selected.first_air_date;
-    const next = sources.find(p=>!tried.current.has(p.id) && (tv?p.series:p.movie));
+    const next = sources.find(p=>!p.manualOnly && !tried.current.has(p.id) && (tv?p.series:p.movie));
     if (next) { setActivePlayer(next.id); setToast('Tentando '+next.name); }
     else setToast('Sem outra fonte disponível.');
   }
@@ -1284,7 +1284,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
         <button type="button" onClick={()=>go('cineparty')}><Users size={16}/> CineParty</button>
       </div>}
     </header>
-    <InstallApp />
+    {!['windows','android','ios','tv'].includes(new URLSearchParams(window.location.search).get('device')) && <InstallApp />}
     <nav className="mobile-bottom-nav" aria-label="Navegação do celular">
       <button type="button" className={section==='home'?'active':''} onClick={()=>go('home')}><Home size={19}/><span>Início</span></button>
       <button type="button" className={section==='movies'?'active':''} onClick={()=>go('movies')}><Film size={19}/><span>Filmes</span></button>
@@ -1476,7 +1476,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
           </label>
           {(selected.media_type==='tv' || selected.first_air_date) && <><div className="selected-episode-label">Selecionado: T{String(season).padStart(2,'0')} · E{String(episode).padStart(2,'0')}</div><button type="button" className="next-episode-btn" onClick={playNextEpisode}><SkipForward size={15}/> Próximo episódio</button></>}
         </div>
-        {!externalStarted ? <button className="primary-btn" onClick={beginExternal}><Play size={16}/>Abrir player</button> : <EmbedPlayer onFailure={fallbackSource}
+        {!externalStarted ? <button className="primary-btn" onClick={beginExternal}><Play size={16}/>Abrir player</button> : <EmbedPlayer sourceId={currentSource.id} onFailure={fallbackSource}
           key={`${activePlayer}-${playerUrl(selected)}`}
           src={playerUrl(selected)}
           title={titleOf(selected)}

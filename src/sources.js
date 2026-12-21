@@ -1,7 +1,15 @@
 export const portugueseSources = [
   { id:'mega-dub',name:'MegaEmbed · Dublado', movie:'https://mgeb.space/embed/{id}',series:'https://mgeb.space/embed/{id}/{season}/{episode}' },
-  { id:'mega-sub',name:'MegaEmbed · Legendado',movie:'https://nhdapi.com/embed/movie/{id}',series:'https://nhdapi.com/embed/tv/{id}/{season}/{episode}' }
+  { id:'mega-sub',manualOnly:true,name:'MegaEmbed · Legendado (instável)',movie:'https://nhdapi.com/embed/movie/{id}',series:'https://nhdapi.com/embed/tv/{id}/{season}/{episode}' }
 ];
+
+// MegaEmbed rejects sandboxed frames. Only its canonical dubbed routes qualify.
+export function playerSandbox(sourceId, src) {
+  if (sourceId === 'mega-dub' && /^https:\/\/mgeb\.space\/embed\/(?:tt)?\d+(?:\/\d+\/\d+)?$/.test(src)) {
+    return undefined;
+  }
+  return 'allow-scripts allow-same-origin allow-presentation';
+}
 
 export function parseReference(text) {
   const value = text.trim();
