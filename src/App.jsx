@@ -1,3 +1,4 @@
+import {Membership,useMembership} from './Membership';
 import {directFormat,openFilm} from './direct';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -108,6 +109,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   const [profile, setProfile] = useState(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const sessionLoadRequest = useRef(0);
+  const [membership,refreshAccess]=useMembership(user);
   const [isAdmin, setIsAdmin] = useState(false);
   const [authOpen, setAuthOpen] = useState(passwordOpen);
   useEffect(()=>{ if (passwordOpen) setAuthOpen(true); },[passwordOpen]);
@@ -665,9 +667,9 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
 
   // CineParty usa Supabase Realtime para compartilhar seleção de título entre aparelhos.
   useEffect(() => {
-    if (!partyRoom || !supabase) return undefined;
+    if (!partyRoom || !supabase || !membership.access) return undefined;
     let active = true;
-    const channel = supabase.channel(`nero-cine-party-${partyRoom}`, { config: { broadcast: { self: false } } })
+    const channel = supabase.channel(`nero-vip-${partyRoom}`, { config: { private: true, broadcast: { self: false } } })
       .on('broadcast', { event: 'selection' }, message => {
         if (active && message?.payload?.id) setPartyIncoming(message.payload);
       })
@@ -684,7 +686,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
       partyChannel.current = null;
       supabase.removeChannel(channel);
     };
-  }, [partyRoom]);
+  }, [partyRoom,membership.access]);
 
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get('cineparty');
@@ -1196,8 +1198,9 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
 
   const suggestion = section==='search' && query && !currentList.length && !searching && !advancedLoading && !people.length && advancedResults===null
     ? correction(query,[...trending,...movies,...series,...livre].map(titleOf)) : '';
-  const heading = ({home:'Em destaque', movies:'Filmes', series:'Séries', favorites:'Minha lista', continue:'Continuar assistindo', history:'Histórico', search:'Resultados da busca', admin:'Painel administrativo', discover:'Descobrir', releases:'Lançamentos', collections:'Coleções', collectionDetail:collections.find(c=>c.id===activeCollection)?.name || 'Coleção', wrapped:'Nero Wrapped', cineparty:'CineParty', neroTv:'NERO TV — Canais ao vivo', profile:'Meu perfil'})[section] || CATS[section]?.[0];
+  const heading = ({home:'Em destaque', movies:'Filmes', series:'Séries', favorites:'Minha lista', continue:'Continuar assistindo', history:'Histórico', search:'Resultados da busca', admin:'Painel administrativo', discover:'Descobrir', releases:'Lançamentos', collections:'Coleções', collectionDetail:collections.find(c=>c.id===activeCollection)?.name || 'Coleção', wrapped:'Nero Wrapped', cineparty:'CineParty', neroTv:'NERO TV — Canais ao vivo', profile:'Meu perfil',plans:'Planos e acesso'})[section] || CATS[section]?.[0];
 
+  const accessPanel=<Membership state={membership} refresh={refreshAccess} user={user} login={()=>isTV && supabase ? displayCode() : setAuthOpen(true)}/>;
   function go(next) { window.scrollTo(0,0); setSection(next); changeQuery(''); setSelected(null); setMobileSearchOpen(false); setMobileMoreOpen(false); setDesktopMoreOpen(false); setDesktopCommandOpen(false); }
 
   function executeDesktopCommand(action) {
@@ -1257,6 +1260,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
         <button className={section==='collections' || section==='collectionDetail'?'active':''} onClick={()=>go('collections')}><ListPlus size={17}/><span>Coleções</span></button>
         <button className={section==='wrapped'?'active':''} onClick={()=>go('wrapped')}><Star size={17}/><span>Nero Wrapped</span></button>
         <button className={section==='cineparty'?'active':''} onClick={()=>go('cineparty')}><Users size={17}/><span>CineParty</span></button>
+        <button className={section==='plans'?'active':''} onClick={()=>go('plans')}><Star size={17}/><span>{membership.manager?'Planos e VIP':'Planos'}</span></button>
         {isAdmin && <button className={section==='admin'?'active':''} onClick={()=>go('admin')}><Shield size={17}/><span>Administração</span></button>}
       </div>
       {user && <div className="desktop-sidebar-group">
@@ -1321,6 +1325,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
           <button type="button" onClick={()=>go('wrapped')}><Star size={18}/><span>Nero Wrapped</span></button>
           <button type="button" onClick={()=>go('cineparty')}><Users size={18}/><span>CineParty</span></button>
           {Object.entries(CATS).map(([k,c])=><button type="button" key={k} onClick={()=>go(k)}><Clapperboard size={18}/><span>{c[0]}</span></button>)}
+          <button type="button" onClick={()=>go('plans')}><Star size={18}/><span>Planos e acesso</span></button>
           {user && <button type="button" onClick={()=>go('profile')}><User size={18}/><span>Meu perfil</span></button>}
           {isAdmin && <button type="button" onClick={()=>go('admin')}><Shield size={18}/><span>Painel administrativo</span></button>}
           {user && <button type="button" onClick={()=>{logout();setMobileMoreOpen(false);}}><LogOut size={18}/><span>Sair da conta</span></button>}
@@ -1361,7 +1366,8 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
       </section>}
       {section!=='home' && <div className="section-heading"><h2>{heading}</h2></div>}
 
-      {section==='profile' ? (user ? <ProfilePanel user={user} profile={profile} profileLoading={profileLoading} supabaseReady={!!supabase} onSaveName={saveProfileName} onUploadMedia={uploadProfileMedia} onRemoveMedia={removeProfileMedia} onChangePassword={changeAccountPassword} onLogout={logout}/> : <section className="profile-signin-prompt"><User size={28}/><h3>Entre para acessar seu perfil</h3><p>Crie uma conta gratuita para personalizar sua foto, banner e senha.</p><button className="primary-btn" onClick={()=>setAuthOpen(true)}><LogIn size={16}/> Entrar ou criar conta</button></section>)
+      {section==='plans' || (['wrapped','cineparty'].includes(section)&&!membership.access) ? accessPanel
+      : section==='profile' ? (user ? <>{accessPanel}<ProfilePanel user={user} profile={profile} profileLoading={profileLoading} supabaseReady={!!supabase} onSaveName={saveProfileName} onUploadMedia={uploadProfileMedia} onRemoveMedia={removeProfileMedia} onChangePassword={changeAccountPassword} onLogout={logout}/></> : <section className="profile-signin-prompt"><User size={28}/><h3>Entre para acessar seu perfil</h3><p>Crie uma conta gratuita para personalizar sua foto, banner e senha.</p><button className="primary-btn" onClick={()=>setAuthOpen(true)}><LogIn size={16}/> Entrar ou criar conta</button></section>)
       : section==='neroTv' ? <React.Suspense fallback={<div className="empty">Carregando TV…</div>}><NeroTVPanel owner={user?.id}/></React.Suspense>
       : section==='discover' ? <><DiscoverPanel mood={mood} onMoodChange={setMood} onRoulette={surpriseMe} onDiscover={discoverMood} loading={discoveryLoading}/><div className="movie-grid">{discoveryItems.map(card)}</div></>
       : section==='releases' ? <ReleasePanel movies={releaseMovies} series={releaseSeries} onOpen={openDetails} onEnableNotifications={enableReleaseNotifications} notificationsEnabled={notificationsEnabled} loading={releaseLoading}/>
