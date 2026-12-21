@@ -1,3 +1,5 @@
+import {directFormat} from './direct';
+import {StreamQuality} from './StreamQuality';
 import React, { useEffect, useRef, useState } from 'react';
 import { Cast, Rewind, FastForward } from 'lucide-react';
 
@@ -25,6 +27,31 @@ export function Player({ src, initialTime = 0, onProgress, onEnded, onPlaybackEv
   const box = useRef(null);
   const video = useRef(null);
   const canvas = useRef(null);
+  const [engine,setEngine]=useState(null);
+  const [nativeOnly,setNativeOnly]=useState(false);
+  const hls=directFormat(src)==='hls';
+  useEffect(()=>{
+    if (!hls) return;
+    const media=video.current;
+    let disposed=false, instance;
+    function nativeOrError() {
+      if (disposed) return;
+      if (media.canPlayType('application/vnd.apple.mpegurl')) media.src=src;
+      else setErro('Este aparelho não conseguiu abrir o HLS. Tente outra fonte.');
+    }
+    import('hls.js').then(({default:Hls})=>{
+      if (disposed) return;
+      if (!Hls.isSupported()) return nativeOrError();
+      instance=new Hls({enableWorker:false, maxBufferLength:30, audioPreference:{lang:'pt-BR'}, subtitlePreference:{lang:'pt-BR'}});
+      instance.on(Hls.Events.MANIFEST_PARSED,()=>{if(!disposed) setEngine(instance);});
+      instance.on(Hls.Events.ERROR,(_,data)=>{
+        if (!disposed && data.fatal) setErro('Falha no HLS. Verifique o link e a permissão de reprodução da fonte.');
+      });
+      instance.loadSource(src);
+      instance.attachMedia(media);
+    }).catch(nativeOrError);
+    return ()=>{disposed=true;instance?.destroy();};
+  },[src,hls]);
   function pref(key, fallback) {
     try {return localStorage.getItem('nero-player-'+key)||fallback;} catch {return fallback;}
   }
@@ -60,7 +87,7 @@ export function Player({ src, initialTime = 0, onProgress, onEnded, onPlaybackEv
   },[quality]);
   const restoredTime = useRef(false);
   const applyingRemote = useRef(false);
-  const enhanced = quality !== 'original';
+  const enhanced = quality !== 'original' && Boolean(size) && !nativeOnly;
   const out = getOutputSize(size, quality);
   const outWidth = out[0];
   const outHeight = out[1];
@@ -178,7 +205,7 @@ export function Player({ src, initialTime = 0, onProgress, onEnded, onPlaybackEv
   function chooseSubtitle(value) {
     setSubtitleChoice(value);
     try { localStorage.setItem('nero-subtitle-choice', value); } catch (_) {}
-    const tracks = video.current?.textTracks ? Array.from(video.current.textTracks) : [];
+    const tracks = video.current?.textTracks ? Array.from(video.current.textTracks).filter(t=>['captions','subtitles'].includes(t.kind)) : [];
     const portuguese = tracks.findIndex(track => /^pt([_-]|$)/i.test(track.language || ''));
     const preferred = portuguese >= 0 ? portuguese : 0;
     tracks.forEach((track,index)=>{ track.mode = value === 'off' ? 'disabled' : value === 'auto' ? (index === preferred ? 'showing' : 'disabled') : ((track.language || `track-${index}`) === value ? 'showing' : 'disabled'); });
@@ -222,13 +249,19 @@ export function Player({ src, initialTime = 0, onProgress, onEnded, onPlaybackEv
     <div className="video-frame up" ref={box}>
       <video
         ref={video}
-        src={src}
+        crossOrigin={!hls && /^https:/i.test(src) && !nativeOnly ? 'anonymous' : undefined}
+        src={hls ? undefined : src}
+        playsInline
+        onResize={event=>{
+          const {videoWidth:w,videoHeight:h}=event.currentTarget;
+          if(w && h) setSize(old=>old?.[0]===w && old?.[1]===h ? old : [w,h]);
+        }}
         controls={!enhanced}
         preload="metadata"
         onLoadedMetadata={event => {
-          setSize([event.target.videoWidth, event.target.videoHeight]);
+          if (event.target.videoWidth && event.target.videoHeight) setSize([event.target.videoWidth, event.target.videoHeight]);
           event.target.playbackRate = playbackRate;
-          const textTracks = event.target.textTracks ? Array.from(event.target.textTracks) : [];
+          const textTracks = event.target.textTracks ? Array.from(event.target.textTracks).filter(t=>['captions','subtitles'].includes(t.kind)) : [];
           const audio = event.target.audioTracks ? Array.from(event.target.audioTracks) : [];
           setSubtitleTracks(textTracks.map((track,index)=>({ index, label:track.label || track.language || `Legenda ${index+1}`, language:track.language || '' })));
           setAudioTracks(audio.map((track,index)=>({ index, label:track.label || track.language || `Áudio ${index+1}`, language:track.language || '' })));
@@ -256,13 +289,19 @@ export function Player({ src, initialTime = 0, onProgress, onEnded, onPlaybackEv
         }}
         onEnded={event => {started.current=false; onEnded?.(event.target.currentTime)}}
         onVolumeChange={event => setMuted(event.target.muted)}
-        onError={() => setErro('Não foi possível abrir este vídeo. Confira a URL ou o arquivo.')}
+        onError={event=>{
+          if (!hls && !nativeOnly && /^https:/i.test(src)) {
+            setNativeOnly(true);
+            event.currentTarget.removeAttribute('crossorigin');
+            event.currentTarget.load();
+          } else setErro('Não foi possível abrir este vídeo. Confira a URL ou o arquivo.');
+        }}
       />
       {enhanced && <>
         <canvas ref={canvas} width={outWidth} height={outHeight} onClick={toggle} />
         <div className="up-bar">
           <button onClick={toggle} aria-label={play ? 'Pausar' : 'Tocar'}>{play ? '❚❚' : '▶'}</button>
-          <input type="range" aria-label="Posição" min="0" max={video.current?.duration || 0} step="0.1" value={time}
+          <input type="range" aria-label="Posição" min="0" max={Number.isFinite(video.current?.duration) ? video.current.duration : time} step="0.1" value={time}
             onChange={event => {
               if (video.current) video.current.currentTime = Number(event.target.value);
               setTime(Number(event.target.value));
@@ -276,6 +315,12 @@ export function Player({ src, initialTime = 0, onProgress, onEnded, onPlaybackEv
         </div>
       </>}
     </div>
+    <StreamQuality engine={engine}/>
+    {engine && engine.audioTracks.length>1 && <div className="up-extended-controls">
+      <label>Áudio da transmissão<select defaultValue={engine.audioTrack} onChange={e=>{engine.audioTrack=Number(e.target.value);}}>
+        {engine.audioTracks.map((track,index)=><option key={index} value={index}>{track.name || track.lang || 'Áudio '+(index+1)}</option>)}
+      </select></label>
+    </div>}
     <div className="up-extended-controls">
       <button type="button" onClick={()=>{if(video.current) video.current.currentTime=Math.max(0,video.current.currentTime-10);}} title="Voltar 10 segundos"><Rewind size={15}/> -10s</button>
       <button type="button" onClick={()=>{if(video.current) video.current.currentTime=Math.min(video.current.duration||Infinity,video.current.currentTime+10);}} title="Avançar 10 segundos"><FastForward size={15}/> +10s</button>
@@ -291,7 +336,7 @@ export function Player({ src, initialTime = 0, onProgress, onEnded, onPlaybackEv
     {castMessage && <p className="cast-inline-message" role="status">{castMessage}</p>}
     <div className="up-info">
       <label className="up-quality-select">Qualidade de saída
-        <select value={quality} onChange={event => { setErro(''); setQuality(event.target.value); }}>
+        <select disabled={nativeOnly} value={nativeOnly ? "original" : quality} onChange={event => { setErro(''); setQuality(event.target.value); }}>
           <option value="original">Original</option>
           <option value="1080p" disabled={!size}>1080p · Full HD</option>
           <option value="4k" disabled={!size}>4K · Ultra HD</option>
@@ -300,7 +345,7 @@ export function Player({ src, initialTime = 0, onProgress, onEnded, onPlaybackEv
       <span>{erro || (size
         ? `Fonte ${size[0]}×${size[1]}` + (enhanced
           ? ` → saída ${outWidth}×${outHeight} · interpolação bicúbica + nitidez; não é resolução nativa nem IA.`
-          : ' · reprodução original.')
+          : nativeOnly ? ' · esta fonte permite apenas a saída original.' : ' · reprodução original.')
         : 'Aguardando informações do vídeo…')}</span>
     </div>
   </>;

@@ -1,3 +1,4 @@
+import {StreamQuality} from './StreamQuality';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './nero-tv.css';
 import { normalize } from './catalog';
@@ -202,6 +203,7 @@ export function NeroTVPanel({owner}) {
   const epgInput = useRef(null);
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
+  const [qualityEngine,setQualityEngine]=useState(null);
 
   useEffect(() => { safeSave(favKey, favorites); }, [favorites]);
   useEffect(() => () => {
@@ -341,6 +343,7 @@ export function NeroTVPanel({owner}) {
 
   useEffect(() => {
     const video = videoRef.current;
+    setQualityEngine(null);
     if (!selected) return undefined;
     if (selected.sourceType === 'iframe' || selected.embed) {
       if (video) {
@@ -398,7 +401,7 @@ export function NeroTVPanel({owner}) {
           instance.attachMedia(video);
           instance.on(Hls.Events.MEDIA_ATTACHED, () => { if (!cancelled) instance.loadSource(url); });
           instance.on(Hls.Events.MANIFEST_PARSED, ()=>{
-            if (!cancelled) video.play().catch(()=>{});
+            if (!cancelled) {setQualityEngine(instance);video.play().catch(()=>{});}
           });
           instance.on(Hls.Events.ERROR, (_event, data) => {
             if (data && data.fatal && !cancelled) {
@@ -506,6 +509,7 @@ export function NeroTVPanel({owner}) {
             : <video key={selected.id} ref={videoRef} controls playsInline autoPlay onCanPlay={handleVideoReady} onError={handleVideoError}/>}
           {selected && playerError && <div role="alert" className="nero-tv-screen-state error"><b>{playerError}</b><button onClick={retryPlayback}>Tentar novamente</button></div>}
         </div>
+        {selected && !selected.embed && <StreamQuality engine={qualityEngine}/>}
         {selected && <div className="nero-pills"><button onClick={retryPlayback}>Recarregar canal</button>
           {selected.originalUrl?.startsWith('http:') && <span>Fonte HTTP. Tentando a versão segura HTTPS.</span>}
           {selected.provider==='IPTV-org Brasil' && <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener noreferrer">IPTV-org Brasil</a>}
