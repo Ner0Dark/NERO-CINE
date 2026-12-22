@@ -1,3 +1,5 @@
+import {addons} from './addons';
+import {AddonPlayer} from './AddonPlayer';
 import {QRCodeSVG} from 'qrcode.react';
 import {needsPhone, readTitle, titleLink} from './tv/playback';
 import {Membership,useMembership} from './Membership';
@@ -150,6 +152,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   });
   const initialPlayers = useRef(players);
   useEffect(() => { if (initialPlayers.current!==players) save('nero2-players', players); }, [players]);
+  const [bestManifest,setBestManifest]=useState('');
   const [activePlayer, setActivePlayer] = useState('embedmovies');
   const [season, setSeason] = useState(1);
   const [episode, setEpisode] = useState(1);
@@ -565,7 +568,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
     lastProgressSave.current=0;
     lastVideoCheckpoint.current={key:'',time:0,pending:0};
     const itemType = item.media_type || (item.first_air_date ? 'tv' : 'movie');
-    setActivePlayer(openFilm(item) ? 'nero' : itemType === 'tv' && item.original_language === 'ko' ? BINGE_API.id : EMBED_MOVIES.id);
+    setActivePlayer(openFilm(item) ? 'nero' : legacyLG && !item.yt && !item.file ? 'fenixflix' : itemType === 'tv' && item.original_language === 'ko' ? BINGE_API.id : EMBED_MOVIES.id);
     setMobileSearchOpen(false);
     setMobileMoreOpen(false);
     setDesktopMoreOpen(false);
@@ -590,7 +593,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
 
     if (type === 'tv') {
       try {
-        const res = await catalogFetch(`${API}/tv/${item.id}?api_key=${key}&language=pt-BR`);
+        const res = await catalogFetch(`${API}/tv/${item.id}?api_key=${key}&language=pt-BR&append_to_response=external_ids`);
         if (!res.ok) throw new Error('Não foi possível carregar as temporadas.');
         const details = await res.json();
         if (requestId !== detailRequest.current) return;
@@ -773,15 +776,17 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
     if (activePlayer === id) setActivePlayer(EMBED_MOVIES.id);
   }
 
+  const addon=addons.find(p=>p.id===activePlayer);
+  const linkedItem=selected && {...selected,imdb_id:selected.imdb_id || (detailInfo?.id===selected.id && (detailInfo.imdb_id||detailInfo.external_ids?.imdb_id))};
   const sources = [EMBED_MOVIES,BINGE_API,...portugueseSources,...players];
   const currentSource = sources.find(p=>p.id===activePlayer) || EMBED_MOVIES;
-  const usePhone = legacyLG && selected && currentSource.id===EMBED_MOVIES.id && activePlayer!=='nero';
+  const usePhone = !addon && legacyLG && selected && currentSource.id===EMBED_MOVIES.id && activePlayer!=='nero';
   const phoneLink = usePhone && titleLink(selected,season,episode);
   function playerUrl(item) { return sourceUrl(currentSource,item,season,episode); }
-  const directUrl = !selected ? '' : activePlayer==='nero' ? openFilm(selected) : playerUrl(selected);
+  const directUrl = !selected || addon ? '' : activePlayer==='nero' ? openFilm(selected) : playerUrl(selected);
   const direct = activePlayer==='nero' || Boolean(directFormat(directUrl));
   const seriesSelected = selected?.media_type==='tv'||Boolean(selected?.first_air_date);
-  const savedVideo = selected && direct && watchHistory.find(entry=>entry.key===watchKey(selected) &&
+  const savedVideo = selected && (direct || addon) && watchHistory.find(entry=>entry.key===watchKey(selected) &&
     (!seriesSelected || (entry.season===season && entry.episode===episode)));
   const directPlayer = selected && direct && <React.Suspense fallback={<p>Carregando Nero Player…</p>}>
     <DirectPlayer key={JSON.stringify([watchKey(selected),season,episode,directUrl])}
@@ -818,7 +823,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
     setCountdown(null);
     if (selected.file || direct) { schedulePlayerScroll(); return; }
     if (seasonsLoading || episodesLoading) {setToast('Aguarde a lista de episódios.');return;}
-    if (usePhone) { startExternal(true);schedulePlayerScroll();return; }
+    if (usePhone || addon) { startExternal(true);schedulePlayerScroll();return; }
     const ep = seasonEpisodes.find(x=>x.episode_number===episode);
     recordWatch(selected, (selected.media_type==='tv'||selected.first_air_date)
       ? {season,episode,episodeName:ep?.name || 'Episódio '+episode,episodeStill:ep?.still_path ? IMG+'w300'+ep.still_path : ''} : {});
@@ -829,7 +834,8 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   function fallbackSource() {
     tried.current.add(activePlayer);
     const tv = selected.media_type==='tv' || selected.first_air_date;
-    const next = sources.find(p=>!(legacyLG && ['embedmovies','mega-dub'].includes(p.id)) && !p.manualOnly && !tried.current.has(p.id) && (tv?p.series:p.movie));
+    const alternate=addon && addons.find(p=>p.id!==activePlayer && (!p.configure || bestManifest) && !tried.current.has(p.id));
+    const next = alternate || sources.find(p=>!(legacyLG && ['embedmovies','mega-dub'].includes(p.id)) && !p.manualOnly && !tried.current.has(p.id) && (tv?p.series:p.movie));
     if (next) { setActivePlayer(next.id); setToast('Tentando '+next.name); }
     else setToast('Sem outra fonte disponível.');
   }
@@ -903,7 +909,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   function handleVideoEnded(endTime=0) {
     if (selected) {
       const checkpoint = lastVideoCheckpoint.current;
-      const remaining = (selected.file || direct) && checkpoint.key===watchKey(selected) ? checkpoint.pending + Math.max(0,Math.min(1,(endTime||0)-checkpoint.time)) : 0;
+      const remaining = (selected.file || direct || addon) && checkpoint.key===watchKey(selected) ? checkpoint.pending + Math.max(0,Math.min(1,(endTime||0)-checkpoint.time)) : 0;
       recordWatch(selected, { progress: 0, duration: 0, completed: true }, remaining);
       lastVideoCheckpoint.current = {key:'',time:0,pending:0};
     }
@@ -1547,6 +1553,9 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
             <span className="player-server-select">
               <select value={activePlayer} onChange={e=>{tried.current.clear();setActivePlayer(e.target.value);setCountdown(null)}}>
                 <option value="nero">{openFilm(selected) ? 'Nero Player · HLS' : 'Nero Player · Arquivo ou link'}</option>
+                <optgroup label="Complementos PT-BR">
+                  {addons.map(p=><option key={p.id} value={p.id}>{p.name}{p.configure && !bestManifest?' (configurar)':legacyLG && p.id==='fenixflix'?' (TV)':''}</option>)}
+                </optgroup>
                 <option value={EMBED_MOVIES.id}>{EMBED_MOVIES.name}{legacyLG?' (celular)':' · padrão'}</option>
                 <option value={BINGE_API.id}>{BINGE_API.name}</option>
                 {portugueseSources.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
@@ -1557,7 +1566,13 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
           </label>
           {(selected.media_type==='tv' || selected.first_air_date) && <><div className="selected-episode-label">Selecionado: T{String(season).padStart(2,'0')} · E{String(episode).padStart(2,'0')}</div><button type="button" className="next-episode-btn" onClick={playNextEpisode}><SkipForward size={15}/> Próximo episódio</button></>}
         </div>
-        {direct ? directPlayer : !externalStarted ? <button className="primary-btn" onClick={beginExternal}><Play size={16}/>Abrir player</button> : usePhone ?
+        {direct ? directPlayer : !externalStarted ? <button className="primary-btn" onClick={beginExternal}><Play size={16}/>Abrir player</button> : addon ?
+          <AddonPlayer key={[addon.id,selected.id,season,episode].join(':')} provider={addon} item={linkedItem}
+            season={season} episode={episode} configuration={addon.configure?bestManifest:''} configure={setBestManifest}
+            initialTime={savedVideo?.progress || 0} onProgress={handleVideoProgress} onEnded={handleVideoEnded}
+            onPlaybackEvent={event=>sendPartyPlayback(event.action,event.time)}
+            remoteCommand={partyPlayback} onSwitch={fallbackSource}/>
+          : usePhone ?
           <div className="tv-transfer">
             {phoneLink && <QRCodeSVG value={phoneLink} size={216} level="M" includeMargin/>}
             <div><h3>EmbedMovies pelo celular</h3>
@@ -1571,7 +1586,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
           subtitle={(selected.media_type==='tv' || selected.first_air_date) ? `Temporada ${season} · Episódio ${episode}` : 'Filme'}
           serverName={currentSource.name}
         />}
-        {((externalStarted && !direct && !usePhone) || countdown!==null) && <div className="nero-pills">
+        {((externalStarted && !direct && !usePhone && !addon) || countdown!==null) && <div className="nero-pills">
           {countdown===null ? <button onClick={()=>{startExternal(false);handleVideoEnded()}}>Marcar como concluído</button>
             : <><span role="status">Próximo episódio em {countdown}s</span><button onClick={()=>setCountdown(null)}>Cancelar</button></>}
         </div>}

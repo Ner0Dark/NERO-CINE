@@ -23,12 +23,12 @@ function getOutputSize(sourceSize, quality) {
   return [Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale))];
 }
 
-export function Player({ src, initialTime = 0, onProgress, onEnded, onPlaybackEvent, remoteCommand }) {
+export function Player({ src, nativeMedia=false, onSourceFailure, onSourceReady, initialTime = 0, onProgress, onEnded, onPlaybackEvent, remoteCommand }) {
   const box = useRef(null);
   const video = useRef(null);
   const canvas = useRef(null);
   const [engine,setEngine]=useState(null);
-  const [nativeOnly,setNativeOnly]=useState(false);
+  const [nativeOnly,setNativeOnly]=useState(nativeMedia);
   const hls=directFormat(src)==='hls';
   useEffect(()=>{
     if (!hls) return;
@@ -259,6 +259,7 @@ export function Player({ src, initialTime = 0, onProgress, onEnded, onPlaybackEv
         controls={!enhanced}
         preload="metadata"
         onLoadedMetadata={event => {
+          onSourceReady?.();
           if (event.target.videoWidth && event.target.videoHeight) setSize([event.target.videoWidth, event.target.videoHeight]);
           event.target.playbackRate = playbackRate;
           const textTracks = event.target.textTracks ? Array.from(event.target.textTracks).filter(t=>['captions','subtitles'].includes(t.kind)) : [];
@@ -290,6 +291,7 @@ export function Player({ src, initialTime = 0, onProgress, onEnded, onPlaybackEv
         onEnded={event => {started.current=false; onEnded?.(event.target.currentTime)}}
         onVolumeChange={event => setMuted(event.target.muted)}
         onError={event=>{
+          if(nativeMedia && !started.current && onSourceFailure){onSourceFailure();return;}
           if (!hls && !nativeOnly && /^https:/i.test(src)) {
             setNativeOnly(true);
             event.currentTarget.removeAttribute('crossorigin');
@@ -322,6 +324,7 @@ export function Player({ src, initialTime = 0, onProgress, onEnded, onPlaybackEv
       </select></label>
     </div>}
     <div className="up-extended-controls">
+      {nativeMedia && <button type="button" onClick={toggle}>{play?'Pausar':'Reproduzir'}</button>}
       <button type="button" onClick={()=>{if(video.current) video.current.currentTime=Math.max(0,video.current.currentTime-10);}} title="Voltar 10 segundos"><Rewind size={15}/> -10s</button>
       <button type="button" onClick={()=>{if(video.current) video.current.currentTime=Math.min(video.current.duration||Infinity,video.current.currentTime+10);}} title="Avançar 10 segundos"><FastForward size={15}/> +10s</button>
       <label>Velocidade<select value={playbackRate} onChange={event=>changePlaybackRate(event.target.value)}><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1">1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="1.75">1,75×</option><option value="2">2×</option></select></label>
