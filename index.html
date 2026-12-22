@@ -13,6 +13,29 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <!-- webOS 5 (Chromium 68): execute before any module or dependency. -->
+    <script>
+      if (typeof globalThis === 'undefined') {
+        Object.defineProperty(window, 'globalThis', {value: window, configurable: true, writable: true});
+      }
+      if (!Object.fromEntries) {
+        Object.defineProperty(Object, 'fromEntries', {
+          configurable: true, writable: true,
+          value: function (entries) {
+            var result = {};
+            for (var pair of entries) {
+              if (pair === null || (typeof pair !== 'object' && typeof pair !== 'function')) {
+                throw new TypeError('Invalid entry');
+              }
+              Object.defineProperty(result, pair[0], {
+                value: pair[1], writable: true, enumerable: true, configurable: true
+              });
+            }
+            return result;
+          }
+        });
+      }
+    </script>
     <title>NERO CINE — Your cinema, your universe</title>
   </head>
   <body>
