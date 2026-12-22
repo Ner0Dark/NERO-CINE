@@ -60,6 +60,8 @@ export function TvSignIn({onClose,onPassword}) {
           const result=await supabase.functions.invoke('tv-session',{body:params});
           if (!active) return;
           if (result.error || !result.data?.token_hash) return expire('Não foi possível concluir. Gere outro código ou use sua senha.');
+          // A função já consumiu a solicitação. Após o login, o cancelamento anônimo não se aplica.
+          params=null;
           const verified=await supabase.auth.verifyOtp({type:'email',token_hash:result.data.token_hash});
           if (verified.error) expire('A autorização venceu. Gere um novo código.');
           return;
