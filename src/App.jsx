@@ -1,3 +1,5 @@
+import {QRCodeSVG} from 'qrcode.react';
+import {needsPhone, readTitle, titleLink} from './tv/playback';
 import {Membership,useMembership} from './Membership';
 import {directFormat,openFilm} from './direct';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -6,6 +8,7 @@ import {
   Heart, LogIn, LogOut, Shield, Sparkles, ChevronRight, User, History, SkipForward, Trash2, Home, CalendarDays, Users, Star, Shuffle, ListPlus, Compass, SlidersHorizontal, Command, Zap, ArrowUpRight
 } from 'lucide-react';
 import { portugueseSources, parseReference, resolveReference, sourceUrl } from './sources';
+import {RemoteHeader,useMagicRemote} from './tv/Remote';
 import { isTV, scanId, TvSignIn, AuthorizeTV } from './tv/Pairing';
 import { supabase } from './supabase';
 import { DEMO, demoFor } from './demo';
@@ -27,6 +30,7 @@ import './refinements.css';
 const API = 'https://api.themoviedb.org/3';
 const IMG = 'https://image.tmdb.org/t/p/';
 // Servidores externos: use apenas fontes que você tenha autorização para incorporar.
+const legacyLG = isTV && needsPhone(navigator.userAgent, Boolean(window.PalmSystem));
 const EMBED_MOVIES = { id: 'embedmovies', name: 'EmbedMovies', movie: 'https://myembed.biz/filme/{id}', series: 'https://myembed.biz/serie/{id}/{season}/{episode}' };
 // BingeAPI: player externo por TMDB. Doramas coreanos usam legenda PT-BR como preferência.
 const BINGE_API = { id: 'bingeapi', name: 'BingeAPI · Doramas', movie: 'https://bingeapi.st/embed/movie/{id}', series: 'https://bingeapi.st/embed/tv/{id}/{season}/{episode}' };
@@ -38,6 +42,15 @@ function load(k, d) { try { return JSON.parse(window.localStorage.getItem(k)) ||
 function save(k, value) { try { window.localStorage.setItem(k, JSON.stringify(value)); } catch (_) { /* armazenamento pode estar indisponível em navegadores de TV */ } }
 function revealFocused(node) {
   if (!node || typeof node.scrollIntoView !== 'function') return;
+  if(isTV && node.closest('.tv-head')){window.scrollTo(0,0);return;}
+  if(isTV && node.closest('.hero')){window.scrollTo(0,0);return;}
+  if(isTV && node.closest('.content') && !node.closest('.nero-tv-panel')){
+    node.scrollIntoView({block:'nearest',inline:'nearest'});
+    const top=node.getBoundingClientRect().top;
+    const limit=(document.querySelector('.tv-head')?.offsetHeight||0)+24;
+    if (top<limit)window.scrollBy(0,top-limit);
+    return;
+  }
   try { node.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) { try { node.scrollIntoView(false); } catch (__) {} }
 }
 const CATS = {
@@ -85,6 +98,7 @@ export default function App() {
 
 function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   const key = (import.meta.env.VITE_TMDB_API_KEY || "").replace(/^COLOQUE.*/, "");
+  useMagicRemote(isTV);
   const [catItems, setCatItems] = useState([]);
   const [fail, setFail] = useState(false);
   const [section, setSection] = useState('home');
@@ -442,7 +456,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
       // Selects e campos de texto precisam manter a navegação nativa do controle.
       if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
 
-      const scope = document.querySelector('.person-backdrop') || document.querySelector('.modal-backdrop') || document.querySelector('.app') || document;
+      const scope = document.querySelector('.tv-sheet') || document.querySelector('.person-backdrop') || document.querySelector('.modal-backdrop') || document.querySelector('.app') || document;
       const selector = 'button:not([disabled]), a[href], select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
       const candidates = Array.prototype.slice.call(scope.querySelectorAll(selector)).filter(node => {
         if (node.hidden || node.getAttribute('aria-hidden') === 'true') return false;
@@ -452,8 +466,9 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
       if (!candidates.length) return;
 
       if (candidates.indexOf(active) === -1) {
-        candidates[0].focus();
-        revealFocused(candidates[0]);
+        const start=(isTV && scope.querySelector('.hero .primary-btn,.tv-choices button,.content .poster-button')) || candidates[0];
+        start.focus();
+        revealFocused(start);
         e.preventDefault();
         return;
       }
@@ -462,11 +477,16 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
       const cx = from.left + from.width / 2;
       const cy = from.top + from.height / 2;
       const horizontal = direction === 'ArrowLeft' || direction === 'ArrowRight';
+      if(isTV && active.closest('.tv-head') && direction==='ArrowDown' && window.scrollY<8){
+        const hero=scope.querySelector('.hero .primary-btn');
+        if(hero){e.preventDefault();hero.focus({preventScroll:true});return;}
+      }
       let best = null;
       let bestScore = Infinity;
 
       candidates.forEach(node => {
         if (node === active) return;
+        if(isTV && horizontal && active.closest('.tv-head') && !node.closest('.tv-head'))return;
         const rect = node.getBoundingClientRect();
         const nx = rect.left + rect.width / 2;
         const ny = rect.top + rect.height / 2;
@@ -478,12 +498,16 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
         if (!inDirection) return;
         const primary = horizontal ? Math.abs(dx) : Math.abs(dy);
         const secondary = horizontal ? Math.abs(dy) : Math.abs(dx);
+        if(isTV && horizontal && active.closest('.track') && node.closest('.track')!==active.closest('.track'))return;
+        if(isTV && horizontal && active.classList.contains('poster-button') && node.classList.contains('favorite-toggle'))return;
+        if(isTV && !horizontal && node.closest('.track') && node.closest('.track')!==active.closest('.track') &&
+          (rect.right<0 || rect.left>window.innerWidth || node.classList.contains('favorite-toggle')))return;
         const score = primary + secondary * 1.65;
         if (score < bestScore) { best = node; bestScore = score; }
       });
 
       if (best) {
-        best.focus();
+        best.focus({preventScroll:true});
         revealFocused(best);
         e.preventDefault();
       }
@@ -513,6 +537,25 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
       return [next, ...old.filter(entry => entry.key !== key)].slice(0, 40);
     });
   }
+
+  const initialTitle = useRef(readTitle(location.search));
+  useEffect(()=>{
+    const ref=initialTitle.current;
+    if(!ref || !key || pairing || recover) return;
+    let alive=true;
+    const before=detailRequest.current;
+    catalogFetch(API+'/'+ref.type+'/'+ref.id+'?api_key='+key+'&language=pt-BR')
+      .then(response=>response.ok ? response.json() : Promise.reject())
+      .then(item=>{
+        if(!alive || before!==detailRequest.current)return;
+        if(item.id!==ref.id)throw new Error();
+        openDetails({...item,media_type:ref.type},ref);
+        const address=new URL(location.href);
+        address.searchParams.delete('titulo');
+        window.history.replaceState(window.history.state,'',address.href);
+      }).catch(()=>{if(alive)setToast('Esse título não foi encontrado.')});
+    return ()=>{alive=false};
+  },[key,pairing,recover]);
 
   async function openDetails(item, resumeOverride = null) {
     if (section==='search') remember(query);
@@ -609,7 +652,10 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
         setSeasonEpisodes(episodes);
         if (episodes.length) {
           const saved = watchHistory.find(entry => entry.key === watchKey(selected) && entry.season === season);
-          const preferredEpisode = episodes.find(ep => ep.episode_number === saved?.episode) || episodes[0];
+          const ref = initialTitle.current;
+          const linked = ref?.type==='tv' && ref.id===selected.id && ref.season===season;
+          if(linked)initialTitle.current=null;
+          const preferredEpisode = (linked && episodes.find(ep=>ep.episode_number===ref.episode)) || episodes.find(ep => ep.episode_number === saved?.episode) || episodes[0];
           setEpisode(preferredEpisode.episode_number);
         }
       })
@@ -724,11 +770,13 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
 
   function removePlayer(id) {
     setPlayers(old => old.filter(p => p.id !== id));
-    if (activePlayer === id) setActivePlayer('');
+    if (activePlayer === id) setActivePlayer(EMBED_MOVIES.id);
   }
 
   const sources = [EMBED_MOVIES,BINGE_API,...portugueseSources,...players];
   const currentSource = sources.find(p=>p.id===activePlayer) || EMBED_MOVIES;
+  const usePhone = legacyLG && selected && currentSource.id===EMBED_MOVIES.id && activePlayer!=='nero';
+  const phoneLink = usePhone && titleLink(selected,season,episode);
   function playerUrl(item) { return sourceUrl(currentSource,item,season,episode); }
   const directUrl = !selected ? '' : activePlayer==='nero' ? openFilm(selected) : playerUrl(selected);
   const direct = activePlayer==='nero' || Boolean(directFormat(directUrl));
@@ -770,6 +818,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
     setCountdown(null);
     if (selected.file || direct) { schedulePlayerScroll(); return; }
     if (seasonsLoading || episodesLoading) {setToast('Aguarde a lista de episódios.');return;}
+    if (usePhone) { startExternal(true);schedulePlayerScroll();return; }
     const ep = seasonEpisodes.find(x=>x.episode_number===episode);
     recordWatch(selected, (selected.media_type==='tv'||selected.first_air_date)
       ? {season,episode,episodeName:ep?.name || 'Episódio '+episode,episodeStill:ep?.still_path ? IMG+'w300'+ep.still_path : ''} : {});
@@ -780,7 +829,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   function fallbackSource() {
     tried.current.add(activePlayer);
     const tv = selected.media_type==='tv' || selected.first_air_date;
-    const next = sources.find(p=>!p.manualOnly && !tried.current.has(p.id) && (tv?p.series:p.movie));
+    const next = sources.find(p=>!(legacyLG && ['embedmovies','mega-dub'].includes(p.id)) && !p.manualOnly && !tried.current.has(p.id) && (tv?p.series:p.movie));
     if (next) { setActivePlayer(next.id); setToast('Tentando '+next.name); }
     else setToast('Sem outra fonte disponível.');
   }
@@ -1170,7 +1219,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   const previewKey = 'nero3:previews:'+(user?.id||'guest');
   const [previews,togglePreviews] = useState(()=>load(previewKey,false));
   const [clip,setClip] = useState('');
-  const canPreview = Boolean(key && !featured.art && window.matchMedia?.('(min-width:761px) and (prefers-reduced-motion:no-preference)').matches && !document.documentElement.classList.contains('nero-webos-tv'));
+  const canPreview = Boolean(!isTV && key && !featured.art && window.matchMedia?.('(min-width:761px) and (prefers-reduced-motion:no-preference)').matches && !document.documentElement.classList.contains('nero-webos-tv'));
   useEffect(()=>{
     let active = true;
     setClip('');
@@ -1234,6 +1283,9 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   const filteredDesktopCommands = desktopCommands.filter(command => `${command.label} ${command.detail}`.toLowerCase().includes(desktopCommandQuery.trim().toLowerCase()));
 
   return <div className={`app${selected || authOpen ? ' has-modal' : ''}`}>
+    {isTV ? <RemoteHeader section={section} go={go} categories={CATS} profile={profile} user={user}
+      login={()=>supabase?displayCode():setAuthOpen(true)} admin={isAdmin} query={query}
+      search={value=>{changeQuery(value);setSection('search')}} releases={loadReleases}/> : <>
     <aside className="desktop-sidebar" aria-label="Navegação desktop">
       <button className="desktop-sidebar-brand" type="button" onClick={() => go('home')} aria-label="NERO CINE — início">
         <span className="brand-mark">N</span><span>NERO<span className="brand-light">CINE</span></span>
@@ -1333,20 +1385,22 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
       </section>
     </div>}
 
+    </>}
     {section==='home' && <section className="hero" onMouseEnter={()=>rot.setPaused(true)} onMouseLeave={()=>rot.setPaused(false)} onFocus={()=>rot.setPaused(true)} onBlur={()=>rot.setPaused(false)}><div className="hero-bg" key={"image-"+featured.id} style={backdrop(featured)?{backgroundImage:`linear-gradient(90deg,#090910 5%,rgba(9,9,16,.78) 45%,rgba(9,9,16,.1)),linear-gradient(0deg,#090910,transparent 55%),url("${backdrop(featured)}")`}:{}}/>
       {clip && previews && !selected && <><iframe className="nero-preview" aria-hidden="true" tabIndex={-1} title="Prévia sem som" src={'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(clip)+'?autoplay=1&mute=1&controls=0&playsinline=1'} allow="autoplay"/><div className="nero-preview-cover"/></>}
-      <div className="hero-content" key={featured.id}>
-        <div className="eyebrow"><Sparkles size={14}/> SEU UNIVERSO DE ENTRETENIMENTO</div>
-        <h1>{titleOf(featured)}</h1>
+      <div className="hero-content" key={isTV?'tv':featured.id}>
+        <div className="eyebrow"><Sparkles size={14}/> {isTV?'EM DESTAQUE':'SEU UNIVERSO DE ENTRETENIMENTO'}</div>
+        <h1 className={isTV && titleOf(featured).length>29?'tv-long':''}>{titleOf(featured)}</h1>
         <p>{featured.overview || 'Descubra histórias incríveis, grandes estreias e mundos que esperam por você.'}</p>
-        <div className="hero-meta">{featured.vote_average>0 && <span className="rating">★ {featured.vote_average.toFixed(1)}</span>}<span>{featured.media_type==='tv'?'Série':'Filme'}</span>{canPreview && <button className="nero-preview-toggle" aria-pressed={previews} onClick={()=>{save(previewKey,!previews);togglePreviews(!previews)}}>{previews?'Desativar prévias':'Ativar prévias'}</button>}</div>
-        <div className="hero-buttons"><button className="primary-btn" onClick={()=>openDetails(featured)}><Play size={18} fill="currentColor"/> Explorar título</button><button className="secondary-btn" onClick={()=>toggleFavorite(featured)}>{isFavorite(featured)?<Check size={18}/>:<Plus size={18}/>} Minha lista</button></div>
+        <div className="hero-meta">{isTV&&<span>{(featured.release_date||featured.first_air_date||'').slice(0,4)}</span>}{featured.vote_average>0 && <span className="rating">★ {featured.vote_average.toFixed(1)}</span>}<span>{featured.media_type==='tv'?'Série':'Filme'}</span>{canPreview && <button className="nero-preview-toggle" aria-pressed={previews} onClick={()=>{save(previewKey,!previews);togglePreviews(!previews)}}>{previews?'Desativar prévias':'Ativar prévias'}</button>}</div>
+        <div className="hero-buttons"><button className="primary-btn" onClick={()=>openDetails(featured)}><Play size={18} fill="currentColor"/> {isTV?'Ver detalhes':'Explorar título'}</button><button className="secondary-btn" onClick={()=>toggleFavorite(featured)}>{isFavorite(featured)?<Check size={18}/>:<Plus size={18}/>} Minha lista</button></div>
       </div>
+      {isTV && <div className="tv-guide"><span>↑ ↓ ← →</span> Navegar <span>OK</span> Selecionar <span>?</span> Smart Magic</div>}
       <div className="dots">{slides.map((m,n)=><button key={m.id} aria-label={`Destaque ${n+1}: ${titleOf(m)}`} className={n===rot.i?'on':''} onClick={()=>rot.setI(n)}/>)}</div>
     </section>}
 
     <main className="content">
-      {section==='home' && <section className="desktop-command-center">
+      {!isTV && section==='home' && <section className="desktop-command-center">
         <div className="desktop-command-center-head">
           <div><span className="eyebrow"><Sparkles size={13}/> CENTRAL DE CINEMA</span><h2>O que vamos assistir hoje?</h2><p>Descubra histórias, organize sua lista e encontre sua próxima sessão.</p></div>
           <div className="desktop-session-badge"><span className="session-pulse"/><div><b>Sua sessão está pronta</b><small>{!key||fail?'Catálogo em modo demonstração':trending.length?'Catálogo conectado à TMDB':'Carregando catálogo…'}</small></div></div>
@@ -1493,7 +1547,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
             <span className="player-server-select">
               <select value={activePlayer} onChange={e=>{tried.current.clear();setActivePlayer(e.target.value);setCountdown(null)}}>
                 <option value="nero">{openFilm(selected) ? 'Nero Player · HLS' : 'Nero Player · Arquivo ou link'}</option>
-                <option value={EMBED_MOVIES.id}>{EMBED_MOVIES.name} · padrão</option>
+                <option value={EMBED_MOVIES.id}>{EMBED_MOVIES.name}{legacyLG?' (celular)':' · padrão'}</option>
                 <option value={BINGE_API.id}>{BINGE_API.name}</option>
                 {portugueseSources.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
                 {players.map(p=><option disabled={Boolean((selected.media_type==="tv"||selected.first_air_date) && !p.series)} key={p.id} value={p.id}>{p.name}</option>)}
@@ -1503,14 +1557,21 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
           </label>
           {(selected.media_type==='tv' || selected.first_air_date) && <><div className="selected-episode-label">Selecionado: T{String(season).padStart(2,'0')} · E{String(episode).padStart(2,'0')}</div><button type="button" className="next-episode-btn" onClick={playNextEpisode}><SkipForward size={15}/> Próximo episódio</button></>}
         </div>
-        {direct ? directPlayer : !externalStarted ? <button className="primary-btn" onClick={beginExternal}><Play size={16}/>Abrir player</button> : <EmbedPlayer sourceId={currentSource.id} onFailure={fallbackSource}
+        {direct ? directPlayer : !externalStarted ? <button className="primary-btn" onClick={beginExternal}><Play size={16}/>Abrir player</button> : usePhone ?
+          <div className="tv-transfer">
+            {phoneLink && <QRCodeSVG value={phoneLink} size={216} level="M" includeMargin/>}
+            <div><h3>EmbedMovies pelo celular</h3>
+              <p>Esta LG exibe um blog no lugar do vídeo. {phoneLink ? "Leia o QR Code para abrir o mesmo título no celular." : "Abra o título no celular."} Para assistir na TV, use o espelhamento de tela do celular, se disponível.</p>
+              <button className="primary-btn" onClick={fallbackSource}>Testar outra fonte nesta TV</button>
+            </div>
+          </div> : <EmbedPlayer sourceId={currentSource.id} onFailure={fallbackSource}
           key={`${activePlayer}-${playerUrl(selected)}`}
           src={playerUrl(selected)}
           title={titleOf(selected)}
           subtitle={(selected.media_type==='tv' || selected.first_air_date) ? `Temporada ${season} · Episódio ${episode}` : 'Filme'}
           serverName={currentSource.name}
         />}
-        {((externalStarted && !direct) || countdown!==null) && <div className="nero-pills">
+        {((externalStarted && !direct && !usePhone) || countdown!==null) && <div className="nero-pills">
           {countdown===null ? <button onClick={()=>{startExternal(false);handleVideoEnded()}}>Marcar como concluído</button>
             : <><span role="status">Próximo episódio em {countdown}s</span><button onClick={()=>setCountdown(null)}>Cancelar</button></>}
         </div>}
@@ -1564,7 +1625,7 @@ function PlatformNoveltyCard({ item }) {
 }
 
 function MovieCard({item,onOpen,favorite,onFavorite,rank,upcoming}) {
-  return <article className="movie-card" onPointerMove={tilt} onPointerLeave={untilt}>
+  return <article className="movie-card" onPointerMove={isTV?undefined:tilt} onPointerLeave={isTV?undefined:untilt}>
     <button className="poster-button" aria-label={titleOf(item)} onClick={()=>onOpen(item)}>
       {upcoming && <span className="nero-rank">{item.release_date.slice(5).split('-').reverse().join('/')}</span>}
       {rank && <span className="nero-rank">{rank}</span>}

@@ -1,0 +1,92 @@
+/* webOS 5 does not support flex gap, inset, aspect-ratio or clamp. */
+html.nero-webos-tv{--tv-pad:4.4vw;--tv-violet:#c2a1ff;--tv-base:#090910;scroll-behavior:auto}
+html.nero-webos-tv body{background:#090910;font-family:Arial,sans-serif}
+html.nero-webos-tv .app{max-width:none;padding:0;background:#090910}
+.tv-head,.tv-head nav,.tv-head button,.tv-find,.tv-tip,.tv-sheet button,.tv-guide{display:flex;align-items:center}
+.tv-head{position:sticky;top:0;z-index:24;height:5.55vw;padding:0 var(--tv-pad);background:#090910;border-bottom:1px solid #ffffff12}
+.tv-head nav{flex:1;justify-content:center}
+.tv-head button,.tv-sheet button,.tv-find button{color:#c7c5d8;font:600 1.12vw Arial;background:transparent;border:none;justify-content:center;padding:0 .88vw;min-width:3vw;height:3vw;white-space:nowrap;border-radius:.85vw;cursor:pointer}
+.tv-head button+button{margin-left:.33vw}
+.tv-head button[aria-current=page]{background:#291d42;color:#e5d6ff}
+.tv-head button svg,.tv-sheet button svg,.tv-find svg{width:1.45vw;height:1.45vw}
+.tv-head nav button svg,.tv-head .tv-user svg:not(:last-child){margin-right:.42vw}
+.tv-head nav button svg{color:#bf98ff}
+.tv-head .tv-logo{padding:0;font-size:1.52vw;letter-spacing:-.055vw;font-weight:900;color:white}
+.tv-logo b{color:#bc92ff;margin-left:.24vw}
+.tv-logo .brand-mark{display:grid;place-items:center;background:linear-gradient(145deg,#bc96ff,#7532eb);border-radius:.65vw;width:2.52vw;height:2.52vw;color:white;font:bold 1.85vw Arial;margin-right:.72vw}
+.tv-head .tv-user{background:#231b35;color:white;border-radius:2vw;border:1px solid #ac83ff55;padding:0 .65vw}
+.tv-head .tv-user img{border-radius:50%;width:2.42vw;height:2.42vw;margin:0 -.36vw;object-fit:cover}
+.tv-head button:hover,.tv-sheet button:hover,.tv-find button:hover{background:#493075;color:white}
+.tv-find{margin:1.8vw var(--tv-pad) 0;padding:.65vw 1.3vw;border:1px solid #67429b;background:#161221;border-radius:.85vw}
+.tv-find input{flex:1;min-width:0;background:transparent;border:none;padding:.7vw;color:white;font-size:1.35vw;margin:0 1vw}
+.tv-shade{position:fixed;top:0;bottom:0;left:0;right:0;background:rgba(3,2,10,.82);z-index:90;display:grid;place-items:center}
+.tv-sheet{position:relative;width:62vw;max-height:88vh;overflow:auto;background:linear-gradient(140deg,#211837,#100f1a 65%);border:1px solid #594277;border-radius:1.4vw;padding:2.25vw 2.65vw;box-shadow:0 1vw 5vw #0008}
+.tv-sheet h2{font-size:2.1vw;margin:0 0 1.7vw}
+.tv-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:1vw}
+.tv-sheet button{font-size:1.22vw;height:3.6vw;background:#ffffff0e;color:white}
+.tv-sheet .tv-dismiss{position:absolute;top:1.8vw;right:2vw;border-radius:50%;height:3vw}
+.tv-tip{border-top:1px solid #ffffff18;padding:.94vw 0;font-size:1.28vw}
+.tv-tip svg{flex:0 0 2vw;height:2vw;color:var(--tv-violet);margin-right:1.6vw}
+.tv-tip p{color:#cdc9dc;margin:.32vw 0 0;line-height:1.4;font-size:1.12vw}
+html.nero-webos-tv .hero{position:relative;overflow:hidden;box-sizing:border-box;display:flex;align-items:center;min-height:30.6vw;height:auto;padding:2.2vw var(--tv-pad) 4vw;margin:0;border:none;border-radius:0;background:var(--tv-base)}
+html.nero-webos-tv .hero-bg{position:absolute;top:0;bottom:0;left:0;right:0;background-size:cover,cover,79% auto;background-position:center,center,right 32%;background-repeat:no-repeat}
+html.nero-webos-tv .hero::after{content:"";position:absolute;left:0;right:0;top:0;bottom:0;background:linear-gradient(90deg,#090910 0%,#090910f7 20%,#09091000 63%),linear-gradient(0deg,#090910,transparent 23%);pointer-events:none}
+html.nero-webos-tv .hero-content{max-width:49vw;width:49vw;z-index:2;display:flex;flex-direction:column;align-items:flex-start}
+html.nero-webos-tv .hero-content .eyebrow{display:flex;align-items:center;color:#c6a3ff;letter-spacing:.19vw;font:700 .94vw Arial}
+html.nero-webos-tv .hero-content .eyebrow svg{margin-right:.56vw;width:1.1vw;height:1.1vw}
+html.nero-webos-tv .hero h1{font:bold 4.1vw/1.02 Arial;letter-spacing:-.17vw;margin:.9vw 0;max-width:100%;color:#fff;text-shadow:0 .2vw 1.4vw #0009;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+html.nero-webos-tv .hero h1.tv-long{font-size:3.15vw}
+html.nero-webos-tv .hero p{order:3;max-width:38vw;color:#e1dfeb;font-size:1.19vw;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin:.84vw 0 1.4vw}
+html.nero-webos-tv .hero-meta{order:2;font-size:1.07vw;line-height:1.35;margin:0;color:#ece8f4}
+html.nero-webos-tv .hero-meta span{font-size:inherit}
+html.nero-webos-tv .hero-meta span+span{margin-left:1.1vw}
+html.nero-webos-tv .hero-meta .rating{color:#ffda82}
+html.nero-webos-tv .hero-buttons{order:4;margin:0}
+html.nero-webos-tv .hero-buttons button{height:3.45vw;padding:0 1.52vw;font-size:1.19vw;border-radius:.82vw}
+html.nero-webos-tv .hero-buttons svg{height:1.23vw;width:1.23vw;margin-right:.56vw}
+html.nero-webos-tv .hero-buttons .primary-btn{background:#9860fa;color:white;box-shadow:0 .5vw 2vw #7132bf44}
+html.nero-webos-tv .hero .dots{position:absolute;display:flex;left:auto;right:var(--tv-pad);bottom:1vw;top:auto;transform:none;z-index:3;margin:0}
+html.nero-webos-tv .hero .dots button{width:2vw;height:2.2vw;background:none;padding:0;margin:0;border:0;border-radius:8px;display:grid;place-items:center}
+html.nero-webos-tv .hero .dots button:before{content:"";width:.53vw;height:.53vw;border-radius:1vw;background:#ffffff70}
+html.nero-webos-tv .hero .dots button.on:before{width:1.65vw;background:#bb94ff}
+.tv-guide{position:absolute;bottom:1.4vw;left:var(--tv-pad);z-index:3;color:#b8b3ca;font-size:.96vw}
+.tv-guide span{padding:.09vw .42vw;min-width:1.26vw;border:1px solid #ffffff35;text-align:center;color:#eeeaf8;border-radius:.33vw;margin-right:.44vw;font-weight:bold}
+.tv-guide span+span{margin-left:1.15vw}
+html.nero-webos-tv .content{padding:1.35vw var(--tv-pad) 4vw}
+html.nero-webos-tv .row{margin:0 0 2.4vw}
+html.nero-webos-tv .row-head{margin:0 0 .45vw;display:flex;justify-content:space-between;align-items:center}
+html.nero-webos-tv .row-head h2,html.nero-webos-tv .section-heading h2{font:bold 1.65vw Arial;letter-spacing:-.055vw;margin:0}
+html.nero-webos-tv .row-head button{width:2.5vw;height:2.5vw;border-radius:50%;font:normal 2vw/1 Arial;border:1px solid #ffffff22;background:#191624;color:white;margin-left:.55vw}
+html.nero-webos-tv .track{display:grid;grid-auto-flow:column;grid-auto-columns:14vw;grid-gap:1.15vw;overflow-x:auto;overflow-y:hidden;padding:.64vw;margin:0 -.64vw;scroll-snap-type:none}
+html.nero-webos-tv .track::-webkit-scrollbar{display:none}
+html.nero-webos-tv .movie-grid{grid-template-columns:repeat(6,minmax(0,1fr));grid-gap:1.8vw 1.25vw}
+html.nero-webos-tv .movie-card .poster-button{border-radius:.9vw}
+html.nero-webos-tv .card-info b{font-size:1.09vw}
+html.nero-webos-tv .card-info span{font-size:.96vw}
+html.nero-webos-tv .favorite-toggle{width:2.56vw;height:2.56vw;border-radius:50%;background:#090910cc}
+html.nero-webos-tv .movie-card:hover .nero-synopsis,html.nero-webos-tv .movie-card:focus-within .nero-synopsis{display:none}
+html.nero-webos-tv .watch-row .track{grid-auto-columns:27vw}
+html.nero-webos-tv .watch-row .watch-card{border-radius:.9vw}
+html.nero-webos-tv .watch-row .watch-thumb{flex:0 0 10vw;width:10vw;height:5.63vw;margin-right:.85vw}
+html.nero-webos-tv .watch-card-copy b{font-size:1.13vw}
+html.nero-webos-tv .watch-card-copy small{font-size:.98vw}
+html.nero-webos-tv .watch-card-main{padding:.7vw}
+html.nero-webos-tv .detail-modal{max-width:90vw;border-radius:1.3vw}
+html.nero-webos-tv .detail-body{padding:2vw 3vw}
+html.nero-webos-tv .detail-body p,html.nero-webos-tv .detail-copy p{font-size:1.15vw;line-height:1.5}
+html.nero-webos-tv .detail-modal button,html.nero-webos-tv .detail-modal select{min-height:2.7vw;font-size:1.05vw}
+html.nero-webos-tv .player-server-select select{max-width:80vw}
+html.nero-webos-tv .app button:focus,html.nero-webos-tv .app a:focus,html.nero-webos-tv .app input:focus,html.nero-webos-tv .app select:focus{outline:3px solid white;outline-offset:3px;box-shadow:0 0 0 6px #995bfe,0 0 22px #864cf780}
+html.nero-webos-tv .app .watch-card-main:focus{outline-offset:-4px;background:#34234b}
+html.nero-webos-tv .app .tv-head button:focus,html.nero-webos-tv .app .tv-sheet button:focus,html.nero-webos-tv .app .hero-buttons button:focus{background:white;color:#171125}
+html.nero-webos-tv .app .tv-head button:focus svg{color:#6226be}
+html.nero-webos-tv .app .movie-card .poster-button:focus{outline:none;box-shadow:0 0 0 3px white,0 0 0 6px #995bfe}
+html.nero-webos-tv .app .modal-backdrop,html.nero-webos-tv .person-backdrop,html.nero-webos-tv .poster-button img,html.nero-webos-tv .poster-placeholder,html.nero-webos-tv .video-frame iframe,html.nero-webos-tv .video-frame video,html.nero-webos-tv .video-frame canvas,html.nero-webos-tv .embed-player-screen iframe,html.nero-webos-tv .poster-overlay,html.nero-webos-tv .detail-image,html.nero-webos-tv .nero-tv-screen iframe,html.nero-webos-tv .nero-tv-screen video{top:0;right:0;bottom:0;left:0}
+@media(max-width:1280px){html.nero-webos-tv .tv-head button{font-size:1.25vw}html.nero-webos-tv .hero p{font-size:1.32vw}html.nero-webos-tv .track{padding:9px;margin:0 -9px}}
+
+html.nero-webos-tv::-webkit-scrollbar{display:none}
+html.nero-webos-tv .row-head button{min-height:2.7vw;width:2.7vw;height:2.7vw;padding:0}
+.tv-transfer{display:flex;align-items:center;padding:2vw;border-radius:1.4vw;border:1px solid #553983;background:linear-gradient(120deg,#231640,#100e1e);color:#fff}
+.tv-transfer svg{flex:none;width:16vw;height:16vw;margin-right:2.4vw;border-radius:.8vw;background:white}
+.tv-transfer h3{font-size:1.85vw;margin:0}
+.tv-transfer p{font-size:1.32vw;color:#e2d9f6;line-height:1.45;margin:1vw 0 1.5vw}
