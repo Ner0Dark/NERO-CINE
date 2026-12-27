@@ -32,3 +32,18 @@ test('intercala alternativas e mantém a grade se um serviço cair',async t=>{
  const streams=await resolveLive(rows[0].liveIds,signal);
  assert.deepEqual(streams.map(s=>s.name),['IPTV Nexus','GuiRepo','IPTV Nexus','GuiRepo']);
 });
+
+test('consulta alternativa verificada sem aceitar links que dependem de cabeçalhos especiais',async t=>{
+ const requests=[];
+ t.mock.method(globalThis,'fetch',async url=>{
+  requests.push(url);
+  return {ok:true,json:async()=>({streams:[
+   {url:'https://a.example/a.m3u8',behaviorHints:{proxyHeaders:{}}},
+   {url:'https://a.example/b.m3u8',behaviorHints:{notWebReady:true}},
+   {url:'https://a.example/c.m3u8'}
+  ]})};
+ });
+ const links=await resolveLive(['iptv:TVExemplo.br','iptv:../../x.br'],new AbortController().signal);
+ assert.deepEqual(requests,['https://ip-tv.hatip.dev/stream/tv/iptv%3ATVExemplo.br.json']);
+ assert.deepEqual(links.map(x=>x.url),['https://a.example/c.m3u8']);
+});

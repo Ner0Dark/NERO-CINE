@@ -34,7 +34,7 @@ export function channelKey(c){
   const name=simplify(cleanTitle(c.name)).replace(/[^a-z0-9+]/g,'');
   return ({tvgazeta:'gazeta',tvcancaonova:'cancaonova',tvfutura:'canalfutura',aparecida:'tvaparecida'})[name]||name;
 }
-export function combineChannels(live,brasil,hidden=[],saved=[]){
+export function combineChannels(live,brasil,hidden=[],saved=[],backups={}){
   const byName=new Map(),byId=new Map();
   const items=live.map(c=>({...c,extra:[]}));
   for(const row of items){
@@ -53,7 +53,12 @@ export function combineChannels(live,brasil,hidden=[],saved=[]){
     match.extra.push({name:'IPTV-org Brasil',url:c.url,alias:c.id});
     if(saved.includes(c.id))separate.push(c);
   }
-  return [...items.filter(c=>!hidden.includes(c.id)),...separate];
+  return [...items.filter(c=>!hidden.includes(c.id)),...separate].map(c=>{
+    const ref=backups[c.id];
+    if(!ref || ref!=='iptv:'+(c.tvgId||'').split('@')[0] || hidden.includes(c.id))return c;
+    const extra=c.extra || (c.url?[{url:c.url,name:'IPTV-org Brasil'}]:[]);
+    return {...c,sourceType:'stremio',liveIds:[ref,...(c.liveIds||[])],extra};
+  });
 }
 // Não grava a URL nem tokens temporários do sinal no aparelho.
 export function signalKey(url){

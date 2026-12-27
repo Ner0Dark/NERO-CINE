@@ -1,4 +1,6 @@
 export const liveProvider='Stremio';
+// Usado apenas para as correspondências de canal verificadas na revisão.
+const recovery={name:'IPTV',host:'https://ip-tv.hatip.dev',type:'tv',id:/^iptv:[A-Za-z0-9_-]{1,90}\.br$/};
 const services=[
   {name:'IPTV Nexus',host:'https://dearbulut.github.io/iptv/stremio',type:'tv',id:/^nexus-[\w.-]+$/,page:n=>'/catalog/tv/nexus-country/genre=Brazil'+(n?'&skip='+n:'')+'.json'},
   {name:'GuiRepo',host:'https://guirepo-tv-addon.guirepo.workers.dev',type:'channel',id:/^grtv:ch:[\w.-]+$/,page:n=>'/catalog/channel/grtv-canais'+(n?'/skip='+n:'')+'.json'},
@@ -46,6 +48,7 @@ export async function publicTV(slug,signal){
   return service;
 }
 function identify(id){
+  if(recovery.id.test(id))return recovery;
   return id.startsWith('ext:')?extensions.get(id.split(':')[1]):services.find(s=>s.id.test(id));
 }
 export function channelRows(metas) {
@@ -112,7 +115,8 @@ export async function resolveLive(ids,signal){
     if(!service||!service.id.test(id))return [];
     try{
       const result=await query(service,'/stream/'+service.type+'/'+encodeURIComponent(id.slice(service.prefix?.length||0))+'.json',signal);
-      return liveUrls(result.streams).map(url=>({url,name:service.name}));
+      const streams=service===recovery ? result.streams?.filter(s=>!s?.behaviorHints?.proxyHeaders && !s?.behaviorHints?.notWebReady) : result.streams;
+      return liveUrls(streams).map(url=>({url,name:service.name}));
     }catch{return []}
   }));
   // Intercala as fontes para tentar outro fornecedor já na segunda tentativa.

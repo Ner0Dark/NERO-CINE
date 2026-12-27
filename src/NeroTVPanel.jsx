@@ -221,7 +221,7 @@ export function NeroTVPanel({owner,config}) {
   const healthKey=favKey+'-health';
   const [health,mark]=useState(()=>recentHealth(safeLoad(healthKey,{})));
   const grade=useMemo(()=>{
-    const rows=combineChannels(live,brasil,config?.hidden||[],[...favorites,...history,selectedId]);
+    const rows=combineChannels(live,brasil,config?.hidden||[],[...favorites,...history,selectedId],tested.backups);
     return [...rows,...officialChannels,...network,...channels];
   },[live,network,brasil,channels,config,favorites,history,selectedId]);
   const recent=useMemo(()=>history.map(id=>grade.find(c=>c.id===id)).filter(Boolean),[history,grade]);
@@ -235,7 +235,7 @@ export function NeroTVPanel({owner,config}) {
       deadline=setTimeout(()=>controller.abort(),30000);
       try{
         const data=await loadGuide(controller.signal);
-        if(alive){setAutomatic(data);reportGuide('Guia automático · BrazilTVEPG')}
+        if(alive){setAutomatic(data);reportGuide('Guia automático atualizado')}
       }catch{if(alive)reportGuide('Guia automático indisponível. Você pode importar um XMLTV.')}
       finally{clearTimeout(deadline)}
     }
@@ -436,7 +436,7 @@ export function NeroTVPanel({owner,config}) {
         originalUrl:ch.url, url:ch.url.replace(/^http:/i,'https:')
       })),setBrasil)
     ]);
-    if (failures.length) setApiError('Não foi possível atualizar '+failures.join(' e ')+'. As demais fontes continuam disponíveis.');
+    if (failures.length) setApiError('Alguns canais não puderam ser atualizados. Tente novamente mais tarde.');
     setApiLoading(false);
   }
 
@@ -646,7 +646,7 @@ export function NeroTVPanel({owner,config}) {
         if (!cancelled) {
           if (timeoutId) window.clearTimeout(timeoutId);
           setPlayerStatus('error');
-          setPlayerError(error.message || 'Não foi possível carregar o suporte HLS.');
+          setPlayerError('Não foi possível carregar o suporte HLS.');
         }
       });
     }
@@ -747,7 +747,7 @@ export function NeroTVPanel({owner,config}) {
         {drawer==='filters' && <div className="tv-drawer">
           <label>Categoria<select value={category} onChange={e=>setCategory(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
           <label>Fonte<select value={provider} onChange={e=>setProvider(e.target.value)}>
-            <option value="">Todas as fontes</option>{Array.from(new Set(grade.map(c=>c.provider||'Minhas listas'))).map(p=><option key={p}>{p}</option>)}
+            <option value="">Todas as fontes</option>{Array.from(new Set(grade.map(c=>c.provider||'Minhas listas'))).map((p,i)=><option key={p} value={p}>{p==='Minhas listas'?p:'Lista '+(i+1)}</option>)}
           </select></label>
           <label><input type="checkbox" checked={verified} onChange={e=>onlyVerified(e.target.checked)}/> Com imagem no último teste</label>
           <button onClick={()=>{onlyVerified(false);setProvider('');setCategory('Todos')}}>Limpar filtros</button>
@@ -784,9 +784,9 @@ export function NeroTVPanel({owner,config}) {
         {selected && !selected.embed && <StreamQuality engine={qualityEngine}/>}
         {selected && <div className="nero-pills"><button onClick={retryPlayback}>Recarregar canal</button>
           {selected.originalUrl?.startsWith('http:') && <span>Fonte HTTP. Tentando a versão segura HTTPS.</span>}
-          {signals.length>0 && <span>{signals[signalIndex]?.name} · Sinal {signalIndex+1} de {signals.length}</span>}
+          {signals.length>0 && <span>Sinal {signalIndex+1} de {signals.length}</span>}
           {signals.length>1 && <button type="button" className="nero-tv-primary" onClick={()=>switchSignal((signalIndex+1)%signals.length)}>Trocar sinal</button>}
-          {selected.provider==='IPTV-org Brasil' && <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener noreferrer">IPTV-org Brasil</a>}
+          {selected.provider==='IPTV-org Brasil' && <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener noreferrer">Créditos da lista</a>}
           {playerError && officialPages[selected.id] && <a href={officialPages[selected.id]} target="_blank" rel="noopener noreferrer">Site da emissora</a>}
           {selected.embed && <a href={selected.embed} target="_blank" rel="noopener noreferrer">Abrir na fonte</a>}</div>}
         <div className="nc-switch"><button onClick={()=>step(-1)}>‹ Anterior</button>

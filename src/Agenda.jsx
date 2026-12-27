@@ -33,7 +33,7 @@ export function Agenda(){
       <><div className="nc-events">{list.map(game=><article key={game.id} tabIndex={0}>
         <span className={game.live?'is-live':''}>{[game.live?'● Ao vivo':game.day,game.time].filter(Boolean).join(' · ')||'Hoje'}</span>
         <b>{game.title}</b></article>)}</div>
-      <small>Horários do GuiRepo · Consulte os canais de esportes abaixo.</small></>:
+      <small>Consulte os canais de esportes abaixo.</small></>:
       <p role="status">{list?'Sem partidas informadas.':'Consultando a agenda…'}</p>)}
   </details>;
 }

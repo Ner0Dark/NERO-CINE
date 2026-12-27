@@ -31,3 +31,13 @@ test('prioriza o sinal testado, respeita a escolha local e evita URLs repetidas'
  assert.deepEqual(prioritize([a,b],[c],[c.name,1],{name:'a',host:'a.example'}),[a,c,b]);
  assert.deepEqual(prioritize([],[c]),[c]);
 });
+
+test('ativa a alternativa só quando o identificador da emissora também confere',()=>{
+ const c={id:'br-42',name:'TV Exemplo',tvgId:'TVExemplo.br@SD',url:'https://example.org/original.m3u8'};
+ const run=ref=>combineChannels([], [c], [], [], {[c.id]:ref})[0];
+ assert.deepEqual(run('iptv:Outra.br'),c);
+ const item=run('iptv:TVExemplo.br');
+ assert.deepEqual(item.liveIds,['iptv:TVExemplo.br']);
+ assert.equal(item.extra[0].url,c.url);
+ assert.equal(item.id,c.id);
+});
