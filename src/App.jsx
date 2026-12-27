@@ -792,11 +792,11 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
     }
   }
 
-  function beginExternal() {
+  function beginExternal(event,requested) {
     setCountdown(null);
     if (selected.file || direct) { schedulePlayerScroll(); return; }
     if (seasonsLoading || episodesLoading) {setToast('Aguarde a lista de episódios.');return;}
-    if (addon) { startExternal(true);schedulePlayerScroll();return; }
+    if (requested ? requested==='anime'||requested===fenix.id : addon) { startExternal(true);schedulePlayerScroll();return; }
     const ep = seasonEpisodes.find(x=>x.episode_number===episode);
     recordWatch(selected, (selected.media_type==='tv'||selected.first_air_date)
       ? {season,episode,episodeName:ep?.name || 'Episódio '+episode,episodeStill:ep?.still_path ? IMG+'w300'+ep.still_path : ''} : {});
@@ -1509,11 +1509,8 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
         <section className="player-section" ref={playerSectionRef} aria-label="Central de players">
         <h3 className="trailer-heading"><Play size={17}/> Central de players</h3>
         <PlayerHub sources={sources} active={activePlayer} anime={animeTitle}
-          change={id=>{tried.current.clear();setActivePlayer(id);setCountdown(null)}}/>
-        <div className="player-toolbar">
-          {(selected.media_type==='tv' || selected.first_air_date) && <><div className="selected-episode-label">Selecionado: T{String(season).padStart(2,'0')} · E{String(episode).padStart(2,'0')}</div><button type="button" className="next-episode-btn" onClick={playNextEpisode}><SkipForward size={15}/> Próximo episódio</button></>}
-        </div>
-        {direct ? directPlayer : !externalStarted ? <button className="primary-btn" onClick={beginExternal}><Play size={16}/>Abrir player</button> : addon ?
+          change={id=>{tried.current.clear();setActivePlayer(id);beginExternal(null,id)}}/>
+        {direct ? directPlayer : !externalStarted ? null : addon ?
           <AddonPlayer anime={activePlayer==='anime'} key={[activePlayer,selected.id,season,episode].join(':')} provider={addon} item={linkedItem}
             season={season} episode={episode}
             initialTime={savedVideo?.progress || 0} onProgress={handleVideoProgress} onEnded={handleVideoEnded}
@@ -1526,13 +1523,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
           subtitle={(selected.media_type==='tv' || selected.first_air_date) ? `Temporada ${season} · Episódio ${episode}` : 'Filme'}
           serverName={currentSource.name}
         />}
-        {((externalStarted && !direct && !addon) || countdown!==null) && <div className="nero-pills">
-          {countdown===null ? <button onClick={()=>{startExternal(false);handleVideoEnded()}}>Marcar como concluído</button>
-            : <><span role="status">Próximo episódio em {countdown}s</span><button onClick={()=>setCountdown(null)}>Cancelar</button></>}
-        </div>}
-        <p className="player-disclaimer">{direct
-          ? (openFilm(selected) ? 'Big Buck Bunny © Blender Foundation · CC BY 3.0 · HLS de demonstração Mux. ' : '') + 'A transmissão depende da fonte. A saída 1080p ou 4K ajusta a imagem na GPU do aparelho.'
-          : 'Áudio, legendas e resolução dependem do servidor.'}</p>
+        {countdown!==null && <div className="nero-pills"><span role="status">Próximo episódio em {countdown}s</span><button onClick={()=>setCountdown(null)}>Cancelar</button></div>}
         </section></>
         <h3 className="trailer-heading"><Play size={17}/> Trailer / prévia</h3>
         {trailer ? <div className="video-frame"><iframe src={`https://www.youtube-nocookie.com/embed/${trailer}`} title="Trailer" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen/></div> : <div className="empty trailer-empty">Trailer não disponível para este título.</div>}</>}

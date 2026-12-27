@@ -5,6 +5,7 @@ import './style.css';
 import App from './App.jsx';
 import './tv/screen.css';
 import './hub.css';
+import './explore.css';
 
 class Guard extends React.Component {
   state = {};

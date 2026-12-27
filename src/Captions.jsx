@@ -40,10 +40,12 @@ export function LocalCaptions({video}){
       notify(file.name);
     }catch{notify('Não foi possível ler essa legenda. Use SRT ou WebVTT em UTF-8.')}
   }
-  return <div className="nero-pills">
-    <input type="file" hidden ref={filePicker} accept=".vtt,.srt" onChange={open}/>
-    <button onClick={()=>filePicker.current.click()}>Adicionar legenda · SRT / VTT</button>
-    {message && <span role="status">{message}</span>}
-    {track.current && message && <button onClick={clear}>Desativar legenda local</button>}
-  </div>
+  return <>
+    <input type="file" style={{display:'none'}} ref={filePicker} accept=".vtt,.srt" onChange={open}/>
+    <select aria-label="Legenda local" value="" onChange={e=>e.target.value==='file'?filePicker.current.click():clear()}>
+      <option disabled value="">{message||'Legenda local'}</option>
+      <option value="file">Abrir SRT ou VTT</option>
+      {track.current && message && <option value="off">Desativar legenda</option>}
+    </select>
+  </>
 }

@@ -2,7 +2,7 @@ import {LocalCaptions} from './Captions';
 import {directFormat} from './direct';
 import {StreamQuality} from './StreamQuality';
 import React, { useEffect, useRef, useState } from 'react';
-import { Cast, Rewind, FastForward } from 'lucide-react';
+import { Cast, PictureInPicture2 } from 'lucide-react';
 
 const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
 // Upscale espacial por interpolação bicúbica e nitidez limitada pelo contraste local.
@@ -80,7 +80,7 @@ export function Player({ src, nativeMedia=false, onSourceFailure, onSourceReady,
     return ()=>media.removeEventListener('timeupdate',update);
   },[src]);
   const [erro, setErro] = useState('');
-  const [playbackRate, setPlaybackRate] = useState(1);
+
   const [castMessage, setCastMessage] = useState('');
   const [subtitleTracks, setSubtitleTracks] = useState([]);
   const [audioTracks, setAudioTracks] = useState([]);
@@ -258,12 +258,6 @@ export function Player({ src, nativeMedia=false, onSourceFailure, onSourceReady,
     }
   }
 
-  function changePlaybackRate(value) {
-    const next = Number(value);
-    setPlaybackRate(next);
-    if (video.current) video.current.playbackRate = next;
-  }
-
   return <>
     <div className="video-frame up" ref={box}>
       <video
@@ -280,7 +274,7 @@ export function Player({ src, nativeMedia=false, onSourceFailure, onSourceReady,
         onLoadedMetadata={event => {
           onSourceReady?.(event.target.videoWidth,event.target.videoHeight);
           if (event.target.videoWidth && event.target.videoHeight) setSize([event.target.videoWidth, event.target.videoHeight]);
-          event.target.playbackRate = playbackRate;
+
           const textTracks = event.target.textTracks ? Array.from(event.target.textTracks).filter(t=>['captions','subtitles'].includes(t.kind)) : [];
           const audio = event.target.audioTracks ? Array.from(event.target.audioTracks) : [];
           setSubtitleTracks(textTracks.map((track,index)=>({ index, label:track.label || track.language || `Legenda ${index+1}`, language:track.language || '' })));
@@ -337,7 +331,7 @@ export function Player({ src, nativeMedia=false, onSourceFailure, onSourceReady,
       </>}
     </div>
     {introEnd>time && <button className="primary-btn" onClick={()=>{video.current.currentTime=introEnd}}>Pular abertura</button>}
-    {!enhanced && <LocalCaptions video={video}/>}
+
     <StreamQuality engine={engine}/>
     {engine && engine.audioTracks.length>1 && <div className="up-extended-controls">
       <label>Áudio da transmissão<select defaultValue={engine.audioTrack} onChange={e=>{engine.audioTrack=Number(e.target.value);}}>
@@ -345,20 +339,17 @@ export function Player({ src, nativeMedia=false, onSourceFailure, onSourceReady,
       </select></label>
     </div>}
     <div className="up-extended-controls">
-      {nativeMedia && <button type="button" onClick={toggle}>{play?'Pausar':'Reproduzir'}</button>}
-      <button type="button" onClick={()=>{if(video.current) video.current.currentTime=Math.max(0,video.current.currentTime-10);}} title="Voltar 10 segundos"><Rewind size={15}/> -10s</button>
-      <button type="button" onClick={()=>{if(video.current) video.current.currentTime=Math.min(video.current.duration||Infinity,video.current.currentTime+10);}} title="Avançar 10 segundos"><FastForward size={15}/> +10s</button>
-      <label>Velocidade<select value={playbackRate} onChange={event=>changePlaybackRate(event.target.value)}><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1">1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="1.75">1,75×</option><option value="2">2×</option></select></label>
+      {!enhanced && <LocalCaptions video={video}/>}
       {subtitleTracks.length>0 && <label>Legendas<select value={subtitleChoice} onChange={event=>chooseSubtitle(event.target.value)}><option value="auto">Automático</option><option value="off">Desativadas</option>{subtitleTracks.map(track=><option key={track.index} value={track.language || `track-${track.index}`}>{track.label}</option>)}</select></label>}
       {audioTracks.length>1 && <label>Áudio<select value={audioChoice} onChange={event=>chooseAudio(event.target.value)}>{audioTracks.map(track=><option key={track.index} value={String(track.index)}>{track.label}</option>)}</select></label>}
       {document.pictureInPictureEnabled && <button type="button" onClick={async()=>{
         try { if (document.pictureInPictureElement) await document.exitPictureInPicture(); else await video.current.requestPictureInPicture(); }
         catch {setCastMessage('Inicie o vídeo para usar a janela flutuante.');}
-      }}>Janela flutuante</button>}
+      }}><PictureInPicture2 size={16}/> Janela flutuante</button>}
       <button type="button" onClick={castVideo}><Cast size={15}/> Transmitir</button>
     </div>
     {castMessage && <p className="cast-inline-message" role="status">{castMessage}</p>}
-    <div className="up-info">
+    {nativeOnly ? (erro && <p role="alert">{erro}</p>) : <div className="up-info">
       <label className="up-quality-select">Qualidade de saída
         <select disabled={nativeOnly} value={nativeOnly ? "original" : quality} onChange={event => { setErro(''); setQuality(event.target.value); }}>
           <option value="original">Original</option>
@@ -371,6 +362,6 @@ export function Player({ src, nativeMedia=false, onSourceFailure, onSourceReady,
           ? ` → saída ${outWidth}×${outHeight} · interpolação bicúbica + nitidez; não é resolução nativa nem IA.`
           : nativeOnly ? ' · esta fonte permite apenas a saída original.' : ' · reprodução original.')
         : 'Aguardando informações do vídeo…')}</span>
-    </div>
+    </div>}
   </>;
 }

@@ -62,9 +62,9 @@ export function AddonPlayer({provider,item,season,episode,onSwitch,anime,...play
   return <>
     {notice && <p role="status">{notice}</p>}
     {current && <div className="nc-options">
-      <div><small>{anime?'Nero Anime · FenixFlix':'Idioma'}</small>
-        <div className="nc-langs">{languages.map(lang=><button type="button" key={lang} aria-pressed={lang===current.lang} onClick={()=>pick(lang)}>{lang}</button>)}</div>
-      </div>
+      <label><small>Idioma</small><select value={current.lang} onChange={e=>pick(e.target.value)}>
+        {languages.map(lang=><option key={lang}>{lang}</option>)}
+      </select></label>
       <label><small>Qualidade e sinal</small>
         <select value={position} onChange={e=>{
           const i=Number(e.target.value);select(i);setNotice('');
@@ -72,7 +72,7 @@ export function AddonPlayer({provider,item,season,episode,onSwitch,anime,...play
         }}>
           {list.map((opt,i)=><option key={i} value={i}>{size?.url===opt.url?size.w+'×'+size.h:opt.quality||'Padrão da fonte'} · Sinal {i+1}</option>)}
         </select>
-        {size?.url===current.url && <small>Resolução detectada no vídeo</small>}
+
       </label>
       {language && language!==current.lang && <small>{language} indisponível neste título. Exibindo {current.lang}.</small>}
     </div>}
@@ -86,9 +86,10 @@ export function AddonPlayer({provider,item,season,episode,onSwitch,anime,...play
           playback.onProgress?.(time,...rest);
         }}/>
     </React.Suspense>}
-    <div className="nero-pills">
-      <button onClick={()=>retry(n=>n+1)}>Consultar novamente</button>
-      {onSwitch && <button onClick={onSwitch}>Trocar fonte</button>}
-    </div>
+    {notice && !current && !notice.startsWith('Buscando') && <select className="nc-retry" aria-label="Recuperar reprodução" value="" onChange={e=>e.target.value==='retry'?retry(n=>n+1):onSwitch?.()}>
+      <option disabled value="">Opções de reprodução</option>
+      <option value="retry">Consultar novamente</option>
+      {onSwitch&&<option value="switch">Próxima fonte</option>}
+    </select>}
   </>;
 }
