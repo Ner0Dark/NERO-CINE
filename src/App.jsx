@@ -1,3 +1,5 @@
+import {Collections} from './Collections.jsx';
+import {groups} from './collections';
 import {Discover,Following} from './Discover';
 import {useSources} from './SourceManager';
 import {PlayerHub,NextAir,statusLabel} from './PlayerHub';
@@ -1210,7 +1212,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
     return ()=>{active=false;};
   },[previews,canPreview,section,selected,authOpen,featured.id,featured.media_type]);
   const topTen=trending.slice(0,10);
-  const card = (item,index,list) => <MovieCard upcoming={list===upcoming} rank={list===topTen ? index+1 : null} key={`${item.media_type||'movie'}-${item.id}`} item={item} onOpen={openDetails} favorite={isFavorite(item)} onFavorite={toggleFavorite}/>;
+  const card = (item,index,list) => <MovieCard upcoming={list===upcoming} rank={list===topTen ? index+1 : item.storyPosition} key={`${item.media_type||'movie'}-${item.id}`} item={item} onOpen={openDetails} favorite={isFavorite(item)} onFavorite={toggleFavorite}/>;
   const currentList = useMemo(() => {
     if (section === 'movies') return [...livre, ...movies];
     if (section === 'series') return series;
@@ -1436,7 +1438,9 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
         {people.length>0 && <div className="nero-pills">Elenco e direção {people.map(p=><button key={p.id} onClick={()=>{remember(query);setPerson(p)}}>{p.name}</button>)}</div>}
         {(searching||advancedLoading) ? <p role="status">Buscando…</p> : searchError ? <p role="alert">Busca indisponível. Tente novamente.</p> : !currentList.length && !people.length && (query.trim() || advancedResults!==null) && <div className="empty" role="status">Nenhum resultado nesta página. Experimente outros termos ou filtros.</div>}
       </>}
-      <div className="movie-grid" key={section}>{currentList.map(card)}</div>
+      {key && groups[section] ? <Collections key={section} section={section} api={API} token={key} card={card}>
+        <div className="movie-grid">{currentList.map(card)}</div>
+      </Collections> : <div className="movie-grid" key={section}>{currentList.map(card)}</div>}
       {section==='search' && nextPage>0 && <button className="secondary-btn" disabled={advancedLoading||searching} onClick={()=>runAdvancedSearch(nextPage)}>Carregar mais</button>}</>}
       {(!key || fail) && section !== 'neroTv' && <div className="notice"><Sparkles size={18}/><div><b>{fail?'TMDB indisponível ou chave inválida':'Modo demonstração'}</b><p>Títulos fictícios. Para o catálogo real, copie <code>.env.example</code> para <code>.env</code>, coloque sua chave TMDB e reinicie.</p></div></div>}
       {section==='favorites' && favorites.length===0 && <div className="empty">Sua lista está vazia. Explore o catálogo e salve seus títulos favoritos.</div>}

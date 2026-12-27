@@ -55,6 +55,13 @@ export function combineChannels(live,brasil,hidden=[],saved=[]){
   }
   return [...items.filter(c=>!hidden.includes(c.id)),...separate];
 }
+// Não grava a URL nem tokens temporários do sinal no aparelho.
+export function signalKey(url){
+  const u=new URL(url);
+  let code=0;
+  for(const letter of u.hostname+u.pathname)code=(code*31+letter.charCodeAt(0))|0;
+  return code.toString(36);
+}
 export function prioritize(links,extra,hint,remembered){
   const list=links.slice();
   if(hint && hint[0]!=='IPTV-org Brasil' && list[hint[1]-1]?.name===hint[0]){
@@ -67,7 +74,8 @@ export function prioritize(links,extra,hint,remembered){
   const seen=new Set();
   const unique=list.filter(v=>!seen.has(v.url)&&seen.add(v.url));
   if(remembered){
-    const index=unique.findIndex(v=>v.name===remembered.name && (!remembered.host || new URL(v.url).hostname===remembered.host));
+    const exact=remembered.key?unique.findIndex(v=>v.name===remembered.name && signalKey(v.url)===remembered.key):-1;
+    const index=exact>=0?exact:unique.findIndex(v=>v.name===remembered.name && (!remembered.host || new URL(v.url).hostname===remembered.host));
     if(index>0)unique.unshift(...unique.splice(index,1));
   }
   return unique;

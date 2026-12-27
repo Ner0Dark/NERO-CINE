@@ -1,5 +1,7 @@
+import {probe,recentHealth} from './liveStatus';
+import {Agenda} from './Agenda';
 import {zap} from './hub';
-import {cleanTitle,topicFor,topicNames,combineChannels,prioritize,makeTopics} from './tvTopics';
+import {signalKey,cleanTitle,topicFor,topicNames,combineChannels,prioritize,makeTopics} from './tvTopics';
 import tested from './channelChecks.json';
 import {Radio, Trophy, Clapperboard, Smile, Newspaper, Globe2, Music2, Coffee, Sun, Landmark, LayoutGrid} from 'lucide-react';
 const topicIcons=[Radio,Trophy,Clapperboard,Smile,Newspaper,Globe2,Music2,Coffee,Sun,Landmark,LayoutGrid];
@@ -216,7 +218,8 @@ export function NeroTVPanel({owner,config}) {
     const rows=safeLoad(favKey+'-recent',[]);
     return Array.isArray(rows)?rows.slice(0,8):[];
   });
-  const [health,mark]=useState({});
+  const healthKey=favKey+'-health';
+  const [health,mark]=useState(()=>recentHealth(safeLoad(healthKey,{})));
   const grade=useMemo(()=>{
     const rows=combineChannels(live,brasil,config?.hidden||[],[...favorites,...history,selectedId]);
     return [...rows,...officialChannels,...network,...channels];
@@ -301,25 +304,58 @@ export function NeroTVPanel({owner,config}) {
 
   useEffect(()=>{
     if(!liveId || playerStatus!=='error' || signalIndex+1<signals.length)return;
-    const controller=new AbortController();
-    let busy=false;
+    let active=true,controller;
     async function check(){
-      if(document.hidden || busy)return;
-      busy=true;
+      if(document.hidden || controller)return;
+      controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),12000);
       try{
-        const options=prioritize(await resolveLive(channel.liveIds,controller.signal),channel.extra,hint(liveId));
-        for(const {url} of options.slice(0,3)){
-          const r=await fetch(url,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
-          if(r.ok && (await r.text()).trim().startsWith('#EXTM3U')){
-            if(!controller.signal.aborted)setPlayerError('Um sinal voltou a responder. Tente abrir o canal novamente.');
-            break;
-          }
+        const link=await probe(channel,hint(liveId),controller.signal);
+        if(active && link){
+          safeSave('nero-signal-'+liveId,{name:link.name,key:signalKey(link.url),host:new URL(link.url).hostname,at:Date.now()});
+          retryPlayback();
         }
-      }catch{}finally{busy=false}
+      }finally{clearTimeout(timeout);controller=null}
     }
     const timer=setInterval(check,180000);
-    return ()=>{clearInterval(timer);controller.abort()};
-  },[liveId,playerStatus,signalIndex,signals.length]);
+    return ()=>{active=false;clearInterval(timer);controller?.abort()};
+  },[liveId,liveKey,playerStatus,signalIndex,signals.length]);
+
+  useEffect(()=>{safeSave(healthKey,health)},[health,healthKey]);
+  useEffect(()=>{
+    const timer=setInterval(()=>mark(old=>recentHealth(old)),300000);
+    return ()=>clearInterval(timer);
+  },[]);
+  const lastProbe=useRef(new Map());
+  const [responding,remember]=useState({});
+  useEffect(()=>{
+    if(selectedId||!live.length)return;
+    let active=true,controller;
+    async function inspect(){
+      if(document.hidden || controller || navigator.connection?.saveData)return;
+      const now=Date.now();
+      const row=grade.filter(c=>c.liveIds?.length && !health[c.id]?.ok &&
+        now-(lastProbe.current.get(c.id)||0)>900000)
+        .sort((a,b)=>priority(b)-priority(a))[0];
+      function priority(c){
+        return (health[c.id]?8:0)+(favorites.includes(c.id)?4:0)+(history.includes(c.id)?2:0)+(confirmed.has(c.id)?0:1);
+      }
+      if(!row)return;
+      lastProbe.current.set(row.id,now);
+      controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),10000);
+      try{
+        const link=await probe(row,hint(row.id),controller.signal);
+        if(active && link){
+          remember(old=>({...old,[row.id]:Date.now()}));
+          if(health[row.id]?.ok===false)mark(old=>{const copy={...old};delete copy[row.id];return copy});
+        }
+      }finally{clearTimeout(timeout);controller=null}
+    }
+    const start=setTimeout(inspect,12000);
+    const timer=setInterval(inspect,45000);
+    return ()=>{active=false;clearTimeout(start);clearInterval(timer);controller?.abort()};
+  },[selectedId,grade,live,health,favorites,history]);
   const categories=useMemo(()=>{
     const used=new Set(grade.map(topicFor));
     return ['Todos',...topicNames.filter(name=>used.has(name))];
@@ -333,9 +369,10 @@ export function NeroTVPanel({owner,config}) {
   }),[grade,category,query,favoritesOnly,favorites,provider,view,recent,verified,health]);
   const byTopic=!selected && category==='Todos' && view==='Todos' && !query.trim();
   const sections=useMemo(()=>byTopic?makeTopics(filtered,c=>{
-    if(health[c.id])return health[c.id].ok?8:-2;
+    if(health[c.id])return health[c.id].ok?9:-2;
+    if(!confirmed.has(c.id) && Date.now()-responding[c.id]<900000)return 3;
     return (confirmed.has(c.id)?4:0)+(c.logo?1:0)+(favorites.includes(c.id)?2:0);
-  }):[],[byTopic,filtered,health,favorites]);
+  }):[],[byTopic,filtered,health,favorites,responding]);
   function chooseTopic(name){
     setCategory(name);setDrawer('');
     if(name==='Todos' && selected){setSelectedId('');setPlayerStatus('empty');setPlayerError('')}
@@ -360,7 +397,7 @@ export function NeroTVPanel({owner,config}) {
   useEffect(()=>{
     if(!selectedId || (playerStatus!=='ready' && playerStatus!=='error'))return;
     if(playerStatus==='error' && signalIndex+1<signals.length)return;
-    mark(old=>({...old,[selectedId]:{ok:playerStatus==='ready',at:Date.now()}}));
+    if(!selected?.embed)mark(old=>({...old,[selectedId]:{ok:playerStatus==='ready',at:Date.now()}}));
     if(playerStatus==='ready')record(ids=>[selectedId,...ids.filter(id=>id!==selectedId)].slice(0,8));
   },[selectedId,playerStatus,signalIndex,signals.length]);
 
@@ -541,13 +578,31 @@ export function NeroTVPanel({owner,config}) {
         },5500);
         return;
       }
-      if(liveId && signals[signalIndex])safeSave('nero-signal-'+liveId,{name:signals[signalIndex].name,host:new URL(url).hostname,at:Date.now()});
+      if(liveId && signals[signalIndex])safeSave('nero-signal-'+liveId,{name:signals[signalIndex].name,key:signalKey(url),host:new URL(url).hostname,at:Date.now()});
       ready = true;
       if (timeoutId) window.clearTimeout(timeoutId);
       setPlayerStatus('ready');
       setPlayerError('');
     };
 
+    let stall;
+    function watchStall(){
+      if(!ready || video.paused || stall || !isHls)return;
+      const position=video.currentTime;
+      stall=setTimeout(()=>{
+        stall=null;
+        if(cancelled || video.paused || document.hidden || video.currentTime!==position)return;
+        setPlayerStatus('error');
+        setPlayerError('O sinal parou de enviar vídeo.');
+      },18000);
+    }
+    function resumed(){
+      clearTimeout(stall);stall=null;
+      if(ready && !cancelled)handleVideoReady();
+    }
+    video.addEventListener('playing',resumed);
+    video.addEventListener('waiting',watchStall);
+    video.addEventListener('stalled',watchStall);
     video.addEventListener('canplay', markReady);
     video.addEventListener('playing', markReady);
     timeoutId = window.setTimeout(() => {
@@ -600,6 +655,10 @@ export function NeroTVPanel({owner,config}) {
       if (timeoutId) window.clearTimeout(timeoutId);
 
       window.clearTimeout(audioTimer);
+      clearTimeout(stall);
+      video.removeEventListener('playing',resumed);
+      video.removeEventListener('waiting',watchStall);
+      video.removeEventListener('stalled',watchStall);
       video.removeEventListener('canplay', markReady);
       video.removeEventListener('playing', markReady);
       if (instance && typeof instance.destroy === 'function') instance.destroy();
@@ -630,6 +689,7 @@ export function NeroTVPanel({owner,config}) {
       <div className="tv-topic-head"><h3><Icon size={19}/>{title}</h3>
         <button onClick={()=>chooseTopic(title)} aria-label={'Ver todos · '+title}>Ver todos <ChevronRight size={16}/></button>
       </div>
+      {title==='Esportes' && <Agenda/>}
       <div className="nero-tv-channel-grid tv-preview">{items.slice(0,6).map(channelCard)}</div>
     </section>
   }
@@ -674,6 +734,7 @@ export function NeroTVPanel({owner,config}) {
           <label><input type="checkbox" checked={verified} onChange={e=>onlyVerified(e.target.checked)}/> Com imagem no último teste</label>
           <button onClick={()=>{onlyVerified(false);setProvider('');setCategory('Todos')}}>Limpar filtros</button>
         </div>}
+        {!selected && category==='Esportes' && !query && <Agenda/>}
         {!grade.length && apiLoading ? <div className="nero-tv-empty"><div className="nero-tv-spinner"/><h3>Carregando canais</h3><p>Consultando as grades de TV.</p></div> : !grade.length ? <div className="nero-tv-empty">
           <div className="nero-tv-empty-mark"><Tv size={31}/></div>
           <h3>Sua programação começa aqui</h3>
