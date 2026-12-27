@@ -1,3 +1,4 @@
+import {LocalCaptions} from './Captions';
 import {directFormat} from './direct';
 import {StreamQuality} from './StreamQuality';
 import React, { useEffect, useRef, useState } from 'react';
@@ -60,6 +61,24 @@ export function Player({ src, nativeMedia=false, onSourceFailure, onSourceReady,
   const [play, setPlay] = useState(false);
   const [muted, setMuted] = useState(false);
   const [time, setTime] = useState(0);
+  const [introEnd,setIntroEnd]=useState(0);
+  useEffect(()=>{
+    const media=video.current;
+    const tracks=media?.textTracks;
+    if(!tracks)return;
+    function update(){
+      let end=0;
+      for(const track of Array.from(tracks)){
+        if(track.kind!=='chapters')continue;
+        if(track.mode==='disabled')track.mode='hidden';
+        const intro=Array.from(track.activeCues||[]).find(c=>/^(intro|abertura|opening)\b/i.test(c.text));
+        if(intro && intro.endTime<=media.duration)end=intro.endTime;
+      }
+      setIntroEnd(end);
+    }
+    media.addEventListener('timeupdate',update);
+    return ()=>media.removeEventListener('timeupdate',update);
+  },[src]);
   const [erro, setErro] = useState('');
   const [playbackRate, setPlaybackRate] = useState(1);
   const [castMessage, setCastMessage] = useState('');
@@ -259,7 +278,7 @@ export function Player({ src, nativeMedia=false, onSourceFailure, onSourceReady,
         controls={!enhanced}
         preload="metadata"
         onLoadedMetadata={event => {
-          onSourceReady?.();
+          onSourceReady?.(event.target.videoWidth,event.target.videoHeight);
           if (event.target.videoWidth && event.target.videoHeight) setSize([event.target.videoWidth, event.target.videoHeight]);
           event.target.playbackRate = playbackRate;
           const textTracks = event.target.textTracks ? Array.from(event.target.textTracks).filter(t=>['captions','subtitles'].includes(t.kind)) : [];
@@ -317,6 +336,8 @@ export function Player({ src, nativeMedia=false, onSourceFailure, onSourceReady,
         </div>
       </>}
     </div>
+    {introEnd>time && <button className="primary-btn" onClick={()=>{video.current.currentTime=introEnd}}>Pular abertura</button>}
+    {!enhanced && <LocalCaptions video={video}/>}
     <StreamQuality engine={engine}/>
     {engine && engine.audioTracks.length>1 && <div className="up-extended-controls">
       <label>Áudio da transmissão<select defaultValue={engine.audioTrack} onChange={e=>{engine.audioTrack=Number(e.target.value);}}>

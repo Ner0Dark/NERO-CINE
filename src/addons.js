@@ -24,9 +24,9 @@ export function videoOptions(streams) {
     const quality=label.match(/\b(4k|2160p|1080p|720p|480p|360p)\b/i)?.[1] || '';
     const dub=/dublad[oa]|dual [áa]udio/i.test(label);
     const lang=dub?'Dublado':/legendad[oa]/i.test(label)?'Legendado':'PT-BR';
-    const score=(dub?20:0)+(/1080p/i.test(quality)?6:/720p/i.test(quality)?4:0)+(/\.(mp4|m3u8)$/i.test(u.pathname)?10:0);
+    const score=(dub?20:0)+(/4k|2160p/i.test(quality)?5:/1080p/i.test(quality)?6:/720p/i.test(quality)?4:0)+(/\.(mp4|m3u8)$/i.test(u.pathname)?10:0);
     seen.add(s.url);
-    result.push({url:u.href,label:[lang,quality].filter(Boolean).join(' · '),score});
+    result.push({url:u.href,lang,quality:quality.toLowerCase(),label:[lang,quality].filter(Boolean).join(' · '),score});
   }
   return result.sort((a,b)=>b.score-a.score);
 }

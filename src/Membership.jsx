@@ -1,3 +1,4 @@
+import {SourceManager} from './SourceManager';
 import React,{useEffect,useRef,useState} from 'react';
 import {Crown, ShieldCheck, Clock, Star} from 'lucide-react';
 import {supabase} from './supabase';
@@ -109,6 +110,6 @@ export function Membership({state:s,refresh,user,login}){
         <strong className="nc-pause">Vendas ainda não abertas. Nenhum pagamento é necessário agora.</strong>
       </>}
     </section>
-    {s.manager&&<VipAdmin/>}
+    {s.manager&&<><VipAdmin/><SourceManager/></>}
   </div>
 }

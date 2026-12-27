@@ -1,0 +1,64 @@
+import React,{useEffect,useState} from 'react';
+import {catalogFetch} from './catalog';
+
+const sections=[
+  ['Animes','with_genres=16&with_original_language=ja'],
+  ['Doramas','with_genres=18&with_original_language=ko'],
+  ['Novelas brasileiras','with_genres=10766&with_origin_country=BR'],
+  ['Netflix','with_watch_providers=8'],
+  ['Prime Video','with_watch_providers=119'],
+  ['Disney+','with_watch_providers=337'],
+  ['Apple TV+','with_watch_providers=350']
+];
+export function Discover({api,token,Row,card}){
+  const [tab,choose]=useState(0);
+  const [data,show]=useState(null);
+  const [name,filter]=sections[tab];
+  useEffect(()=>{
+    let alive=true;
+    const kinds=tab<3?['tv']:['tv','movie'];
+    Promise.all(kinds.map(async kind=>{
+      try{
+        const res=await catalogFetch(api+'/discover/'+kind+'?language=pt-BR&watch_region=BR&sort_by=popularity.desc&'+filter+'&api_key='+token);
+        return (await res.json()).results.map(x=>({...x,media_type:kind}));
+      }catch{return []}
+    })).then(rows=>{
+      if(alive)show({tab,items:[...rows[0],...(rows[1]||[])].sort((a,b)=>b.popularity-a.popularity).slice(0,14)});
+    });
+    return ()=>{alive=false};
+  },[tab,token,api,filter]);
+  return <section className="nc-discover">
+    <nav className="nc-recent" aria-label="Explorar por coleção">{sections.map(([title],i)=>
+      <button key={title} aria-pressed={i===tab} onClick={()=>choose(i)}>{title}</button>)}</nav>
+    {data?.tab!==tab?<p role="status">Buscando títulos…</p>:data.items.length?
+      <Row title={name+' em alta'}>{data.items.map(card)}</Row>:<p role="status">Nenhum título disponível nesta coleção agora.</p>}
+  </section>
+}
+
+export function Following({api,token,Row,card,history}){
+  const [items,show]=useState([]);
+  const watched=history.filter(e=>e.item?.media_type==='tv' && /^\d+$/.test(e.item.id)).slice(0,6);
+  const ids=watched.map(e=>e.item.id).join(',');
+  useEffect(()=>{
+    let alive=true;
+    const keys=Array.from(new Set(ids.split(',').filter(Boolean)));
+    Promise.all(keys.map(async id=>{
+      try{
+        const res=await catalogFetch(api+'/tv/'+id+'?language=pt-BR&api_key='+token);
+        return {...await res.json(),media_type:'tv'};
+      }catch{return null}
+    })).then(rows=>{if(alive)show(rows.filter(Boolean))});
+    return ()=>{alive=false};
+  },[api,token,ids]);
+  const fresh=items.filter(item=>{
+    const last=item.last_episode_to_air;
+    const row=watched.find(e=>e.item.id===item.id);
+    return row && last && (last.season_number>row.season ||
+      (last.season_number===row.season && last.episode_number>row.episode));
+  });
+  const returning=items.filter(item=>item.status==='Returning Series' && !fresh.includes(item));
+  return <>
+    {fresh.length>0 && <Row title="Novos episódios das suas séries">{fresh.map(card)}</Row>}
+    {returning.length>0 && <Row title="Suas séries em exibição">{returning.map(card)}</Row>}
+  </>;
+}

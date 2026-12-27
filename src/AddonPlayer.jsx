@@ -1,17 +1,47 @@
 import React,{useEffect,useState} from 'react';
+import {byPreference} from './hub';
 import {getVideos,streamEndpoint} from './addons';
+
+function remember(key,value){
+  try{if(value===undefined)return localStorage.getItem('nero-'+key)||'';
+    localStorage.setItem('nero-'+key,value)}catch{}
+}
 
 const Player=React.lazy(()=>import('./upscale').then(m=>({default:m.Player})));
 
-export function AddonPlayer({provider,item,season,episode,onSwitch,...playback}){
+export function AddonPlayer({provider,item,season,episode,onSwitch,anime,...playback}){
   const [options,setOptions]=useState([]);
   const [notice,setNotice]=useState('');
   const [reload,retry]=useState(0);
+  const [size,measure]=useState(null);
   const [index,select]=useState(0);
+  const pref=anime?'anime':'player';
+  const [language,choose]=useState(()=>remember(pref+'-language')||(anime?'Legendado':'Dublado'));
+  const [quality,setQuality]=useState(()=>remember(pref+'-quality'));
+  const languages=[...new Set(options.map(o=>o.lang))];
+  const {list,index:preferred}=byPreference(options,language,quality);
+  const position=index<list.length?index:preferred;
+  const current=list[position];
+  const lastTime=React.useRef(playback.initialTime);
+  const ready=React.useRef('');
+  useEffect(()=>{
+    if(!current || position+1>=list.length)return;
+    const timer=setTimeout(()=>{
+      if(ready.current!==current.url){
+        setNotice('O sinal demorou a responder. Tentando outra opção…');
+        select(position+1);
+      }
+    },25000);
+    return ()=>clearTimeout(timer);
+  },[current,position,list.length]);
+  function pick(lang){
+    choose(lang);remember(pref+'-language',lang);
+    select(byPreference(options,lang,quality).index);setNotice('');
+  }
   useEffect(()=>{
     let active=true;
     const controller=new AbortController();
-    setOptions([]);select(0);setNotice('Buscando opções em português…');
+    ready.current='';measure(null);setOptions([]);select(0);setNotice('Buscando opções em português…');
     const timer=setTimeout(()=>controller.abort(),35000);
     (async()=>{
       try{
@@ -19,6 +49,7 @@ export function AddonPlayer({provider,item,season,episode,onSwitch,...playback})
         const videos=await getVideos(url,controller.signal,reload>0);
         if(active){
           setOptions(videos);
+          select(byPreference(videos,language,quality).index);
           setNotice(videos.length?'':'Nenhum vídeo em português disponível nesta fonte para este título.');
         }
       }catch(e){
@@ -30,19 +61,30 @@ export function AddonPlayer({provider,item,season,episode,onSwitch,...playback})
 
   return <>
     {notice && <p role="status">{notice}</p>}
-    {options.length>0 && <div className="player-toolbar">
-      <label>Opções de {provider.name}
-        <select value={index} onChange={e=>select(Number(e.target.value))}>
-          {options.map((opt,i)=><option key={i} value={i}>{i+1} · {opt.label}</option>)}
+    {current && <div className="nc-options">
+      <div><small>{anime?'Nero Anime · FenixFlix':'Idioma'}</small>
+        <div className="nc-langs">{languages.map(lang=><button type="button" key={lang} aria-pressed={lang===current.lang} onClick={()=>pick(lang)}>{lang}</button>)}</div>
+      </div>
+      <label><small>Qualidade e sinal</small>
+        <select value={position} onChange={e=>{
+          const i=Number(e.target.value);select(i);setNotice('');
+          setQuality(list[i].quality);remember(pref+'-quality',list[i].quality);
+        }}>
+          {list.map((opt,i)=><option key={i} value={i}>{size?.url===opt.url?size.w+'×'+size.h:opt.quality||'Padrão da fonte'} · Sinal {i+1}</option>)}
         </select>
+        {size?.url===current.url && <small>Resolução detectada no vídeo</small>}
       </label>
-      {options.length>1 && <button type="button" className="secondary-btn" onClick={()=>select((index+1)%options.length)}>Próxima opção</button>}
+      {language && language!==current.lang && <small>{language} indisponível neste título. Exibindo {current.lang}.</small>}
     </div>}
-    {options[index] && <React.Suspense fallback={<p>Carregando vídeo…</p>}>
-      <Player nativeMedia onSourceFailure={index<2 && index+1<options.length ? ()=>{
-        setNotice('A opção anterior falhou. Experimente esta fonte.');
-        select(index+1);
-      } : undefined} onSourceReady={()=>setNotice('')} key={index} src={options[index].url} {...playback}/>
+    {current && <React.Suspense fallback={<p>Carregando vídeo…</p>}>
+      <Player nativeMedia onSourceFailure={position+1<list.length ? ()=>{
+        setNotice('Tentando outro sinal no mesmo idioma…');
+        select(position+1);
+      } : undefined} onSourceReady={(w,h)=>{ready.current=current.url;setNotice('');if(w&&h)measure({url:current.url,w,h})}} key={current.url} src={current.url} {...playback}
+        initialTime={lastTime.current} onProgress={(time,...rest)=>{
+          if(Number.isFinite(time))lastTime.current=time;
+          playback.onProgress?.(time,...rest);
+        }}/>
     </React.Suspense>}
     <div className="nero-pills">
       <button onClick={()=>retry(n=>n+1)}>Consultar novamente</button>

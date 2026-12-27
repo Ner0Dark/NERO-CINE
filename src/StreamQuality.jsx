@@ -9,6 +9,11 @@ export function StreamQuality({engine}) {
     const update = ()=>setLevels(streamOptions(engine?.levels || []));
     update();
     if (!engine) return;
+    try{
+      const height=Number(localStorage.getItem('nero-hls-height'));
+      const i=height>0?engine.levels.findIndex(l=>l.height===height):-1;
+      if(i>=0){engine.currentLevel=i;setChoice(i)}
+    }catch{}
     const event = engine.constructor.Events.LEVELS_UPDATED;
     engine.on(event,update);
     return ()=>engine.off(event,update);
@@ -20,6 +25,7 @@ export function StreamQuality({engine}) {
         const value=Number(e.target.value);
         if (value!==-1 && !engine.levels[value]) return;
         engine.currentLevel=value;
+        try{localStorage.setItem('nero-hls-height',String(engine.levels[value]?.height||0))}catch{}
         setChoice(value);
       }}>
         <option value={-1}>Automática</option>

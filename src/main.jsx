@@ -1,8 +1,10 @@
+import {SourceSettings} from './SourceManager';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 import App from './App.jsx';
 import './tv/screen.css';
+import './hub.css';
 
 class Guard extends React.Component {
   state = {};
@@ -13,7 +15,7 @@ class Guard extends React.Component {
       <button onClick={() => { window.location.reload(); }}>Recarregar sem apagar dados</button></pre>;
   }
 }
-createRoot(document.getElementById('root')).render(<Guard><App /></Guard>);
+createRoot(document.getElementById('root')).render(<Guard><SourceSettings><App /></SourceSettings></Guard>);
 
 
 // Registra o service worker apenas na versão publicada. O cache cobre o app shell

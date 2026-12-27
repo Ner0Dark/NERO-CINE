@@ -1,3 +1,7 @@
+import {Discover,Following} from './Discover';
+import {useSources} from './SourceManager';
+import {PlayerHub,NextAir,statusLabel} from './PlayerHub';
+import {isAnime} from './hub';
 import {fenix} from './addons';
 import {AddonPlayer} from './AddonPlayer';
 import {readTitle} from './tv/playback';
@@ -8,7 +12,7 @@ import {
   Search, Play, Plus, Check, X, Menu, Clapperboard, Film, Tv, Radio,
   Heart, LogIn, LogOut, Shield, Sparkles, ChevronRight, User, History, SkipForward, Trash2, Home, CalendarDays, Users, Star, Shuffle, ListPlus, Compass, SlidersHorizontal, Command, Zap, ArrowUpRight
 } from 'lucide-react';
-import { sourcesForDevice, bingeApi as BINGE_API, embedMovies as EMBED_MOVIES, parseReference, resolveReference, sourceUrl } from './sources';
+import { sourcesForDevice, parseReference, resolveReference, sourceUrl } from './sources';
 import {RemoteHeader,useMagicRemote} from './tv/Remote';
 import { isTV, scanId, TvSignIn, AuthorizeTV } from './tv/Pairing';
 import { supabase } from './supabase';
@@ -31,8 +35,8 @@ import './refinements.css';
 const API = 'https://api.themoviedb.org/3';
 const IMG = 'https://image.tmdb.org/t/p/';
 // Servidores externos: use apenas fontes que você tenha autorização para incorporar.
-const sources=sourcesForDevice(navigator.userAgent,Boolean(window.PalmSystem || window.webOSSystem));
-const onlyFenix=sources.length===1;
+const availableSources=sourcesForDevice(navigator.userAgent,Boolean(window.PalmSystem || window.webOSSystem));
+const device=isTV?'tv':/android|iphone|ipad|mobile/i.test(navigator.userAgent)?'mobile':'desktop';
 
 function titleOf(item) { return item.title || item.name || 'Sem título'; }
 function poster(item) { return item.poster_path ? IMG + 'w342' + item.poster_path : item.art || ''; }
@@ -98,6 +102,12 @@ export default function App() {
 
 function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   const key = (import.meta.env.VITE_TMDB_API_KEY || "").replace(/^COLOQUE.*/, "");
+  const {config}=useSources();
+  const order=config?.[device];
+  const enabled=Array.isArray(order)?order.map(id=>availableSources.find(s=>s.id===id)).filter(Boolean):[];
+  const sources=enabled.length?enabled:availableSources;
+  const onlyFenix=sources.length===1;
+  const animeEnabled=config?.anime!==false && sources.includes(fenix);
   useMagicRemote(isTV);
   const [catItems, setCatItems] = useState([]);
   const [fail, setFail] = useState(false);
@@ -140,7 +150,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   const [adminTitle, setAdminTitle] = useState('');
   const [adminUrl, setAdminUrl] = useState('');
   const [customItems, setCustomItems] = useState([]);
-  const [activePlayer, setActivePlayer] = useState(onlyFenix?fenix.id:EMBED_MOVIES.id);
+  const [activePlayer, setActivePlayer] = useState(sources[0].id);
   const [season, setSeason] = useState(1);
   const [episode, setEpisode] = useState(1);
   const [tvSeasons, setTvSeasons] = useState([]);
@@ -551,9 +561,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
     tried.current.clear();
     lastProgressSave.current=0;
     lastVideoCheckpoint.current={key:'',time:0,pending:0};
-    const itemType = item.media_type || (item.first_air_date ? 'tv' : 'movie');
-    setActivePlayer(item.yt && openFilm(item) ? 'nero' : onlyFenix ? fenix.id :
-      itemType==='tv' && item.original_language==='ko' ? BINGE_API.id : EMBED_MOVIES.id);
+    setActivePlayer(item.yt && openFilm(item) ? 'nero' : animeEnabled&&isAnime(item)?'anime':sources[0].id);
     setMobileSearchOpen(false);
     setMobileMoreOpen(false);
     setDesktopMoreOpen(false);
@@ -739,7 +747,12 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
     return favorites.some(x => x.key === id);
   }
 
-  const currentSource=sources.find(p=>p.id===activePlayer) || sources[0];
+  const animeTitle=animeEnabled&&(isAnime(selected)||isAnime(detailInfo));
+  useEffect(()=>{
+    if(activePlayer!=='nero' && !(animeTitle && activePlayer==='anime') && !sources.some(s=>s.id===activePlayer))
+      setActivePlayer(sources[0].id);
+  },[config,activePlayer,animeTitle]);
+  const currentSource=activePlayer==='anime' && animeTitle?fenix:sources.find(p=>p.id===activePlayer) || sources[0];
   const addon=currentSource===fenix && !selected?.yt ? fenix : null;
   const linkedItem=selected && {...selected,imdb_id:selected.imdb_id || (detailInfo?.id===selected.id && (detailInfo.imdb_id||detailInfo.external_ids?.imdb_id))};
   function playerUrl(item) { return sourceUrl(currentSource,item,season,episode); }
@@ -792,7 +805,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   }
 
   function fallbackSource() {
-    tried.current.add(activePlayer);
+    tried.current.add(currentSource.id);
     const tv = selected.media_type==='tv' || selected.first_air_date;
     const next=sources.find(p=>!tried.current.has(p.id) && (p===fenix || (tv?p.series:p.movie)));
     if (next) { setActivePlayer(next.id); setToast('Tentando '+next.name); }
@@ -1387,7 +1400,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
 
       {section==='plans' || (['wrapped','cineparty'].includes(section)&&!membership.access) ? accessPanel
       : section==='profile' ? (user ? <>{accessPanel}<ProfilePanel user={user} profile={profile} profileLoading={profileLoading} supabaseReady={!!supabase} onSaveName={saveProfileName} onUploadMedia={uploadProfileMedia} onRemoveMedia={removeProfileMedia} onChangePassword={changeAccountPassword} onLogout={logout}/></> : <section className="profile-signin-prompt"><User size={28}/><h3>Entre para acessar seu perfil</h3><p>Crie uma conta gratuita para personalizar sua foto, banner e senha.</p><button className="primary-btn" onClick={()=>setAuthOpen(true)}><LogIn size={16}/> Entrar ou criar conta</button></section>)
-      : section==='neroTv' ? <React.Suspense fallback={<div className="empty">Carregando TV…</div>}><NeroTVPanel owner={user?.id}/></React.Suspense>
+      : section==='neroTv' ? <React.Suspense fallback={<div className="empty">Carregando TV…</div>}><NeroTVPanel config={config} key={(user?.id||'guest')+JSON.stringify(config?.live||[])} owner={user?.id}/></React.Suspense>
       : section==='discover' ? <><DiscoverPanel mood={mood} onMoodChange={setMood} onRoulette={surpriseMe} onDiscover={discoverMood} loading={discoveryLoading}/><div className="movie-grid">{discoveryItems.map(card)}</div></>
       : section==='releases' ? <ReleasePanel movies={releaseMovies} series={releaseSeries} onOpen={openDetails} onEnableNotifications={enableReleaseNotifications} notificationsEnabled={notificationsEnabled} loading={releaseLoading}/>
       : section==='collections' ? <CollectionManager collections={collections} favorites={favorites} onCreate={createCollection} onDelete={deleteCollection} onOpen={item=>item.__collectionId?openCollection(item.__collectionId):openDetails(item)}/>
@@ -1399,12 +1412,14 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
       </> : <p>Área restrita a administradores.</p>}</section>
       : section==='home' ? <>
         {continueHistory.length > 0 && <Row title="Continuar assistindo" className="watch-row">{continueHistory.slice(0,10).map(entry => <WatchCard key={entry.key} entry={entry} onOpen={openDetails} onRemove={removeWatchEntry}/>)}</Row>}
+        {key && watchHistory.length>0 && <Following api={API} token={key} Row={Row} card={card} history={watchHistory}/>}
         {recommendations.length > 0 && <Row title="Recomendados para você">{recommendations.map(card)}</Row>}
         {customItems.length > 0
           ? <Row title="Novidades na plataforma" className="platform-novelties-row">{customItems.map(item => <PlatformNoveltyCard key={item.id} item={item}/>)}</Row>
           : null}
         {!trending.length && <div className="nero-skeleton" aria-label="Carregando catálogo" role="status">{[1,2,3,4,5,6].map(n=><i key={n}/>)}</div>}
         {topTen.length>0 && <Row title="Top 10 da semana">{topTen.map(card)}</Row>}
+        {key && <Discover api={API} token={key} Row={Row} card={card}/>}
         {upcoming.length>0 && <Row title="Próximas estreias no Brasil">{upcoming.map(card)}</Row>}
         {[['Filmes',movies],['Séries',series]].map(([t,l])=><Row key={t} title={t}>{l.slice(0,18).map(card)}</Row>)}
       </>
@@ -1456,8 +1471,9 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
             <h2>{titleOf(selected)}</h2>
             {detailInfo?.tagline && <p className="detail-tagline">“{detailInfo.tagline}”</p>}
             <p className="detail-overview">{detailInfo?.overview || selected.overview || 'Sinopse não disponível.'}</p>
+            <NextAir info={detailInfo}/>
             <div className="detail-meta-chips">{(detailInfo?.genres || []).slice(0,4).map(genre=><span key={genre.id}>{genre.name}</span>)}{(detailInfo?.runtime || detailInfo?.episode_run_time?.[0]) ? <span>{detailInfo.runtime || detailInfo.episode_run_time[0]} min</span> : null}{detailInfo?.number_of_seasons ? <span>{detailInfo.number_of_seasons} temporadas</span> : null}</div>
-            <div className="detail-facts">{(detailInfo?.vote_average || selected.vote_average)>0 && <span className="detail-rating">★ {(detailInfo?.vote_average || selected.vote_average).toFixed(1)} <small>TMDB</small></span>}<span>{(detailInfo?.release_date||detailInfo?.first_air_date||selected.release_date||selected.first_air_date||'').slice(0,4)}</span>{detailInfo?.status && <span>{detailInfo.status}</span>}{credits.crew?.find(person=>person.job==='Director')?.name && <span>Direção: {credits.crew.find(person=>person.job==='Director').name}</span>}{detailInfo?.created_by?.length>0 && <span>Criação: {detailInfo.created_by.map(person=>person.name).join(', ')}</span>}</div>
+            <div className="detail-facts">{(detailInfo?.vote_average || selected.vote_average)>0 && <span className="detail-rating">★ {(detailInfo?.vote_average || selected.vote_average).toFixed(1)} <small>TMDB</small></span>}<span>{(detailInfo?.release_date||detailInfo?.first_air_date||selected.release_date||selected.first_air_date||'').slice(0,4)}</span>{detailInfo?.status && <span>{statusLabel(detailInfo.status)}</span>}{credits.crew?.find(person=>person.job==='Director')?.name && <span>Direção: {credits.crew.find(person=>person.job==='Director').name}</span>}{detailInfo?.created_by?.length>0 && <span>Criação: {detailInfo.created_by.map(person=>person.name).join(', ')}</span>}</div>
             <div className="hero-buttons detail-actions"><button className="primary-btn" type="button" onClick={beginExternal}><Play size={16} fill="currentColor"/> Ir para reprodução</button><button className="secondary-btn" onClick={()=>toggleFavorite(selected)}>{isFavorite(selected)?<Check/>:<Heart/>} {isFavorite(selected)?'Salvo':'Favoritar'}</button><button className="secondary-btn" type="button" onClick={()=>{setSelected(null);setSection('cineparty');}}><Users size={15}/> CineParty</button>{watchHistory.find(entry=>entry.key===watchKey(selected))?.mediaType==='tv' && <span className="resume-pill"><History size={14}/> Retomar T{String(watchHistory.find(entry=>entry.key===watchKey(selected))?.season ?? season).padStart(2,'0')} · E{String(watchHistory.find(entry=>entry.key===watchKey(selected))?.episode ?? episode).padStart(2,'0')}</span>}</div>
         </div>
         </section>
@@ -1492,20 +1508,13 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
         </section>}
         <section className="player-section" ref={playerSectionRef} aria-label="Central de players">
         <h3 className="trailer-heading"><Play size={17}/> Central de players</h3>
+        <PlayerHub sources={sources} active={activePlayer} anime={animeTitle}
+          change={id=>{tried.current.clear();setActivePlayer(id);setCountdown(null)}}/>
         <div className="player-toolbar">
-          <label>Servidor
-            <span className="player-server-select">
-              {onlyFenix ? <strong>FenixFlix</strong> :
-                <select value={activePlayer} onChange={e=>{tried.current.clear();setActivePlayer(e.target.value);setCountdown(null)}}>
-                  {sources.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
-                </select>}
-              {activePlayer === BINGE_API.id && <span className="player-provider-badge" aria-label="Player selecionado para doramas">✦ Doramas · Legenda PT-BR</span>}
-            </span>
-          </label>
           {(selected.media_type==='tv' || selected.first_air_date) && <><div className="selected-episode-label">Selecionado: T{String(season).padStart(2,'0')} · E{String(episode).padStart(2,'0')}</div><button type="button" className="next-episode-btn" onClick={playNextEpisode}><SkipForward size={15}/> Próximo episódio</button></>}
         </div>
         {direct ? directPlayer : !externalStarted ? <button className="primary-btn" onClick={beginExternal}><Play size={16}/>Abrir player</button> : addon ?
-          <AddonPlayer key={[addon.id,selected.id,season,episode].join(':')} provider={addon} item={linkedItem}
+          <AddonPlayer anime={activePlayer==='anime'} key={[activePlayer,selected.id,season,episode].join(':')} provider={addon} item={linkedItem}
             season={season} episode={episode}
             initialTime={savedVideo?.progress || 0} onProgress={handleVideoProgress} onEnded={handleVideoEnded}
             onPlaybackEvent={event=>sendPartyPlayback(event.action,event.time)}
