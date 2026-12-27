@@ -75,3 +75,42 @@ html.nero-webos-tv .tv-explore .nero-tv-channel-logo{flex-basis:58px;width:58px;
 .tv-explore .nero-tv-channel-grid .nero-tv-channel-main:focus{z-index:1}
 html.nero-webos-tv .tv-explore .tv-explore-title h2{font-size:32px}
 html.nero-webos-tv .tv-explore .nero-tv-watch-area{scroll-margin-top:110px}
+
+/* A grade completa continua acessível pelo título de cada tema. */
+.tv-topics{margin-top:4px}
+.tv-explore .tv-topic{margin:0 0 24px}
+.tv-topic-head,.tv-topic-head h3,.tv-topic-head button,.tv-back-topics{display:flex;align-items:center}
+.tv-topic-head{justify-content:space-between;margin:0 3px 9px}
+.tv-explore .tv-topic-head h3{font-size:18px;font-weight:680;line-height:1.25;letter-spacing:-.4px;color:#f7f4ff;margin:0}
+.tv-topic-head h3 svg{color:#c29aff;margin-right:10px;flex-shrink:0}
+.tv-topic:nth-child(4n+2) h3 svg{color:#86d9ed}
+.tv-topic:nth-child(4n+3) h3 svg{color:#f0adcf}
+.tv-topic:nth-child(4n+4) h3 svg{color:#f5c68a}
+.tv-explore .tv-topic-head button,.tv-explore .tv-back-topics{cursor:pointer;white-space:nowrap;background:transparent;color:#c7b4eb;border:0;font-size:14px;padding:6px 4px 6px 10px;min-height:38px;border-radius:10px}
+.tv-explore .tv-topic-head button:hover,.tv-explore .tv-back-topics:hover{background:#af80ff1c;color:white}
+.tv-explore .tv-topic-head button svg{margin-left:4px}
+.tv-explore .tv-back-topics{margin-bottom:10px;font-size:16px}
+.tv-explore .tv-topic .tv-preview{display:flex;align-items:stretch;overflow-x:auto;scrollbar-width:none;padding:6px 4px;gap:0;scroll-snap-type:x proximity}
+.tv-preview::-webkit-scrollbar{display:none}
+.tv-explore .tv-preview .nero-tv-channel-card{flex:1 0 215px;max-width:310px;scroll-snap-align:start}
+.tv-explore .tv-preview .nero-tv-channel-card+.nero-tv-channel-card{margin-left:12px}
+.tv-explore .tv-topic .nero-tv-channel-main{min-height:86px}
+.tv-explore .tv-topic .nero-tv-channel-card{background:linear-gradient(115deg,#231c32,#14121f 85%)}
+.tv-explore .tv-topic .nero-tv-channel-card:hover,.tv-explore .tv-topic .nero-tv-channel-card:focus-within{border-color:#b687ff;background:linear-gradient(115deg,#382452,#21182f)}
+html.nero-webos-tv .tv-explore .tv-preview .nero-tv-channel-card{flex-basis:270px}
+html.nero-webos-tv .tv-explore .tv-topic-head h3{font-size:24px}
+html.nero-webos-tv .tv-explore .tv-topic-head button{font-size:18px}
+html.nero-webos-tv .tv-explore .tv-topic .tv-preview{padding:9px;scroll-snap-type:none}
+html.nero-webos-tv .tv-topic-head{margin:0 10px}
+@media(max-width:720px){
+.tv-explore .tv-topic{margin-bottom:16px}
+.tv-explore .tv-topic-head h3{font-size:16px}
+.tv-explore .tv-topic-head button{font-size:13px}
+.tv-explore .tv-topic-head{margin-bottom:2px}
+.tv-explore .tv-preview .nero-tv-channel-card{flex:0 0 43%;min-width:127px}
+.tv-explore .tv-preview .nero-tv-channel-card+.nero-tv-channel-card{margin-left:9px}
+.tv-explore .tv-topic .nero-tv-channel-main{min-height:108px}
+}
+
+.tv-explore .tv-drawer input[type=checkbox]{accent-color:#995efc;width:18px;height:18px;vertical-align:middle;margin-right:6px}
+.tv-explore .tv-drawer label:has(input[type=checkbox]){flex-direction:row;align-items:center;cursor:pointer}

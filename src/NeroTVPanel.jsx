@@ -1,4 +1,16 @@
-import {zap,rankSignals} from './hub';
+import {zap} from './hub';
+import {cleanTitle,topicFor,topicNames,combineChannels,prioritize,makeTopics} from './tvTopics';
+import tested from './channelChecks.json';
+import {Radio, Trophy, Clapperboard, Smile, Newspaper, Globe2, Music2, Coffee, Sun, Landmark, LayoutGrid} from 'lucide-react';
+const topicIcons=[Radio,Trophy,Clapperboard,Smile,Newspaper,Globe2,Music2,Coffee,Sun,Landmark,LayoutGrid];
+const officialPages={
+  'stremio:cancaonova':'https://tv.cancaonova.com/TV-AO-VIVO/',
+  'stremio:tvcancaonova':'https://tv.cancaonova.com/TV-AO-VIVO/',
+  'stremio:tvalmg':'https://www.almg.gov.br/comunicacao/tv-assembleia/',
+  'stremio:sesctv':'https://sesctv.org.br/no-ar/'
+};
+const confirmed=new Set(tested.confirmed);
+const hint=id=>tested.preferred[id];
 import {guideKey,loadGuide} from './guide';
 import {liveProvider,loadLiveChannels,resolveLive} from './liveChannels';
 import {StreamQuality} from './StreamQuality';
@@ -180,7 +192,6 @@ export function NeroTVPanel({owner,config}) {
   const [live,setLive]=useState([]);
   const [signalList,setSignalList]=useState(null);
   const [signalIndex,setSignalIndex]=useState(0);
-  const grade=useMemo(()=>[...live.filter(c=>!config?.hidden?.includes(c.id)),...officialChannels,...network,...brasil,...channels],[live,network,brasil,channels,config]);
   const [limit,setLimit] = useState(56);
   const [provider,setProvider] = useState('');
   const [selectedId, setSelectedId] = useState('');
@@ -188,9 +199,10 @@ export function NeroTVPanel({owner,config}) {
   const [category, setCategory] = useState('Todos');
   const [view,setView]=useState('Todos');
   const [drawer,setDrawer]=useState('');
+  const [verified,onlyVerified]=useState(false);
   const favoritesOnly=view==='Favoritos';
-  function resetFilters(){setProvider('');setCategory('Todos');setQuery('');setView('Todos')}
-  const filterCount=Number(Boolean(provider))+Number(category!=='Todos');
+  function resetFilters(){onlyVerified(false);setProvider('');setCategory('Todos');setQuery('');setView('Todos')}
+  const filterCount=Number(verified)+Number(Boolean(provider))+Number(category!=='Todos');
   const grid=useRef(null);
   const [favorites, setFavorites] = useState(() => {
     const value=safeLoad(favKey,[]);
@@ -205,6 +217,10 @@ export function NeroTVPanel({owner,config}) {
     return Array.isArray(rows)?rows.slice(0,8):[];
   });
   const [health,mark]=useState({});
+  const grade=useMemo(()=>{
+    const rows=combineChannels(live,brasil,config?.hidden||[],[...favorites,...history,selectedId]);
+    return [...rows,...officialChannels,...network,...channels];
+  },[live,network,brasil,channels,config,favorites,history,selectedId]);
   const recent=useMemo(()=>history.map(id=>grade.find(c=>c.id===id)).filter(Boolean),[history,grade]);
   const programmes=c=>epg[c.tvgId]||automatic[guideKey(c.name)]||automatic[guideKey(c.tvgId)]||[];
   useEffect(()=>{
@@ -249,10 +265,10 @@ export function NeroTVPanel({owner,config}) {
     if (hlsRef.current && typeof hlsRef.current.destroy === 'function') hlsRef.current.destroy();
   }, []);
 
-  useEffect(()=>{setLimit(56);if(grid.current)grid.current.scrollTop=0},[provider,category,query,view]);
+  useEffect(()=>{setLimit(56);if(grid.current)grid.current.scrollTop=0},[provider,category,query,view,verified]);
   const channel = grade.find(item => item.id === selectedId) || null;
   const liveId=channel?.sourceType==='stremio'?channel.id:'';
-  const liveKey=liveId?channel.liveIds.join('|'):'';
+  const liveKey=liveId?channel.liveIds.join('|')+'#'+channel.extra.map(t=>t.url).join('|'):'';
   const signals=liveId && signalList?.id===liveId && signalList.retry===retryToken ? signalList.urls : [];
   const selected=liveId ? {...channel,url:signals[signalIndex]?.url} : channel;
   useEffect(()=>{
@@ -264,12 +280,15 @@ export function NeroTVPanel({owner,config}) {
     const timer=setTimeout(()=>controller.abort(),18000);
     resolveLive(channel.liveIds,controller.signal).then(urls=>{
       if(!active)return;
-      if(!urls.length)throw Error();
+      if(!urls.length&&!channel.extra.length)throw Error();
       const last=safeLoad('nero-signal-'+liveId,null);
-      const preferred=last && Date.now()-last.at<86400000?last.name:'';
-      setSignalList({id:liveId,urls:rankSignals(urls,preferred),retry:retryToken});
+      const preferred=last && Date.now()-last.at<86400000?last:null;
+      setSignalList({id:liveId,urls:prioritize(urls,channel.extra,hint(liveId),preferred),retry:retryToken});
     }).catch(()=>{
-      if(active){setPlayerStatus('error');setPlayerError('Nenhum sinal disponível agora para este canal.');}
+      if(active){
+        if(channel.extra.length)setSignalList({id:liveId,urls:channel.extra,retry:retryToken});
+        else{setPlayerStatus('error');setPlayerError('Nenhum sinal disponível agora para este canal.')}
+      }
     }).finally(()=>clearTimeout(timer));
     return ()=>{active=false;controller.abort();clearTimeout(timer)};
   },[liveId,liveKey,retryToken]);
@@ -288,7 +307,7 @@ export function NeroTVPanel({owner,config}) {
       if(document.hidden || busy)return;
       busy=true;
       try{
-        const options=await resolveLive(channel.liveIds,controller.signal);
+        const options=prioritize(await resolveLive(channel.liveIds,controller.signal),channel.extra,hint(liveId));
         for(const {url} of options.slice(0,3)){
           const r=await fetch(url,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
           if(r.ok && (await r.text()).trim().startsWith('#EXTM3U')){
@@ -301,13 +320,27 @@ export function NeroTVPanel({owner,config}) {
     const timer=setInterval(check,180000);
     return ()=>{clearInterval(timer);controller.abort()};
   },[liveId,playerStatus,signalIndex,signals.length]);
-  const categories = useMemo(() => ['Todos', ...Array.from(new Set(grade.map(channel => channel.group || 'Outros'))).filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt-BR'))], [grade]);
-  const filtered = useMemo(() => (view==='Recentes'?recent:grade).filter(channel => {
-    const matchesCategory = category === 'Todos' || (channel.group||'Outros') === category;
-    const matchesQuery = normalize(`${channel.name} ${channel.group} ${channel.tvgId || ''}`).includes(normalize(query));
-    const matchesFavorite = !favoritesOnly || favorites.includes(channel.id);
-    return matchesCategory && matchesQuery && matchesFavorite && (!provider || provider===(channel.provider||'Minhas listas'));
-  }), [grade, category, query, favoritesOnly, favorites,provider,view,recent]);
+  const categories=useMemo(()=>{
+    const used=new Set(grade.map(topicFor));
+    return ['Todos',...topicNames.filter(name=>used.has(name))];
+  },[grade]);
+  const filtered=useMemo(()=>(view==='Recentes'?recent:grade).filter(c=>{
+    const topic=topicFor(c);
+    return (!verified||(health[c.id]?.ok??confirmed.has(c.id))) &&
+      (category==='Todos'||topic===category) && (!favoritesOnly||favorites.includes(c.id)) &&
+      (!provider||provider===(c.provider||'Minhas listas')||c.extra?.some(e=>e.name===provider)) &&
+      (!query||normalize([c.name,c.group,topic,c.tvgId].join(' ')).includes(normalize(query)));
+  }),[grade,category,query,favoritesOnly,favorites,provider,view,recent,verified,health]);
+  const byTopic=!selected && category==='Todos' && view==='Todos' && !query.trim();
+  const sections=useMemo(()=>byTopic?makeTopics(filtered,c=>{
+    if(health[c.id])return health[c.id].ok?8:-2;
+    return (confirmed.has(c.id)?4:0)+(c.logo?1:0)+(favorites.includes(c.id)?2:0);
+  }):[],[byTopic,filtered,health,favorites]);
+  function chooseTopic(name){
+    setCategory(name);setDrawer('');
+    if(name==='Todos' && selected){setSelectedId('');setPlayerStatus('empty');setPlayerError('')}
+    requestAnimationFrame(()=>{const first=name==='Todos'?Array.from(grid.current?.querySelectorAll('.tv-topic')||[]).find(node=>node.getAttribute('aria-label')===category)?.querySelector('button'):grid.current?.querySelector('.nero-tv-channel-main');first?.focus();first?.scrollIntoView({block:'center'})});
+  }
   const guide=selected?currentAndNext(programmes(selected)):{};
   const guideCount=useMemo(()=>grade.filter(c=>programmes(c).length).length,[grade,automatic,epg]);
   function step(direction){
@@ -361,7 +394,7 @@ export function NeroTVPanel({owner,config}) {
       readLive(),
       read(REDEFLIX_CHANNELS_URL,'RedeFlixAPI',async r=>normalizeRedeFlixChannels(await r.json()),setNetwork),
       read(BR_LIST,'IPTV-org Brasil',async r=>parseM3U(await r.text()).map(ch=>({
-        ...ch, id:'br-'+makeId(ch.url,0),provider:'IPTV-org Brasil',
+        ...ch, name:cleanTitle(ch.name), id:'br-'+makeId(ch.url,0),provider:'IPTV-org Brasil',
         logo:/^https:\/\//i.test(ch.logo)?ch.logo:'',
         originalUrl:ch.url, url:ch.url.replace(/^http:/i,'https:')
       })),setBrasil)
@@ -377,7 +410,9 @@ export function NeroTVPanel({owner,config}) {
 
   function selectChannel(channel) {
     if (channel.id===selectedId) {retryPlayback(); return;}
+    if(byTopic){setCategory(topicFor(channel));setLimit(56)}
     if(!selectedId || window.innerWidth<=1120)requestAnimationFrame(()=>{
+      document.querySelector('.nero-tv-watch-head button')?.focus({preventScroll:true});
       document.querySelector('.nero-tv-watch-area')?.scrollIntoView({block:'start'});
     });
     setSelectedId(channel.id);
@@ -496,7 +531,7 @@ export function NeroTVPanel({owner,config}) {
     let audioTimer;
     const markReady = () => {
       if (cancelled || ready) return;
-      if(liveId && !(video.videoWidth && video.videoHeight)){
+      if((liveId || selected.provider==='IPTV-org Brasil') && !(video.videoWidth && video.videoHeight)){
         if(!audioTimer)audioTimer=window.setTimeout(()=>{
           if(cancelled || ready)return;
           if(video.videoWidth && video.videoHeight){markReady();return;}
@@ -506,7 +541,7 @@ export function NeroTVPanel({owner,config}) {
         },5500);
         return;
       }
-      if(liveId && signals[signalIndex])safeSave('nero-signal-'+liveId,{name:signals[signalIndex].name,at:Date.now()});
+      if(liveId && signals[signalIndex])safeSave('nero-signal-'+liveId,{name:signals[signalIndex].name,host:new URL(url).hostname,at:Date.now()});
       ready = true;
       if (timeoutId) window.clearTimeout(timeoutId);
       setPlayerStatus('ready');
@@ -575,6 +610,29 @@ export function NeroTVPanel({owner,config}) {
     };
   }, [selectedId, selected && selected.url, retryToken, liveId, signalIndex]);
 
+  function channelCard(channel){
+          const isActive = selectedId === channel.id;
+          const isFav = favorites.includes(channel.id);
+          const program=currentAndNext(programmes(channel));
+          const last=health[channel.id];
+          const status=last && clock-last.at<600000?(last.ok?'Abriu recentemente':'Falha recente'):'';
+          return <article className={`nero-tv-channel-card${isActive ? ' active' : ''}`} key={channel.id}>
+            <button type="button" className="nero-tv-channel-main" title={[channel.name,program.current?.title,status].filter(Boolean).join(' · ')} onClick={() => selectChannel(channel)} aria-pressed={isActive}>
+              <span className="nero-tv-channel-logo">{channel.logo ? <img referrerPolicy="no-referrer" src={channel.logo} alt="" loading="lazy" onError={event=>{event.currentTarget.hidden=true;event.currentTarget.nextElementSibling.hidden=false}}/> : null}<span hidden={!!channel.logo}><Tv size={23}/></span></span>
+              <span className="nero-tv-channel-copy"><b>{channel.name}</b>{status && <i className={last.ok?'tv-good':'tv-bad'} aria-label={status}/>}</span>
+            </button>
+            <button type="button" className={`nero-tv-channel-favorite${isFav ? ' active' : ''}`} onClick={() => toggleFavorite(channel)} aria-label={(isFav?'Remover dos favoritos · ':'Favoritar · ')+channel.name}><Heart size={15} fill={isFav ? 'currentColor' : 'none'}/></button>
+          </article>;
+  }
+  function topicRow({title,items}){
+    const Icon=topicIcons[topicNames.indexOf(title)];
+    return <section key={title} className="tv-topic" aria-label={title}>
+      <div className="tv-topic-head"><h3><Icon size={19}/>{title}</h3>
+        <button onClick={()=>chooseTopic(title)} aria-label={'Ver todos · '+title}>Ver todos <ChevronRight size={16}/></button>
+      </div>
+      <div className="nero-tv-channel-grid tv-preview">{items.slice(0,6).map(channelCard)}</div>
+    </section>
+  }
   return <section className="nero-tv-panel tv-explore">
     <header className="tv-explore-title">
       <h2>Explorar canais</h2>
@@ -602,7 +660,7 @@ export function NeroTVPanel({owner,config}) {
       <div className="nero-tv-channel-area">
         <div className="tv-explore-bar">
           <nav aria-label="Listas de canais">{['Todos','Favoritos','Recentes'].map(item=>
-            <button key={item} aria-pressed={view===item} onClick={()=>setView(item)}>{item}</button>)}</nav>
+            <button key={item} aria-pressed={view===item} onClick={()=>{setView(item);setCategory('Todos');setDrawer('')}}>{item}</button>)}</nav>
           <div className="tv-channel-find">
             <div className="nero-tv-search"><Search size={18}/><input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar canal" aria-label="Buscar canais"/></div>
             <button aria-expanded={drawer==='filters'} aria-label="Filtros de canais" onClick={()=>setDrawer(drawer==='filters'?'':'filters')}><SlidersHorizontal size={17}/>Filtros{filterCount?' ('+filterCount+')':''}</button>
@@ -613,7 +671,8 @@ export function NeroTVPanel({owner,config}) {
           <label>Fonte<select value={provider} onChange={e=>setProvider(e.target.value)}>
             <option value="">Todas as fontes</option>{Array.from(new Set(grade.map(c=>c.provider||'Minhas listas'))).map(p=><option key={p}>{p}</option>)}
           </select></label>
-          <button onClick={()=>{setProvider('');setCategory('Todos')}}>Limpar filtros</button>
+          <label><input type="checkbox" checked={verified} onChange={e=>onlyVerified(e.target.checked)}/> Com imagem no último teste</label>
+          <button onClick={()=>{onlyVerified(false);setProvider('');setCategory('Todos')}}>Limpar filtros</button>
         </div>}
         {!grade.length && apiLoading ? <div className="nero-tv-empty"><div className="nero-tv-spinner"/><h3>Carregando canais</h3><p>Consultando as grades de TV.</p></div> : !grade.length ? <div className="nero-tv-empty">
           <div className="nero-tv-empty-mark"><Tv size={31}/></div>
@@ -621,25 +680,15 @@ export function NeroTVPanel({owner,config}) {
           <p>Importe uma lista M3U fornecida pelo seu serviço de TV ou adicione canais com URLs que você tenha autorização para reproduzir. A central organiza tudo sem enviar sua lista para a nuvem.</p>
           <div className="nero-tv-empty-actions"><button type="button" className="nero-tv-primary" onClick={() => playlistInput.current && playlistInput.current.click()}><Upload size={15}/> Escolher arquivo M3U</button><button type="button" className="nero-tv-secondary" onClick={() => setShowAdd(true)}><Plus size={15}/> Canal manual</button></div>
           <small>Formatos: M3U / M3U8 · HLS · MP4 · EPG XMLTV</small>
-        </div> : filtered.length ? <div className="nero-tv-channel-grid" ref={grid}>{filtered.slice(0,limit).map(channel => {
-          const isActive = selectedId === channel.id;
-          const isFav = favorites.includes(channel.id);
-          const program=currentAndNext(programmes(channel));
-          const last=health[channel.id];
-          const status=last && clock-last.at<600000?(last.ok?'Abriu recentemente':'Falha recente'):'';
-          return <article className={`nero-tv-channel-card${isActive ? ' active' : ''}`} key={channel.id}>
-            <button type="button" className="nero-tv-channel-main" title={[channel.name,program.current?.title,status].filter(Boolean).join(' · ')} onClick={() => selectChannel(channel)} aria-pressed={isActive}>
-              <span className="nero-tv-channel-logo">{channel.logo ? <img referrerPolicy="no-referrer" src={channel.logo} alt="" loading="lazy" onError={event=>{event.currentTarget.hidden=true;event.currentTarget.nextElementSibling.hidden=false}}/> : null}<span hidden={!!channel.logo}><Tv size={23}/></span></span>
-              <span className="nero-tv-channel-copy"><b>{channel.name}</b>{status && <i className={last.ok?'tv-good':'tv-bad'} aria-label={status}/>}</span>
-            </button>
-            <button type="button" className={`nero-tv-channel-favorite${isFav ? ' active' : ''}`} onClick={() => toggleFavorite(channel)} aria-label={(isFav?'Remover dos favoritos · ':'Favoritar · ')+channel.name}><Heart size={15} fill={isFav ? 'currentColor' : 'none'}/></button>
-          </article>;
-        })}{limit<filtered.length && <button className="nero-tv-primary" onClick={()=>setLimit(n=>n+56)}>Mostrar mais ({filtered.length-limit} restantes)</button>}</div> : <div className="nero-tv-no-results"><p>{view==='Recentes'&&!recent.length?'Os canais que você assistir aparecerão aqui.':favoritesOnly&&!favorites.length?'Toque no coração de um canal para salvá-lo.':'Nenhum canal encontrado.'}</p><button onClick={resetFilters}>Ver todos os canais</button></div>}
+        </div> : filtered.length ? byTopic ? <div className="tv-topics" ref={grid}>{sections.map(topicRow)}</div> :
+        <div className="tv-results">
+          {category!=='Todos' && <button className="tv-back-topics" onClick={()=>chooseTopic('Todos')}>‹ Todos os temas · {category}</button>}
+          <div className="nero-tv-channel-grid" ref={grid}>{filtered.slice(0,limit).map(channelCard)}{limit<filtered.length && <button className="nero-tv-primary" onClick={()=>setLimit(n=>n+56)}>Mostrar mais ({filtered.length-limit} restantes)</button>}</div></div> : <div className="nero-tv-no-results"><p>{view==='Recentes'&&!recent.length?'Os canais que você assistir aparecerão aqui.':favoritesOnly&&!favorites.length?'Toque no coração de um canal para salvá-lo.':'Nenhum canal encontrado.'}</p><button onClick={resetFilters}>Ver todos os canais</button></div>}
       </div>
 
       {selected && <aside className="nero-tv-watch-area">
         <div className="nero-tv-watch-head"><h3>{selected.name}</h3>
-          <button aria-label="Fechar player" onClick={()=>{setSelectedId('');setPlayerStatus('empty');setPlayerError('')}}><X size={20}/></button>
+          <button aria-label="Fechar player" onClick={()=>{setSelectedId('');setPlayerStatus('empty');setPlayerError('');requestAnimationFrame(()=>grid.current?.querySelector('button')?.focus())}}><X size={20}/></button>
         </div>
         <div className="nero-tv-screen">
           {!selected ? <div className="nero-tv-screen-placeholder"><Tv size={32}/><b>Selecione um canal para assistir</b></div>
@@ -647,7 +696,7 @@ export function NeroTVPanel({owner,config}) {
               sandbox="allow-scripts allow-same-origin allow-presentation" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen
               referrerPolicy="strict-origin-when-cross-origin" onLoad={handleVideoReady} onError={handleVideoError}/>
             : <video key={selected.id+'-'+(liveId?signalIndex:0)+'-'+retryToken} ref={videoRef} controls playsInline autoPlay onError={handleVideoError}/>}
-          {selected && playerError && <div role="alert" className="nero-tv-screen-state error"><b>{playerError}</b><button onClick={retryPlayback}>Tentar novamente</button></div>}
+          {selected && playerError && <div role="alert" className="nero-tv-screen-state error"><b>{signalIndex+1<signals.length?'Tentando outro sinal…':playerError}</b><button onClick={retryPlayback}>Tentar novamente</button></div>}
         </div>
         {selected && !selected.embed && <StreamQuality engine={qualityEngine}/>}
         {selected && <div className="nero-pills"><button onClick={retryPlayback}>Recarregar canal</button>
@@ -655,6 +704,7 @@ export function NeroTVPanel({owner,config}) {
           {signals.length>0 && <span>{signals[signalIndex]?.name} · Sinal {signalIndex+1} de {signals.length}</span>}
           {signals.length>1 && <button type="button" className="nero-tv-primary" onClick={()=>switchSignal((signalIndex+1)%signals.length)}>Trocar sinal</button>}
           {selected.provider==='IPTV-org Brasil' && <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener noreferrer">IPTV-org Brasil</a>}
+          {playerError && officialPages[selected.id] && <a href={officialPages[selected.id]} target="_blank" rel="noopener noreferrer">Site da emissora</a>}
           {selected.embed && <a href={selected.embed} target="_blank" rel="noopener noreferrer">Abrir na fonte</a>}</div>}
         <div className="nc-switch"><button onClick={()=>step(-1)}>‹ Anterior</button>
           <button onClick={()=>step(1)}>Próximo ›</button>
