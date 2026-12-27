@@ -1,5 +1,4 @@
 import {probe,recentHealth} from './liveStatus';
-import {Agenda} from './Agenda';
 import {zap} from './hub';
 import {signalKey,cleanTitle,topicFor,topicNames,combineChannels,prioritize,makeTopics} from './tvTopics';
 import tested from './channelChecks.json';
@@ -689,7 +688,6 @@ export function NeroTVPanel({owner,config}) {
       <div className="tv-topic-head"><h3><Icon size={19}/>{title}</h3>
         <button onClick={()=>chooseTopic(title)} aria-label={'Ver todos · '+title}>Ver todos <ChevronRight size={16}/></button>
       </div>
-      {title==='Esportes' && <Agenda/>}
       <div className="nero-tv-channel-grid tv-preview">{items.slice(0,6).map(channelCard)}</div>
     </section>
   }
@@ -734,7 +732,6 @@ export function NeroTVPanel({owner,config}) {
           <label><input type="checkbox" checked={verified} onChange={e=>onlyVerified(e.target.checked)}/> Com imagem no último teste</label>
           <button onClick={()=>{onlyVerified(false);setProvider('');setCategory('Todos')}}>Limpar filtros</button>
         </div>}
-        {!selected && category==='Esportes' && !query && <Agenda/>}
         {!grade.length && apiLoading ? <div className="nero-tv-empty"><div className="nero-tv-spinner"/><h3>Carregando canais</h3><p>Consultando as grades de TV.</p></div> : !grade.length ? <div className="nero-tv-empty">
           <div className="nero-tv-empty-mark"><Tv size={31}/></div>
           <h3>Sua programação começa aqui</h3>
