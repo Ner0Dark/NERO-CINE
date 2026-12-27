@@ -1,4 +1,5 @@
 import {probe,recentHealth} from './liveStatus';
+import {Agenda} from './Agenda';
 import {zap} from './hub';
 import {signalKey,cleanTitle,topicFor,topicNames,combineChannels,prioritize,makeTopics} from './tvTopics';
 import tested from './channelChecks.json';
@@ -688,10 +689,29 @@ export function NeroTVPanel({owner,config}) {
       <div className="tv-topic-head"><h3><Icon size={19}/>{title}</h3>
         <button onClick={()=>chooseTopic(title)} aria-label={'Ver todos · '+title}>Ver todos <ChevronRight size={16}/></button>
       </div>
+      {title==='Esportes' && <Agenda/>}
       <div className="nero-tv-channel-grid tv-preview">{items.slice(0,6).map(channelCard)}</div>
     </section>
   }
   return <section className="nero-tv-panel tv-explore">
+    {!selected && <div className="nero-tv-hero">
+      <div className="nero-tv-hero-glow"/>
+      <div className="nero-tv-hero-copy">
+        <div className="nero-tv-eyebrow"><span className="nero-tv-live-pulse"/> NERO ORIGINALS / TV AO VIVO</div>
+        <h2>Todos os canais.<br/><em>Uma só tela.</em></h2>
+        <p>Explore os canais do Brasil, salve favoritos ou adicione sua lista M3U e o guia de programação.</p>
+        <div className="nero-tv-hero-actions">
+          <button type="button" className="nero-tv-primary" onClick={loadRedeFlixCatalog} disabled={apiLoading}><RefreshCw size={16} className={apiLoading ? 'nero-tv-spin' : ''}/> {apiLoading ? 'Carregando catálogo...' : 'Atualizar canais'}</button>
+          <button type="button" className="nero-tv-secondary" onClick={() => playlistInput.current && playlistInput.current.click()}><Upload size={16}/> Importar lista M3U</button>
+          <button type="button" className="nero-tv-secondary" onClick={() => setShowAdd(true)}><Plus size={16}/> Adicionar canal</button>
+        </div>
+      </div>
+      <div className="nero-tv-hero-stats">
+        <div><Radio size={18}/><b>{grade.length}</b><small>canais</small></div>
+        <div><Heart size={18}/><b>{favorites.length}</b><small>favoritos</small></div>
+        <div><Signal size={18}/><b>{guideCount}</b><small>com programação</small></div>
+      </div>
+    </div>}
     <header className="tv-explore-title">
       <h2>Explorar canais</h2>
       <button type="button" aria-label={apiError?'Opções de canais com aviso de atualização':'Opções de canais'} title={apiError||'Opções de canais'} aria-expanded={drawer==='more'}
@@ -732,6 +752,11 @@ export function NeroTVPanel({owner,config}) {
           <label><input type="checkbox" checked={verified} onChange={e=>onlyVerified(e.target.checked)}/> Com imagem no último teste</label>
           <button onClick={()=>{onlyVerified(false);setProvider('');setCategory('Todos')}}>Limpar filtros</button>
         </div>}
+        {!selected && categories.length>1 && <nav className="nero-tv-categories" aria-label="Tópicos dos canais">
+          {categories.map(name=><button key={name} className={category===name?'active':''}
+            aria-pressed={category===name} onClick={()=>{setCategory(name);setDrawer('');setQuery('')}}>{name==='Todos'?'Todos os temas':name}</button>)}
+        </nav>}
+        {!selected && category==='Esportes' && !query && <Agenda/>}
         {!grade.length && apiLoading ? <div className="nero-tv-empty"><div className="nero-tv-spinner"/><h3>Carregando canais</h3><p>Consultando as grades de TV.</p></div> : !grade.length ? <div className="nero-tv-empty">
           <div className="nero-tv-empty-mark"><Tv size={31}/></div>
           <h3>Sua programação começa aqui</h3>

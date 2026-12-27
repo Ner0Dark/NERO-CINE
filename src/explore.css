@@ -114,3 +114,12 @@ html.nero-webos-tv .tv-topic-head{margin:0 10px}
 
 .tv-explore .tv-drawer input[type=checkbox]{accent-color:#995efc;width:18px;height:18px;vertical-align:middle;margin-right:6px}
 .tv-explore .tv-drawer label:has(input[type=checkbox]){flex-direction:row;align-items:center;cursor:pointer}
+
+.tv-explore .nero-tv-categories{margin:0 0 12px;padding:5px 4px 10px}
+.tv-explore .nero-tv-categories button{font-size:14px;min-height:40px;padding:8px 15px;color:#d6cde7;cursor:pointer}
+.tv-explore .nero-tv-categories button.active{color:white;background:#583993;border-color:#ac85ee}
+.tv-explore .nero-tv-categories button:focus{outline:2px solid #e6ceff;outline-offset:2px}
+.tv-explore .nero-tv-hero-stats small{font-size:12px;color:#cdc3dc}
+.tv-explore .nero-tv-hero-actions button{font-size:13px;cursor:pointer}
+html.nero-webos-tv .tv-explore .nero-tv-categories button{font-size:18px;min-height:48px}
+@media(max-width:760px){.tv-explore .nero-tv-hero-stats{width:100%;flex:auto}.tv-explore .nero-tv-hero-actions button{font-size:12px;flex:auto}}

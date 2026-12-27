@@ -77,7 +77,7 @@ export function useMagicRemote(enabled){
    let last=null;
    function point(e){
      if(!e.target?.closest)return;
-     const node=e.target.closest('button:not(:disabled),a[href]');
+     const node=e.target.closest('button:not(:disabled),a[href],.nc-agenda summary,.nc-events article');
      if(!node||node===last)return;
      last=node;
      if(document.querySelector('.tv-sheet')&&!node.closest('.tv-sheet'))return;
@@ -87,7 +87,7 @@ export function useMagicRemote(enabled){
    function arrows(){last=null}
    function wheel(e){
      if(!e.target?.closest||e.defaultPrevented||e.ctrlKey||e.target.closest('input,select,textarea,video'))return;
-     const track=e.target.closest('.track,.season-strip,.franchise-row,.nero-tv-categories');
+     const track=e.target.closest('.track,.season-strip,.franchise-row,.nero-tv-categories,.nc-tabs,.nc-events');
      if(!track||track.scrollWidth<=track.clientWidth+2)return;
      const delta=e.deltaY||e.deltaX||-e.wheelDelta;
      if(!delta)return;
