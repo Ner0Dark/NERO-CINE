@@ -1227,7 +1227,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
 
   const suggestion = section==='search' && query && !currentList.length && !searching && !advancedLoading && !people.length && advancedResults===null
     ? correction(query,[...trending,...movies,...series,...livre].map(titleOf)) : '';
-  const heading = ({home:'Em destaque', movies:'Filmes', series:'Séries', favorites:'Minha lista', continue:'Continuar assistindo', history:'Histórico', search:'Resultados da busca', admin:'Painel administrativo', discover:'Descobrir', releases:'Lançamentos', collections:'Coleções', collectionDetail:collections.find(c=>c.id===activeCollection)?.name || 'Coleção', wrapped:'Nero Wrapped', cineparty:'CineParty', neroTv:'NERO TV — Canais ao vivo', profile:'Meu perfil',plans:'Planos e acesso'})[section] || CATS[section]?.[0];
+  const heading = ({home:'Em destaque', movies:'Filmes', series:'Séries', favorites:'Minha lista', continue:'Continuar assistindo', history:'Histórico', search:'Resultados da busca', admin:'Painel administrativo', discover:'Descobrir', releases:'Lançamentos', collections:'Coleções', collectionDetail:collections.find(c=>c.id===activeCollection)?.name || 'Coleção', wrapped:'Nero Wrapped', cineparty:'CineParty', neroTv:'NERO TV — Canais ao vivo', profile:'Meu perfil',plans:membership.manager?'Planos e VIP':'Meu acesso'})[section] || CATS[section]?.[0];
 
   const accessPanel=<Membership state={membership} refresh={refreshAccess} user={user} login={()=>isTV && supabase ? displayCode() : setAuthOpen(true)}/>;
   function go(next) { window.scrollTo(0,0); setSection(next); changeQuery(''); setSelected(null); setMobileSearchOpen(false); setMobileMoreOpen(false); setDesktopMoreOpen(false); setDesktopCommandOpen(false); }
@@ -1264,7 +1264,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
 
   return <div className={`app${selected || authOpen ? ' has-modal' : ''}`}>
     {isTV ? <RemoteHeader section={section} go={go} categories={CATS} profile={profile} user={user}
-      login={()=>supabase?displayCode():setAuthOpen(true)} admin={isAdmin} query={query}
+      login={()=>supabase?displayCode():setAuthOpen(true)} admin={isAdmin} manager={membership.manager} query={query}
       search={value=>{changeQuery(value);setSection('search')}} releases={loadReleases}/> : <>
     <aside className="desktop-sidebar" aria-label="Navegação desktop">
       <button className="desktop-sidebar-brand" type="button" onClick={() => go('home')} aria-label="NERO CINE — início">
@@ -1292,7 +1292,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
         <button className={section==='collections' || section==='collectionDetail'?'active':''} onClick={()=>go('collections')}><ListPlus size={17}/><span>Coleções</span></button>
         <button className={section==='wrapped'?'active':''} onClick={()=>go('wrapped')}><Star size={17}/><span>Nero Wrapped</span></button>
         <button className={section==='cineparty'?'active':''} onClick={()=>go('cineparty')}><Users size={17}/><span>CineParty</span></button>
-        <button className={section==='plans'?'active':''} onClick={()=>go('plans')}><Star size={17}/><span>{membership.manager?'Planos e VIP':'Planos'}</span></button>
+        {membership.manager && <button className={section==='plans'?'active':''} onClick={()=>go('plans')}><Star size={17}/><span>Planos e VIP</span></button>}
         {isAdmin && <button className={section==='admin'?'active':''} onClick={()=>go('admin')}><Shield size={17}/><span>Administração</span></button>}
       </div>
       {user && <div className="desktop-sidebar-group">
@@ -1357,7 +1357,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
           <button type="button" onClick={()=>go('wrapped')}><Star size={18}/><span>Nero Wrapped</span></button>
           <button type="button" onClick={()=>go('cineparty')}><Users size={18}/><span>CineParty</span></button>
           {Object.entries(CATS).map(([k,c])=><button type="button" key={k} onClick={()=>go(k)}><Clapperboard size={18}/><span>{c[0]}</span></button>)}
-          <button type="button" onClick={()=>go('plans')}><Star size={18}/><span>Planos e acesso</span></button>
+          {membership.manager && <button type="button" onClick={()=>go('plans')}><Star size={18}/><span>Planos e VIP</span></button>}
           {user && <button type="button" onClick={()=>go('profile')}><User size={18}/><span>Meu perfil</span></button>}
           {isAdmin && <button type="button" onClick={()=>go('admin')}><Shield size={18}/><span>Painel administrativo</span></button>}
           {user && <button type="button" onClick={()=>{logout();setMobileMoreOpen(false);}}><LogOut size={18}/><span>Sair da conta</span></button>}

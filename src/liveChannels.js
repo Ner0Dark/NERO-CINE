@@ -109,8 +109,22 @@ export function liveUrls(streams){
   return Array.from(urls);
 }
 
+// O complemento renova os endereços a cada sessão. Valide a emissora, inclusive a região.
+async function stationStreams(id,signal){
+  const match=/^pluto:([a-z0-9-]{1,120}):([a-f0-9]{24})$/.exec(id);
+  if(!match)return [];
+  const data=await query({host:'https://dev.nebulawp.org/stremio/pluto-tv-addon'},
+    '/stream/tv/'+match[1]+'.json',signal);
+  const links=liveUrls(data.streams);
+  return links.filter(link=>{
+    const u=new URL(link);
+    return u.hostname==='ipv4.pluto.tv' && u.pathname.endsWith('/channel/'+match[2]+'/master.m3u8');
+  }).map(url=>({name:'Pluto TV',url,renewable:true}));
+}
+
 export async function resolveLive(ids,signal){
   const lists=await Promise.all(ids.map(async id=>{
+    if(id.startsWith('pluto:'))return stationStreams(id,signal).catch(()=>[]);
     const service=identify(id);
     if(!service||!service.id.test(id))return [];
     try{

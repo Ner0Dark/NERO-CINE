@@ -41,3 +41,19 @@ test('ativa a alternativa só quando o identificador da emissora também confere
  assert.equal(item.extra[0].url,c.url);
  assert.equal(item.id,c.id);
 });
+
+test('a grade recuperada preserva o canal, o sinal anterior e as preferências',()=>{
+ const c={id:'br-8',name:'Canal',url:'https://example.org/old.m3u8'};
+ const recovery={'br-8':{url:'https://example.org/live.m3u8'}};
+ const [result]=combineChannels([], [c], [], [], {}, recovery);
+ assert.equal(result.id,c.id);
+ assert.deepEqual(result.extra.map(x=>x.url),[recovery[c.id].url,c.url]);
+ assert.deepEqual(prioritize([],result.extra).map(x=>x.url),[recovery[c.id].url,c.url]);
+ assert.equal(c.sourceType,undefined);
+});
+test('edições estrangeiras com o mesmo nome não ganham a alternativa brasileira',()=>{
+ const c={id:'br-8',name:'Canal',url:'https://jmp2.uk/plu-aaaaaaaaaaaaaaaaaaaaaaaa.m3u8'};
+ const run=station=>combineChannels([], [c], [], [], {}, {'br-8':{slug:'canal',station}})[0];
+ assert.deepEqual(run('bbbbbbbbbbbbbbbbbbbbbbbb'),c);
+ assert.deepEqual(run('aaaaaaaaaaaaaaaaaaaaaaaa').liveIds,['pluto:canal:aaaaaaaaaaaaaaaaaaaaaaaa']);
+});

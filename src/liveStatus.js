@@ -30,6 +30,7 @@ export async function probe(channel,hint,signal){
   const links=await resolveLive(channel.liveIds,signal);
   const candidates=prioritize(links,channel.extra,hint);
   for(const link of candidates.slice(0,3)){
+    if(link.embed)continue;
     if(signal.aborted)break;
     try{
       const res=await fetch(link.url,{credentials:'omit',referrerPolicy:'no-referrer',signal});

@@ -34,7 +34,8 @@ export function channelKey(c){
   const name=simplify(cleanTitle(c.name)).replace(/[^a-z0-9+]/g,'');
   return ({tvgazeta:'gazeta',tvcancaonova:'cancaonova',tvfutura:'canalfutura',aparecida:'tvaparecida'})[name]||name;
 }
-export function combineChannels(live,brasil,hidden=[],saved=[],backups={}){
+export function combineChannels(live,brasil,hidden=[],saved=[],backups={},recovery={}){
+
   const byName=new Map(),byId=new Map();
   const items=live.map(c=>({...c,extra:[]}));
   for(const row of items){
@@ -54,6 +55,18 @@ export function combineChannels(live,brasil,hidden=[],saved=[],backups={}){
     if(saved.includes(c.id))separate.push(c);
   }
   return [...items.filter(c=>!hidden.includes(c.id)),...separate].map(c=>{
+    const source=recovery[c.id];
+    if(source && !hidden.includes(c.id)){
+      const liveIds=[...(c.liveIds||[])];
+      const extra=c.extra?.slice() || (c.url?[{url:c.url,name:'IPTV-org Brasil'}]:[]);
+      if(source.slug){
+        if(!c.url?.endsWith('/plu-'+source.station+'.m3u8'))return c;
+        liveIds.unshift('pluto:'+source.slug+':'+source.station);
+      }else if(source.url || source.embed){
+        extra.unshift({url:source.url||source.embed,embed:source.embed,name:'TV',primary:true});
+      }else return c;
+      return {...c,sourceType:'stremio',liveIds,extra};
+    }
     const ref=backups[c.id];
     if(!ref || ref!=='iptv:'+(c.tvgId||'').split('@')[0] || hidden.includes(c.id))return c;
     const extra=c.extra || (c.url?[{url:c.url,name:'IPTV-org Brasil'}]:[]);
@@ -73,7 +86,7 @@ export function prioritize(links,extra,hint,remembered){
     list.unshift(...list.splice(hint[1]-1,1));
   }
   for(const entry of extra||[]){
-    if(hint?.[0]==='IPTV-org Brasil')list.unshift(entry);
+    if(entry.primary || hint?.[0]==='IPTV-org Brasil')list.unshift(entry);
     else list.push(entry);
   }
   const seen=new Set();

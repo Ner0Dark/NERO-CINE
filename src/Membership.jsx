@@ -22,6 +22,10 @@ export function useMembership(user) {
         const {data,error}=await supabase.rpc('nero_membership');
         if(stop) return;
         if(error||!data) throw Error();
+        if(!user || data.manager!==true){
+          data.manager=false;
+          delete data.plans;
+        }
         if(user && hadAccess.current && !data.access) {
           setState(data);
           hadAccess.current=false;
@@ -96,12 +100,12 @@ function VipAdmin(){
 export function Membership({state:s,refresh,user,login}){
   return <div className="nc-membership">
     <section className="nc-access">
-      <div className="nc-access-row"><h3><Crown size={21}/>{s.manager?'Administrador':s.vip?'Acesso VIP':s.paid?'Plano '+s.paid:'Planos Nero Cine'}</h3>
+      <div className="nc-access-row"><h3><Crown size={21}/>{s.manager?'Administrador':s.vip?'Acesso VIP':s.paid?'Acesso ativo':'Meu acesso'}</h3>
        {!user?<button className="primary-btn" onClick={login}>Entrar</button>:<button className="secondary-btn" onClick={refresh}>Atualizar acesso</button>}
       </div>
       {s.vip&&<p>{s.vipUntil?'VIP até '+date(s.vipUntil):'VIP vitalício'}</p>}
-      {s.paid&&<p>{s.paid} até {date(s.paidUntil)}</p>}
-      {s.failed?<p role="alert">Acesso indisponível. Verifique sua conexão e tente novamente.</p>:!s.plans?<p>Consultando os planos…</p>:<>
+      {s.paid&&<p>Acesso até {date(s.paidUntil)}</p>}
+      {s.failed?<p role="alert">Acesso indisponível. Verifique sua conexão e tente novamente.</p>:!s.manager?(!s.access && <p>O catálogo é aberto. CineParty e Nero Wrapped exigem acesso VIP.</p>):!s.plans?<p>Consultando os planos…</p>:<>
         <p>O catálogo é aberto. Membros têm acesso às salas CineParty e ao Nero Wrapped.</p>
         <div className="nc-plans">{s.plans.map(plan=><article key={plan.code}>
           <h4><Star size={15}/> {plan.code}</h4><strong>{price(plan.cents)}</strong><span><Clock size={14}/> {plan.days} dias</span>

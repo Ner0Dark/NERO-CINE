@@ -1,0 +1,287 @@
+{
+  "stremio:cancaonova": {
+    "embed": "https://www.youtube.com/embed/37tiRQro854"
+  },
+  "stremio:gazeta": {
+    "embed": "https://geo.dailymotion.com/player/xb2fp.html?video=x9xwtpy"
+  },
+  "stremio:sesctv": {
+    "embed": "https://dbvjhlm4o5196.cloudfront.net/live-sesctv/index.html"
+  },
+  "stremio:tvalmg": {
+    "url": "https://streaming.almg.gov.br/live/tvalmg.m3u8"
+  },
+  "stremio:tvgazeta": {
+    "embed": "https://geo.dailymotion.com/player/xb2fp.html?video=x9xwtpy"
+  },
+  "stremio:canalrural": {
+    "url": "https://isaocorp.cloudecast.com/canalrural/index.m3u8"
+  },
+  "stremio:tvcancaonova": {
+    "embed": "https://www.youtube.com/embed/37tiRQro854"
+  },
+  "br-tv-1563761054-0": {
+    "slug": "avatar-a-lenda-de-aang",
+    "station": "6759eeb1bd523200083b4f29"
+  },
+  "br-tv-376370844-0": {
+    "slug": "bet-pluto-tv",
+    "station": "5ff768b6a4c8b80008498610"
+  },
+  "br-tv-514077817-0": {
+    "slug": "bob-esponja-calca-quadrada",
+    "station": "62545c0b002f4b0007688b61"
+  },
+  "br-tv-22658903-0": {
+    "url": "https://isaocorp.cloudecast.com/canalrural/index.m3u8"
+  },
+  "br-tv-946828620-0": {
+    "slug": "detetives-medicos",
+    "station": "638df93ae2f2a3000737c168"
+  },
+  "br-tv-637896365-0": {
+    "slug": "filmes-suspense",
+    "station": "5f171d3442a0500007362f22"
+  },
+  "br-tv-2106729933-0": {
+    "url": "https://cdn-6.nxplay.com.br/HISTORY/index.m3u8"
+  },
+  "br-tv-418464451-0": {
+    "slug": "jornada-nas-estrelas-a-nova-geracao",
+    "station": "69162ad79505d0f3b1ebf07d"
+  },
+  "br-tv-1891658579-0": {
+    "slug": "jornada-nas-estrelas-deep-space-nine",
+    "station": "69162af591700f4c4c135c95"
+  },
+  "br-tv-1539393817-0": {
+    "slug": "kenan-kel",
+    "station": "5ffcc5130fd98c0007f2e216"
+  },
+  "br-tv-86927023-0": {
+    "slug": "mtv-are-you-the-one",
+    "station": "5f6108d8cc331900075e98e4"
+  },
+  "br-tv-1519947751-0": {
+    "slug": "mtv-com-o-ex",
+    "station": "61a528267e1b8b0007357920"
+  },
+  "br-tv-503391062-0": {
+    "slug": "mtv-jovens-e-maes",
+    "station": "620fdc7d8a36fc000710e3ba"
+  },
+  "br-tv-121315614-0": {
+    "slug": "mtv-shore",
+    "station": "625463563b8ddc0007134aeb"
+  },
+  "br-tv-486654343-0": {
+    "slug": "nickelodeon-classico",
+    "station": "6824ce10c5d53e1351ceb8d1"
+  },
+  "br-tv-1317634500-0": {
+    "slug": "o-encantador-de-caes",
+    "station": "61099df8cee03b00074b2ecf"
+  },
+  "br-tv-2116974309-0": {
+    "slug": "o-reino-infantil",
+    "station": "5f5c216df68f920007888315"
+  },
+  "br-tv-2036854094-0": {
+    "slug": "oggy-e-as-baratas-tontas",
+    "station": "63221bafdc6e110007b50270"
+  },
+  "br-tv-1150670739-0": {
+    "url": "https://isaocorp.cloudecast.com/playtv/index.m3u8"
+  },
+  "br-tv-1715442439-0": {
+    "slug": "pluto-tv-aliens",
+    "station": "6806d65e84f24b70109485fa"
+  },
+  "br-tv-1383163742-0": {
+    "slug": "pluto-tv-animais",
+    "station": "6474aa984cfc2c0008883a92"
+  },
+  "br-tv-2147257401-0": {
+    "slug": "pluto-tv-anime-acao",
+    "station": "604b79c558393100078faeef"
+  },
+  "br-tv-694118289-0": {
+    "slug": "pluto-tv-bang-bang",
+    "station": "663b9dc7cb3ea10008f1a0ce"
+  },
+  "br-tv-1288785168-0": {
+    "slug": "pluto-tv-canal-uol",
+    "station": "64b9370b409629000802d32b"
+  },
+  "br-tv-1094646732-0": {
+    "slug": "pluto-tv-cine-classicos",
+    "station": "5fa1612a669ba0000702017b"
+  },
+  "br-tv-1330834732-0": {
+    "slug": "pluto-tv-cine-comedia-romantica",
+    "station": "62545ed3dab4380007582f7c"
+  },
+  "br-tv-35132858-0": {
+    "slug": "pluto-tv-cine-crime",
+    "station": "6479ff764f5ba5000878dfe2"
+  },
+  "br-tv-181029985-0": {
+    "slug": "pluto-tv-cine-inspiracao",
+    "station": "5fa991b1f09e020007e78626"
+  },
+  "br-tv-995980493-0": {
+    "slug": "pluto-tv-cine-sucessos",
+    "station": "5f120e94a5714d00074576a1"
+  },
+  "br-tv-806957220-0": {
+    "slug": "pluto-tv-cozinha",
+    "station": "5f1ef23020a5ac0007e5e8ea"
+  },
+  "br-tv-439322995-0": {
+    "slug": "pluto-tv-desenhos-classicos",
+    "station": "655e5c4d2c46f3000877a54b"
+  },
+  "br-tv-568304228-0": {
+    "slug": "pluto-tv-esportes",
+    "station": "5f32d2db0af67400077f29c4"
+  },
+  "br-tv-1302691301-0": {
+    "slug": "pluto-tv-ficcao-cientifica",
+    "station": "5fa15ad6367e170007cdd098"
+  },
+  "br-tv-2000513326-0": {
+    "slug": "pluto-tv-filmes-acao",
+    "station": "5f120f41b7d403000783a6d6"
+  },
+  "br-tv-1641966084-0": {
+    "slug": "pluto-tv-filmes-aventura",
+    "station": "66c79a4262e5510008ff68a5"
+  },
+  "br-tv-600388110-0": {
+    "slug": "pluto-tv-filmes-de-luta",
+    "station": "6806d62369aec5b19cd628c0"
+  },
+  "br-tv-971939845-0": {
+    "slug": "pluto-tv-filmes-nacionais",
+    "station": "5f5a545d0dbf7f0007c09408"
+  },
+  "br-tv-658050595-0": {
+    "slug": "pluto-tv-investigacao",
+    "station": "5f32cf37c9ff2b00082adbc8"
+  },
+  "br-tv-1215072886-0": {
+    "slug": "pluto-tv-kfood",
+    "station": "633ee9ba83c08f00076b60a6"
+  },
+  "br-tv-84828855-0": {
+    "slug": "pluto-tv-kids-club",
+    "station": "66c8cae7fed35b0008580ec0"
+  },
+  "br-tv-1703171935-0": {
+    "slug": "pluto-tv-natureza",
+    "station": "5f1213ba0ecebc00070e170f"
+  },
+  "br-tv-1573549413-0": {
+    "slug": "pluto-tv-negocio-fechado",
+    "station": "64ad7394798def00087b2bfe"
+  },
+  "br-tv-833831214-0": {
+    "slug": "pluto-tv-netmovies",
+    "station": "663b9de4f999220008230fa8"
+  },
+  "br-tv-210403046-0": {
+    "slug": "pluto-tv-paisagens-por-stingray",
+    "station": "604a8dedbca75b0007b1c753"
+  },
+  "br-tv-1035037922-0": {
+    "slug": "pluto-tv-policial",
+    "station": "678fdf9e3de7c8cf948e8824"
+  },
+  "br-tv-1325844657-0": {
+    "slug": "pluto-tv-record-news",
+    "station": "6102e04e9ab1db0007a980a1"
+  },
+  "br-tv-839724053-0": {
+    "slug": "pluto-tv-retro",
+    "station": "5f1212ad1728050007a523b8"
+  },
+  "br-tv-1547333292-0": {
+    "slug": "pluto-tv-series-acao",
+    "station": "6474ab1da51cb80008bfb5f4"
+  },
+  "br-tv-1712035343-0": {
+    "slug": "pluto-tv-series-comedia",
+    "station": "655e5bc94261ca000810cb17"
+  },
+  "br-tv-895721526-0": {
+    "slug": "pluto-tv-series-criminais",
+    "station": "6474ab5cdc7a760008745008"
+  },
+  "br-tv-796538320-0": {
+    "slug": "pluto-tv-series-drama",
+    "station": "65f060d84e01740008d7421f"
+  },
+  "br-tv-354064968-0": {
+    "slug": "pluto-tv-series-novelescas",
+    "station": "691627e4a29a6123e400b3e0"
+  },
+  "br-tv-1196471377-0": {
+    "slug": "pluto-tv-series-sci-fi",
+    "station": "63d2ba2f60bc8f0008981a0e"
+  },
+  "br-tv-919624570-0": {
+    "slug": "pluto-tv-shows-por-stingray",
+    "station": "604b91e0692f770007d9f33f"
+  },
+  "br-tv-1163518719-0": {
+    "slug": "pluto-tv-terror-trash",
+    "station": "66aa67493a4ad2000806d91b"
+  },
+  "br-tv-1265466659-0": {
+    "slug": "pluto-tv-turbo",
+    "station": "6014761dfb91870008ea6463"
+  },
+  "br-tv-298788624-0": {
+    "slug": "pluto-tv-viagens",
+    "station": "5f32d432d612e50007e56133"
+  },
+  "br-tv-2047551157-0": {
+    "slug": "pronto-socorro-historias-de-emergencia",
+    "station": "61bb72a7bf8c520007a8fd27"
+  },
+  "br-tv-1619261171-0": {
+    "url": "https://d12e4o88jd8gex.cloudfront.net/out/v1/cea3de0b76ac4e82ab8ee0fd3f17ce12/index.m3u8"
+  },
+  "br-tv-866935457-0": {
+    "url": "https://cdn-6.nxplay.com.br/SONY_CHANNEL/index.m3u8"
+  },
+  "br-tv-1464895199-0": {
+    "slug": "south-park-colecao-cartman",
+    "station": "65df71008b24c80008f04281"
+  },
+  "br-tv-597657965-0": {
+    "slug": "south-park-colecao-kenny",
+    "station": "65df704366eec8000898e32f"
+  },
+  "br-tv-616899543-0": {
+    "slug": "south-park-colecao-kyle",
+    "station": "65df713dec9fda0008b7a81d"
+  },
+  "br-tv-1877316306-0": {
+    "slug": "south-park-colecao-stan",
+    "station": "65df70b0f7f0af0008c3b316"
+  },
+  "br-tv-421452078-0": {
+    "url": "https://9ada494d.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/TEctYnJfVXBseW5rLU5ld2NvX0hMUw/playlist.m3u8"
+  },
+  "br-tv-1471529534-0": {
+    "slug": "turma-da-monica",
+    "station": "5f997e44949bc70007a6941e"
+  },
+  "br-tv-485919630-0": {
+    "embed": "https://www.youtube.com/embed/37tiRQro854"
+  },
+  "br-tv-280213943-0": {
+    "embed": "https://geo.dailymotion.com/player/xb2fp.html?video=x9xwtpy"
+  }
+}

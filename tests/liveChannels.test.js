@@ -47,3 +47,18 @@ test('consulta alternativa verificada sem aceitar links que dependem de cabeçal
  assert.deepEqual(requests,['https://ip-tv.hatip.dev/stream/tv/iptv%3ATVExemplo.br.json']);
  assert.deepEqual(links.map(x=>x.url),['https://a.example/c.m3u8']);
 });
+
+test('valida domínio, canal e caminho das respostas da grade suplementar',async t=>{
+ const token='abc123abc123abc123abc123';
+ const path='/channel/'+token+'/master.m3u8';
+ const good='https://ipv4.pluto.tv/api'+path+'?session=teste';
+ const urls=[good,'https://invalid.example'+path,good.replace(token,'b'.repeat(24))];
+ const requests=[];
+ t.mock.method(globalThis,'fetch',async url=>{
+   requests.push(url);
+   return {ok:true,json:async()=>({streams:urls.map(url=>({url}))})};
+ });
+ const result=await resolveLive(['pluto:canal:'+token,'pluto:../../other:'+token],new AbortController().signal);
+ assert.equal(requests.length,1);
+ assert.deepEqual(result.map(x=>x.url),[good]);
+});

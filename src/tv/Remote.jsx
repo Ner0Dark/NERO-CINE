@@ -9,13 +9,14 @@ const tips=[
   [CheckCircle,'Confirme com OK','Abra um título ou escolha o botão em destaque.'],
   [CornerUpLeft,'Voltar','Feche o painel atual ou volte ao início. Dentro de um player externo, os comandos podem variar.']
 ];
-export function RemoteHeader({section,go,categories,profile,user,login,admin,query,search,releases}){
+export function RemoteHeader({section,go,categories,profile,user,login,admin,manager,query,search,releases}){
  const [panel,setPanel]=useState('');
  const [finding,setFinding]=useState(false);
  const trigger=useRef(null);
  const input=useRef(null);
  const layer=useRef(null);
- const extra=[...Object.entries(categories).map(([k,c])=>[k,c[0]]),['continue','Continuar assistindo'],['history','Histórico'],['collections','Coleções'],['discover','Para você'],['releases','Lançamentos'],['wrapped','Nero Wrapped'],['cineparty','CineParty'],['plans','Planos e acesso']];
+ const extra=[...Object.entries(categories).map(([k,c])=>[k,c[0]]),['continue','Continuar assistindo'],['history','Histórico'],['collections','Coleções'],['discover','Para você'],['releases','Lançamentos'],['wrapped','Nero Wrapped'],['cineparty','CineParty']];
+ if(manager)extra.push(['plans','Planos e VIP']);
  if(admin)extra.push(['admin','Administração']);
  function close(restore=true){
    setPanel('');

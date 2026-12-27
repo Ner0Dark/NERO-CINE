@@ -2,6 +2,7 @@ import {probe,recentHealth} from './liveStatus';
 import {Agenda} from './Agenda';
 import {zap} from './hub';
 import {signalKey,cleanTitle,topicFor,topicNames,combineChannels,prioritize,makeTopics} from './tvTopics';
+import recovery from './tvRecovery.json';
 import tested from './channelChecks.json';
 import {Radio, Trophy, Clapperboard, Smile, Newspaper, Globe2, Music2, Coffee, Sun, Landmark, LayoutGrid} from 'lucide-react';
 const topicIcons=[Radio,Trophy,Clapperboard,Smile,Newspaper,Globe2,Music2,Coffee,Sun,Landmark,LayoutGrid];
@@ -221,7 +222,7 @@ export function NeroTVPanel({owner,config}) {
   const healthKey=favKey+'-health';
   const [health,mark]=useState(()=>recentHealth(safeLoad(healthKey,{})));
   const grade=useMemo(()=>{
-    const rows=combineChannels(live,brasil,config?.hidden||[],[...favorites,...history,selectedId],tested.backups);
+    const rows=combineChannels(live,brasil,config?.hidden||[],[...favorites,...history,selectedId],tested.backups,recovery);
     return [...rows,...officialChannels,...network,...channels];
   },[live,network,brasil,channels,config,favorites,history,selectedId]);
   const recent=useMemo(()=>history.map(id=>grade.find(c=>c.id===id)).filter(Boolean),[history,grade]);
@@ -273,7 +274,7 @@ export function NeroTVPanel({owner,config}) {
   const liveId=channel?.sourceType==='stremio'?channel.id:'';
   const liveKey=liveId?channel.liveIds.join('|')+'#'+channel.extra.map(t=>t.url).join('|'):'';
   const signals=liveId && signalList?.id===liveId && signalList.retry===retryToken ? signalList.urls : [];
-  const selected=liveId ? {...channel,url:signals[signalIndex]?.url} : channel;
+  const selected=liveId ? {...channel,url:signals[signalIndex]?.url,embed:signals[signalIndex]?.embed} : channel;
   useEffect(()=>{
     setSignalIndex(0);
     setSignalList(null);
@@ -554,6 +555,7 @@ export function NeroTVPanel({owner,config}) {
     let instance = null;
     let ready = false;
     let timeoutId = null;
+    let retryTimer,emptyRetries=0;
     const url = selected.url;
     if (!/^https:\/\//i.test(url)) {setPlayerError('Este canal precisa de um endereço HTTPS.');setPlayerStatus('error');return;}
     const isHls = /\.m3u8(?:$|[?#])/i.test(url) || selected.type === 'application/vnd.apple.mpegurl';
@@ -617,7 +619,8 @@ export function NeroTVPanel({owner,config}) {
       video.src = url;
       video.load();
     };
-    if (!isHls || (video.canPlayType && video.canPlayType(HLS_MIME))) {
+    const nativeHls=video.canPlayType?.(HLS_MIME);
+    if (!isHls || (nativeHls && !signals[signalIndex]?.renewable && !signals[signalIndex]?.primary)) {
       attachNative();
     } else {
       loadHlsJs().then(Hls => {
@@ -632,11 +635,19 @@ export function NeroTVPanel({owner,config}) {
           });
           instance.on(Hls.Events.ERROR, (_event, data) => {
             if (data && data.fatal && !cancelled) {
+              if(!ready && signals[signalIndex]?.renewable && data.details==='levelEmptyError' && emptyRetries<2){
+                emptyRetries++;
+                clearTimeout(retryTimer);
+                retryTimer=setTimeout(()=>{if(!cancelled && !ready)instance.loadSource(url)},800*emptyRetries);
+                return;
+              }
               if (timeoutId) window.clearTimeout(timeoutId);
               setPlayerStatus('error');
               setPlayerError('O navegador não conseguiu abrir este HLS. A origem pode bloquear o acesso externo ou exigir autenticação.');
             }
           });
+        } else if (!cancelled && nativeHls) {
+          attachNative();
         } else if (!cancelled) {
           if (timeoutId) window.clearTimeout(timeoutId);
           setPlayerStatus('error');
@@ -654,6 +665,7 @@ export function NeroTVPanel({owner,config}) {
       cancelled = true;
       if (timeoutId) window.clearTimeout(timeoutId);
 
+      clearTimeout(retryTimer);
       window.clearTimeout(audioTimer);
       clearTimeout(stall);
       video.removeEventListener('playing',resumed);
