@@ -1,14 +1,10 @@
-export const portugueseSources = [
-  { id:'mega-dub',name:'MegaEmbed · Dublado', movie:'https://mgeb.space/embed/{id}',series:'https://mgeb.space/embed/{id}/{season}/{episode}' },
-  { id:'mega-sub',manualOnly:true,name:'MegaEmbed · Legendado (instável)',movie:'https://nhdapi.com/embed/movie/{id}',series:'https://nhdapi.com/embed/tv/{id}/{season}/{episode}' }
-];
+import {fenix} from './addons.js';
 
-// MegaEmbed rejects sandboxed frames. Only its canonical dubbed routes qualify.
-export function playerSandbox(sourceId, src) {
-  if (sourceId === 'mega-dub' && /^https:\/\/mgeb\.space\/embed\/(?:tt)?\d+(?:\/\d+\/\d+)?$/.test(src)) {
-    return undefined;
-  }
-  return 'allow-scripts allow-same-origin allow-presentation';
+export const embedMovies={id:'embedmovies',name:'EmbedMovies',movie:'https://myembed.biz/filme/{id}',series:'https://myembed.biz/serie/{id}/{season}/{episode}'};
+export const bingeApi={id:'bingeapi',name:'BingeAPI',movie:'https://bingeapi.st/embed/movie/{id}',series:'https://bingeapi.st/embed/tv/{id}/{season}/{episode}'};
+
+export function sourcesForDevice(ua,palm=false){
+  return palm || /web[o0]s|netcast/i.test(ua) ? [fenix] : [fenix,bingeApi,embedMovies];
 }
 
 export function parseReference(text) {
@@ -40,7 +36,7 @@ export function sourceUrl(player,item,season,episode) {
   const type = item.media_type || (item.first_air_date ? 'tv' : 'movie');
   const template = type==='tv' ? player.series : player.movie;
   if (!/^https:\/\//i.test(template)) return '';
-  const id = player.id==='mega-dub' && /^tt\d+$/.test(item.imdb_id) ? item.imdb_id : item.id;
+  const id = item.id;
   const url = template.split('{id}').join(encodeURIComponent(id))
     .split('{season}').join(encodeURIComponent(season))
     .split('{episode}').join(encodeURIComponent(episode)).split('{type}').join(type);

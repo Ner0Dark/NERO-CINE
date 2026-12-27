@@ -1,9 +1,3 @@
-// EmbedMovies returns a blog in legacy webOS frames without Sec-Fetch-Dest.
-export function needsPhone(ua, palm = false) {
-  const chrome = /Chrome\/(\d+)/i.exec(ua);
-  return Boolean((palm || /web[o0]s/i.test(ua)) && (!chrome || Number(chrome[1]) < 80));
-}
-
 export function titleLink(item, season, episode) {
   if (!/^[1-9]\d{0,9}$/.test(String(item.id)) || item.art) return '';
   const series = item.media_type === 'tv' || item.first_air_date;

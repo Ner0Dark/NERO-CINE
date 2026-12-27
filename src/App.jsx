@@ -1,7 +1,6 @@
-import {addons} from './addons';
+import {fenix} from './addons';
 import {AddonPlayer} from './AddonPlayer';
-import {QRCodeSVG} from 'qrcode.react';
-import {needsPhone, readTitle, titleLink} from './tv/playback';
+import {readTitle} from './tv/playback';
 import {Membership,useMembership} from './Membership';
 import {directFormat,openFilm} from './direct';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -9,7 +8,7 @@ import {
   Search, Play, Plus, Check, X, Menu, Clapperboard, Film, Tv, Radio,
   Heart, LogIn, LogOut, Shield, Sparkles, ChevronRight, User, History, SkipForward, Trash2, Home, CalendarDays, Users, Star, Shuffle, ListPlus, Compass, SlidersHorizontal, Command, Zap, ArrowUpRight
 } from 'lucide-react';
-import { portugueseSources, parseReference, resolveReference, sourceUrl } from './sources';
+import { sourcesForDevice, bingeApi as BINGE_API, embedMovies as EMBED_MOVIES, parseReference, resolveReference, sourceUrl } from './sources';
 import {RemoteHeader,useMagicRemote} from './tv/Remote';
 import { isTV, scanId, TvSignIn, AuthorizeTV } from './tv/Pairing';
 import { supabase } from './supabase';
@@ -32,10 +31,9 @@ import './refinements.css';
 const API = 'https://api.themoviedb.org/3';
 const IMG = 'https://image.tmdb.org/t/p/';
 // Servidores externos: use apenas fontes que você tenha autorização para incorporar.
-const legacyLG = isTV && needsPhone(navigator.userAgent, Boolean(window.PalmSystem));
-const EMBED_MOVIES = { id: 'embedmovies', name: 'EmbedMovies', movie: 'https://myembed.biz/filme/{id}', series: 'https://myembed.biz/serie/{id}/{season}/{episode}' };
-// BingeAPI: player externo por TMDB. Doramas coreanos usam legenda PT-BR como preferência.
-const BINGE_API = { id: 'bingeapi', name: 'BingeAPI · Doramas', movie: 'https://bingeapi.st/embed/movie/{id}', series: 'https://bingeapi.st/embed/tv/{id}/{season}/{episode}' };
+const sources=sourcesForDevice(navigator.userAgent,Boolean(window.PalmSystem || window.webOSSystem));
+const onlyFenix=sources.length===1;
+
 function titleOf(item) { return item.title || item.name || 'Sem título'; }
 function poster(item) { return item.poster_path ? IMG + 'w342' + item.poster_path : item.art || ''; }
 function backdrop(item) { return item.backdrop_path ? IMG + 'w1280' + item.backdrop_path : item.wide || ''; }
@@ -142,18 +140,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   const [adminTitle, setAdminTitle] = useState('');
   const [adminUrl, setAdminUrl] = useState('');
   const [customItems, setCustomItems] = useState([]);
-  const [players, setPlayers] = useState(() => {
-    const stored = load('nero2-players', []);
-    return (Array.isArray(stored) ? stored : []).filter(p => {
-    if (!p || !/^https:\/\//i.test(p.movie) || (p.series && !/^https:\/\//i.test(p.series))) return false;
-    const legacyProvider = `${p?.name || ''} ${p?.movie || ''} ${p?.series || ''}`;
-    return !/myembed\.|viduki|vikid/i.test(legacyProvider);
-    });
-  });
-  const initialPlayers = useRef(players);
-  useEffect(() => { if (initialPlayers.current!==players) save('nero2-players', players); }, [players]);
-  const [bestManifest,setBestManifest]=useState('');
-  const [activePlayer, setActivePlayer] = useState('embedmovies');
+  const [activePlayer, setActivePlayer] = useState(onlyFenix?fenix.id:EMBED_MOVIES.id);
   const [season, setSeason] = useState(1);
   const [episode, setEpisode] = useState(1);
   const [tvSeasons, setTvSeasons] = useState([]);
@@ -165,9 +152,6 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   const seasonRequest = useRef(0);
   const detailModalRef = useRef(null);
   const playerSectionRef = useRef(null);
-  const [playerName, setPlayerName] = useState('');
-  const [playerMovieUrl, setPlayerMovieUrl] = useState('');
-  const [playerSeriesUrl, setPlayerSeriesUrl] = useState('');
   const [advancedFilters, setAdvancedFilters] = useState({ type: 'movie', genre: '', year: '', rating: '', sort: 'popularity.desc' });
   const [advancedResults, setAdvancedResults] = useState(null);
   const [searching,setSearching] = useState(false);
@@ -568,7 +552,8 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
     lastProgressSave.current=0;
     lastVideoCheckpoint.current={key:'',time:0,pending:0};
     const itemType = item.media_type || (item.first_air_date ? 'tv' : 'movie');
-    setActivePlayer(openFilm(item) ? 'nero' : legacyLG && !item.yt && !item.file ? 'fenixflix' : itemType === 'tv' && item.original_language === 'ko' ? BINGE_API.id : EMBED_MOVIES.id);
+    setActivePlayer(item.yt && openFilm(item) ? 'nero' : onlyFenix ? fenix.id :
+      itemType==='tv' && item.original_language==='ko' ? BINGE_API.id : EMBED_MOVIES.id);
     setMobileSearchOpen(false);
     setMobileMoreOpen(false);
     setDesktopMoreOpen(false);
@@ -754,34 +739,9 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
     return favorites.some(x => x.key === id);
   }
 
-  function addPlayer(e) {
-    e.preventDefault();
-    const cleanName = playerName.trim();
-    if (!cleanName || !playerMovieUrl.trim()) return;
-    if (![playerMovieUrl,playerSeriesUrl].every(url=>!url.trim() || /^https:\/\//i.test(url.trim()))) {
-      setToast('Use endereços HTTPS para os players.'); return;
-    }
-    const id = `custom-${Date.now()}`;
-    setPlayers(old => [...old, {
-      id, name: cleanName, movie: playerMovieUrl.trim(),
-      series: playerSeriesUrl.trim() || playerMovieUrl.trim()
-    }]);
-    setPlayerName('');
-    setPlayerMovieUrl('');
-    setPlayerSeriesUrl('');
-  }
-
-  function removePlayer(id) {
-    setPlayers(old => old.filter(p => p.id !== id));
-    if (activePlayer === id) setActivePlayer(EMBED_MOVIES.id);
-  }
-
-  const addon=addons.find(p=>p.id===activePlayer);
+  const currentSource=sources.find(p=>p.id===activePlayer) || sources[0];
+  const addon=currentSource===fenix && !selected?.yt ? fenix : null;
   const linkedItem=selected && {...selected,imdb_id:selected.imdb_id || (detailInfo?.id===selected.id && (detailInfo.imdb_id||detailInfo.external_ids?.imdb_id))};
-  const sources = [EMBED_MOVIES,BINGE_API,...portugueseSources,...players];
-  const currentSource = sources.find(p=>p.id===activePlayer) || EMBED_MOVIES;
-  const usePhone = !addon && legacyLG && selected && currentSource.id===EMBED_MOVIES.id && activePlayer!=='nero';
-  const phoneLink = usePhone && titleLink(selected,season,episode);
   function playerUrl(item) { return sourceUrl(currentSource,item,season,episode); }
   const directUrl = !selected || addon ? '' : activePlayer==='nero' ? openFilm(selected) : playerUrl(selected);
   const direct = activePlayer==='nero' || Boolean(directFormat(directUrl));
@@ -792,7 +752,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
     <DirectPlayer key={JSON.stringify([watchKey(selected),season,episode,directUrl])}
       url={directUrl} initialTime={savedVideo?.progress || 0} onProgress={handleVideoProgress}
       onEnded={handleVideoEnded} onPlaybackEvent={event=>sendPartyPlayback(event.action,event.time)}
-      remoteCommand={partyPlayback} onSwitch={()=>{startExternal(true); if (selected.yt) setActivePlayer('youtube'); else fallbackSource();}}/>
+      remoteCommand={partyPlayback} />
   </React.Suspense>;
 
   function scrollPlayerIntoView() {
@@ -823,7 +783,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
     setCountdown(null);
     if (selected.file || direct) { schedulePlayerScroll(); return; }
     if (seasonsLoading || episodesLoading) {setToast('Aguarde a lista de episódios.');return;}
-    if (usePhone || addon) { startExternal(true);schedulePlayerScroll();return; }
+    if (addon) { startExternal(true);schedulePlayerScroll();return; }
     const ep = seasonEpisodes.find(x=>x.episode_number===episode);
     recordWatch(selected, (selected.media_type==='tv'||selected.first_air_date)
       ? {season,episode,episodeName:ep?.name || 'Episódio '+episode,episodeStill:ep?.still_path ? IMG+'w300'+ep.still_path : ''} : {});
@@ -834,8 +794,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   function fallbackSource() {
     tried.current.add(activePlayer);
     const tv = selected.media_type==='tv' || selected.first_air_date;
-    const alternate=addon && addons.find(p=>p.id!==activePlayer && (!p.configure || bestManifest) && !tried.current.has(p.id));
-    const next = alternate || sources.find(p=>!(legacyLG && ['embedmovies','mega-dub'].includes(p.id)) && !p.manualOnly && !tried.current.has(p.id) && (tv?p.series:p.movie));
+    const next=sources.find(p=>!tried.current.has(p.id) && (p===fenix || (tv?p.series:p.movie)));
     if (next) { setActivePlayer(next.id); setToast('Tentando '+next.name); }
     else setToast('Sem outra fonte disponível.');
   }
@@ -1437,17 +1396,6 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
       : section==='cineparty' ? <CinePartyPanel supabase={supabase} room={partyRoom} setRoom={setPartyRoom} status={partyStatus} setStatus={setPartyStatus} onBroadcast={sendPartySelection} incoming={partyIncoming} onApplyIncoming={applyPartyIncoming}/>
       : section==='admin' ? <section className="admin-panel"><div className="admin-title"><Shield/><div><h3>Central de conteúdo</h3><p>Cadastre links de vídeos próprios ou licenciados.</p></div></div>{isAdmin ? <>
         <form onSubmit={addCustom} className="admin-form"><input required placeholder="Nome do título" value={adminTitle} onChange={e=>setAdminTitle(e.target.value)}/><input required type="url" placeholder="URL autorizada do vídeo" value={adminUrl} onChange={e=>setAdminUrl(e.target.value)}/><button className="primary-btn"><Plus size={17}/> Adicionar título</button></form>
-        <div className="player-admin">
-          <h3>Servidores de reprodução</h3>
-          <p>Adicione players que você controla ou tem autorização para incorporar. Use os marcadores {`{id}`}, {`{season}`} e {`{episode}`} nas URLs. Links diretos MP4, WebM, M4V e M3U8 abrem no Nero Player.</p>
-          <form onSubmit={addPlayer} className="player-admin-form">
-            <input required placeholder="Nome do player (ex.: Player 2)" value={playerName} onChange={e=>setPlayerName(e.target.value)}/>
-            <input required type="url" placeholder="URL de filme: https://site/embed/{id}" value={playerMovieUrl} onChange={e=>setPlayerMovieUrl(e.target.value)}/>
-            <input type="url" placeholder="URL de série: https://site/serie/{id}/{season}/{episode}" value={playerSeriesUrl} onChange={e=>setPlayerSeriesUrl(e.target.value)}/>
-            <button className="primary-btn"><Plus size={17}/> Adicionar player</button>
-          </form>
-          <div className="player-admin-list">{players.map(p=><div className="player-admin-row" key={p.id}><span>{p.name}</span><small>{'Player autorizado'}</small><button onClick={()=>removePlayer(p.id)} type="button">Remover</button></div>)}</div>
-        </div>
       </> : <p>Área restrita a administradores.</p>}</section>
       : section==='home' ? <>
         {continueHistory.length > 0 && <Row title="Continuar assistindo" className="watch-row">{continueHistory.slice(0,10).map(entry => <WatchCard key={entry.key} entry={entry} onOpen={openDetails} onRemove={removeWatchEntry}/>)}</Row>}
@@ -1519,10 +1467,6 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
         {movieCollection?.parts?.length > 0 && <section className="franchise-section"><div className="section-heading compact"><h3>{movieCollection.name}</h3><span>Universo cinematográfico</span></div><div className="franchise-row">{movieCollection.parts.slice().sort((a,b)=>(a.release_date||'').localeCompare(b.release_date||'')).map(part=><button type="button" className="franchise-card" key={part.id} onClick={()=>openDetails({...part,media_type:'movie'})}>{poster(part)?<LazyImage src={poster(part)} alt=""/>:<Film size={22}/>}<b>{titleOf(part)}</b><small>{(part.release_date||'').slice(0,4)}</small></button>)}</div></section>}
         {selected.file && countdown!==null && <div className="nero-pills" role="status">Próximo episódio em {countdown}s <button onClick={()=>setCountdown(null)}>Cancelar</button></div>}
         {selected.file ? <div ref={playerSectionRef}><React.Suspense fallback={<p>Carregando vídeo…</p>}><Player key={selected.file} src={selected.file} initialTime={watchHistory.find(entry=>entry.key===watchKey(selected))?.progress || 0} onProgress={handleVideoProgress} onEnded={handleVideoEnded} onPlaybackEvent={event=>sendPartyPlayback(event.action,event.time)} remoteCommand={partyPlayback}/></React.Suspense></div> : selected.yt ? <><div ref={playerSectionRef}>
-          {openFilm(selected) && <div className="nero-pills">
-            <button aria-pressed={direct} onClick={()=>setActivePlayer('nero')}>Nero Player · Qualidade</button>
-            <button aria-pressed={!direct} onClick={()=>setActivePlayer('youtube')}>YouTube</button>
-          </div>}
           {direct ? directPlayer : <div className="video-frame">{!externalStarted ? <button className="primary-btn" onClick={beginExternal}>Abrir vídeo</button> : <iframe src={`https://www.youtube-nocookie.com/embed/${selected.yt}`} title={selected.title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen/>}</div>}</div><p className="player-disclaimer">{selected.license} · studio.blender.org</p></> : <>
         <>{(selected.media_type==='tv' || selected.first_air_date) && <section className="series-browser">
           <div className="series-browser-heading"><div><span className="eyebrow">GUIA DA SÉRIE</span><h3>Temporadas e episódios</h3></div><span className="series-count">{tvSeasons.length ? `${tvSeasons.length} temporada(s)` : 'Catálogo TMDB'}</span></div>
@@ -1551,16 +1495,10 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
         <div className="player-toolbar">
           <label>Servidor
             <span className="player-server-select">
-              <select value={activePlayer} onChange={e=>{tried.current.clear();setActivePlayer(e.target.value);setCountdown(null)}}>
-                <option value="nero">{openFilm(selected) ? 'Nero Player · HLS' : 'Nero Player · Arquivo ou link'}</option>
-                <optgroup label="Complementos PT-BR">
-                  {addons.map(p=><option key={p.id} value={p.id}>{p.name}{p.configure && !bestManifest?' (configurar)':legacyLG && p.id==='fenixflix'?' (TV)':''}</option>)}
-                </optgroup>
-                <option value={EMBED_MOVIES.id}>{EMBED_MOVIES.name}{legacyLG?' (celular)':' · padrão'}</option>
-                <option value={BINGE_API.id}>{BINGE_API.name}</option>
-                {portugueseSources.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
-                {players.map(p=><option disabled={Boolean((selected.media_type==="tv"||selected.first_air_date) && !p.series)} key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
+              {onlyFenix ? <strong>FenixFlix</strong> :
+                <select value={activePlayer} onChange={e=>{tried.current.clear();setActivePlayer(e.target.value);setCountdown(null)}}>
+                  {sources.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>}
               {activePlayer === BINGE_API.id && <span className="player-provider-badge" aria-label="Player selecionado para doramas">✦ Doramas · Legenda PT-BR</span>}
             </span>
           </label>
@@ -1568,31 +1506,24 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
         </div>
         {direct ? directPlayer : !externalStarted ? <button className="primary-btn" onClick={beginExternal}><Play size={16}/>Abrir player</button> : addon ?
           <AddonPlayer key={[addon.id,selected.id,season,episode].join(':')} provider={addon} item={linkedItem}
-            season={season} episode={episode} configuration={addon.configure?bestManifest:''} configure={setBestManifest}
+            season={season} episode={episode}
             initialTime={savedVideo?.progress || 0} onProgress={handleVideoProgress} onEnded={handleVideoEnded}
             onPlaybackEvent={event=>sendPartyPlayback(event.action,event.time)}
-            remoteCommand={partyPlayback} onSwitch={fallbackSource}/>
-          : usePhone ?
-          <div className="tv-transfer">
-            {phoneLink && <QRCodeSVG value={phoneLink} size={216} level="M" includeMargin/>}
-            <div><h3>EmbedMovies pelo celular</h3>
-              <p>Esta LG exibe um blog no lugar do vídeo. {phoneLink ? "Leia o QR Code para abrir o mesmo título no celular." : "Abra o título no celular."} Para assistir na TV, use o espelhamento de tela do celular, se disponível.</p>
-              <button className="primary-btn" onClick={fallbackSource}>Testar outra fonte nesta TV</button>
-            </div>
-          </div> : <EmbedPlayer sourceId={currentSource.id} onFailure={fallbackSource}
+            remoteCommand={partyPlayback} onSwitch={onlyFenix?undefined:fallbackSource}/>
+          : <EmbedPlayer onFailure={fallbackSource}
           key={`${activePlayer}-${playerUrl(selected)}`}
           src={playerUrl(selected)}
           title={titleOf(selected)}
           subtitle={(selected.media_type==='tv' || selected.first_air_date) ? `Temporada ${season} · Episódio ${episode}` : 'Filme'}
           serverName={currentSource.name}
         />}
-        {((externalStarted && !direct && !usePhone && !addon) || countdown!==null) && <div className="nero-pills">
+        {((externalStarted && !direct && !addon) || countdown!==null) && <div className="nero-pills">
           {countdown===null ? <button onClick={()=>{startExternal(false);handleVideoEnded()}}>Marcar como concluído</button>
             : <><span role="status">Próximo episódio em {countdown}s</span><button onClick={()=>setCountdown(null)}>Cancelar</button></>}
         </div>}
         <p className="player-disclaimer">{direct
           ? (openFilm(selected) ? 'Big Buck Bunny © Blender Foundation · CC BY 3.0 · HLS de demonstração Mux. ' : '') + 'A transmissão depende da fonte. A saída 1080p ou 4K ajusta a imagem na GPU do aparelho.'
-          : 'Áudio, legendas e resolução dependem do servidor. Para ajustar a saída de um vídeo próprio, escolha Nero Player em Servidor.'}</p>
+          : 'Áudio, legendas e resolução dependem do servidor.'}</p>
         </section></>
         <h3 className="trailer-heading"><Play size={17}/> Trailer / prévia</h3>
         {trailer ? <div className="video-frame"><iframe src={`https://www.youtube-nocookie.com/embed/${trailer}`} title="Trailer" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen/></div> : <div className="empty trailer-empty">Trailer não disponível para este título.</div>}</>}

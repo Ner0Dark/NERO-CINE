@@ -5,7 +5,7 @@ import {directFormat,openFilm,streamOptions} from '../src/direct.js';
 test('somente endereços HTTPS de mídia são tratados como vídeos diretos',()=>{
   assert.equal(directFormat('https://media.example/filme.M3U8?token=a'),'hls');
   assert.equal(directFormat('https://media.example/ep/2.mp4#t=1'),'video');
-  for(const value of ['https://example.org/embed?x=1.mp4','http://server/v.mp4','javascript:noop','https://a:b@test.com/a.mp4','https://mgeb.space/embed/10378'])
+  for(const value of ['https://example.org/embed?x=1.mp4','http://server/v.mp4','javascript:noop','https://a:b@test.com/a.mp4','https://example.org/embed/10378'])
     assert.equal(directFormat(value),'');
 });
 test('HLS preserva o índice real de cada faixa após a ordenação',()=>{

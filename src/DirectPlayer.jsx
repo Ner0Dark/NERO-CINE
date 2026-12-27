@@ -27,7 +27,7 @@ export default function DirectPlayer({url, onSwitch, ...props}) {
       </form>}
     <div className="nero-pills">
       {src && <button onClick={()=>setSrc('')}>Abrir outro vídeo</button>}
-      <button onClick={onSwitch}>Trocar servidor</button>
+      {onSwitch && <button onClick={onSwitch}>Trocar servidor</button>}
     </div>
   </>;
 }

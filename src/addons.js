@@ -1,18 +1,7 @@
-export const addons = [
-  {id:'fenixflix',name:'FenixFlix',base:'https://fenixflix.fenixhub.online',tmdb:true},
-  {id:'king-cine',name:'King Cine',base:'https://109-111-47-75.sslip.io'},
-  {id:'pleiades',name:'PleiadesStream',base:'https://pleiadesstream.duckdns.org/addon/pleiades',tmdb:true},
-  {id:'bestcine',name:'BestCine',base:'https://bestcine.dpdns.org',configure:true}
-];
+export const fenix={id:'fenixflix',name:'FenixFlix',base:'https://fenixflix.fenixhub.online',tmdb:true};
 
-export function streamEndpoint(provider, item, season, episode, configuration='') {
-  let base=provider.base;
-  if(provider.configure){
-    const address=new URL(configuration.replace(/^stremio:/,'https:'));
-    if(address.origin!==base || address.username || address.password || address.search || address.hash ||
-      !/^\/.+\/manifest\.json$/.test(address.pathname)) throw new Error('Use o manifesto pessoal do BestCine.');
-    base=address.href.slice(0,-14);
-  }
+export function streamEndpoint(provider, item, season, episode) {
+  const base=provider.base;
   const series=item.media_type==='tv'||!!item.first_air_date;
   const imdb=/^tt\d{5,12}$/.test(item.imdb_id) ? item.imdb_id : '';
   const id=imdb || (provider.tmdb && /^[1-9]\d{0,9}$/.test(item.id) ? 'tmdb:'+item.id : '');
@@ -45,14 +34,13 @@ export function videoOptions(streams) {
 // Apenas respostas públicas bem-sucedidas. Links temporários ficam só na memória.
 const recent=new Map();
 export async function getVideos(url,signal,refresh=false) {
-  const cacheable=!url.startsWith('https://bestcine.dpdns.org/');
   const hit=recent.get(url);
   if(!refresh && hit && hit.expires>Date.now())return hit.videos;
   const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal});
   if(!response.ok)throw new Error(response.status===429?'Limite de consultas atingido. Aguarde um pouco.':'Fonte indisponível agora (HTTP '+response.status+').');
   const data=await response.json();
   const videos=videoOptions(data.streams);
-  if(cacheable && videos.length && !signal?.aborted){
+  if(videos.length && !signal?.aborted){
     if(recent.size>=6)recent.delete(recent.keys().next().value);
     recent.set(url,{videos,expires:Date.now()+180000});
   }

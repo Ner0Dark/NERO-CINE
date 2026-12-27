@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Maximize, Minimize, RefreshCw, Clapperboard, Expand, Shrink } from 'lucide-react';
 
-import { playerSandbox } from './sources';
+
 
 /**
  * Player shell for third-party embeds.
  * The shell improves the viewing experience but intentionally does not pretend
  * to control resolution or playback state inside a cross-origin iframe.
  */
-export function EmbedPlayer({ sourceId, src, title, subtitle, onFailure, serverName = 'Player externo' }) {
+export function EmbedPlayer({ src, title, subtitle, onFailure, serverName = 'Player externo' }) {
   const shell = useRef(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -89,7 +89,7 @@ export function EmbedPlayer({ sourceId, src, title, subtitle, onFailure, serverN
           key={`${src}-${reloadId}`}
           src={src}
           title={`Player ${title}`}
-          sandbox={playerSandbox(sourceId, src)}
+          sandbox="allow-scripts allow-same-origin allow-presentation"
           allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
           allowFullScreen
           webkitallowfullscreen="true"
