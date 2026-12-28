@@ -1,6 +1,10 @@
-# Nero Cine para dispositivos • 0.1
+# Nero Cine para dispositivos • 0.2.0
 
 Estes clientes de teste abrem a versão HTTPS publicada no Render. Precisam de internet. As atualizações do catálogo e da interface chegam pelo site. Nenhum pacote contém credenciais de usuário ou chaves de servidor.
+
+## Abertura
+
+O Android permite iniciar mídia no WebView sem toque. No Windows, o aplicativo configura o próprio WebView2 para reprodução automática, sem alterar o navegador do sistema. A versão para TV usa um vídeo H.264 de 1280 × 720 a 30 fps com áudio AAC em public/nero-opening-v2.mp4. A abertura respeita a preferência de movimento reduzido e o volume do aparelho.
 
 ## Entrar na televisão
 

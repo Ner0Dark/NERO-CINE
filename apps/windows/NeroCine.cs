@@ -49,7 +49,9 @@ internal sealed class NeroCine : Form {
     private async void Ready(object sender, EventArgs e) {
         try {
             string profile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NeroCine","Aplicativo");
-            var runtime=await CoreWebView2Environment.CreateAsync(null,profile);
+            var options=new CoreWebView2EnvironmentOptions();
+            options.AdditionalBrowserArguments="--autoplay-policy=no-user-gesture-required";
+            var runtime=await CoreWebView2Environment.CreateAsync(null,profile,options);
             await page.EnsureCoreWebView2Async(runtime);
             var core=page.CoreWebView2;
             core.PermissionRequested+=(s,args)=>{
