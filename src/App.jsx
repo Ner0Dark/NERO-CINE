@@ -1403,7 +1403,6 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
     </section>}
 
     <main className="content" data-catalog={groups[section]?section:undefined} key={section}>
-      {!traffic.editing&&traffic.question}
       {!isTV && section==='home' && <section className="desktop-command-center">
         <div className="desktop-command-center-head">
           <div><span className="eyebrow"><Sparkles size={13}/> CENTRAL DE CINEMA</span><h2>O que vamos assistir hoje?</h2><p>Descubra histórias, organize sua lista e encontre sua próxima sessão.</p></div>
@@ -1472,7 +1471,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
 
     </main>
 
-    <footer>{traffic.settings}{traffic.editing&&traffic.question}<div className="footer-brand">NERO<span>CINE</span></div><p>YOUR CINEMA. YOUR UNIVERSE.</p>{canDownload&&<a href="/downloads/" className="get-apps-footer">Baixar aplicativos</a>}<small>Catálogo informativo. Disponibilidade de vídeos depende dos direitos e das fontes autorizadas.</small><small>This product uses the TMDB API but is not endorsed or certified by TMDB.</small></footer>
+    <footer>{traffic.settings}<div className="footer-brand">NERO<span>CINE</span></div><p>YOUR CINEMA. YOUR UNIVERSE.</p>{canDownload&&<a href="/downloads/" className="get-apps-footer">Baixar aplicativos</a>}<small>Catálogo informativo. Disponibilidade de vídeos depende dos direitos e das fontes autorizadas.</small><small>This product uses the TMDB API but is not endorsed or certified by TMDB.</small></footer>
     <div className="toast" role="status">{toast}</div>
 
     {desktopCommandOpen && <div className="desktop-command-backdrop" onClick={()=>setDesktopCommandOpen(false)}>

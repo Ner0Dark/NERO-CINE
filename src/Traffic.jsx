@@ -63,11 +63,11 @@ export function useTraffic(uid){
   return ()=>{alive=false;clearInterval(timer);document.removeEventListener('visibilitychange',beat)};
  },[choice,enabled]);
  function opened(title){if(enabled&&supabase&&!blocked)stats('open',{id:choice,consent:'yes',title}).catch(()=>{})}
- const question=supabase&&(!choice||editing)&&<aside className="na-choice">
+ const question=editing&&<aside className="na-choice">
   <div><b>Compartilhar estatísticas com o Nero Cine?</b>
   <p>Se aceitar, guardamos por 30 dias IP, identificador local, conta conectada, dispositivo e horários. O GeoJS recebe o IP para estimar cidade, estado e país. Contamos títulos abertos de forma agregada. Só administradores consultam o painel. Mesmo se recusar, verificamos bloqueios pelo IP. Mude a escolha no rodapé.</p></div>
   <button onClick={()=>choose(false)}>Recusar</button><button onClick={()=>choose(true)}>Aceitar</button>
  </aside>;
- const settings=supabase&&<button className="na-settings" onClick={()=>{edit(true);window.scrollTo(0,document.body.scrollHeight)}}>Privacidade e estatísticas</button>;
- return {question,settings,editing,opened,blocked};
+ const settings=supabase&&<><button className="na-settings" aria-expanded={editing} onClick={()=>edit(!editing)}>Privacidade e estatísticas</button>{question}</>;
+ return {settings,opened,blocked};
 }
