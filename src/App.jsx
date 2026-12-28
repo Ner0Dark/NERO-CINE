@@ -1,3 +1,4 @@
+import {useTraffic} from './Traffic.jsx';
 import {Milestones,Preview,useAccent} from './Cinema';
 import {TopicFeed} from './TopicFeed';
 import {Collections} from './Collections.jsx';
@@ -105,6 +106,7 @@ export default function App() {
 }
 
 function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
+  const traffic=useTraffic(user?.id);
   const key = (import.meta.env.VITE_TMDB_API_KEY || "").replace(/^COLOQUE.*/, "");
   const {config}=useSources();
   const order=config?.[device];
@@ -586,6 +588,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   },[key,pairing,recover]);
 
   async function openDetails(item, resumeOverride = null) {
+    traffic.opened(titleOf(item));
     if (section==='search') remember(query);
     if (!selected) lastFocus.current = document.activeElement;
     startExternal(false);
@@ -1316,6 +1319,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   ];
   const filteredDesktopCommands = desktopCommands.filter(command => `${command.label} ${command.detail}`.toLowerCase().includes(desktopCommandQuery.trim().toLowerCase()));
 
+  if(traffic.blocked)return <div className="empty" role="alert">Acesso temporariamente suspenso nesta rede.</div>;
   return <div className={`app${selected || authOpen ? ' has-modal' : ''}`}>
     {isTV ? <RemoteHeader section={section} go={go} categories={CATS} profile={profile} user={user}
       login={()=>supabase?displayCode():setAuthOpen(true)} admin={isAdmin} manager={membership.manager} query={query}
@@ -1399,6 +1403,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
     </section>}
 
     <main className="content" data-catalog={groups[section]?section:undefined} key={section}>
+      {!traffic.editing&&traffic.question}
       {!isTV && section==='home' && <section className="desktop-command-center">
         <div className="desktop-command-center-head">
           <div><span className="eyebrow"><Sparkles size={13}/> CENTRAL DE CINEMA</span><h2>O que vamos assistir hoje?</h2><p>Descubra histórias, organize sua lista e encontre sua próxima sessão.</p></div>
@@ -1467,7 +1472,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
 
     </main>
 
-    <footer><div className="footer-brand">NERO<span>CINE</span></div><p>YOUR CINEMA. YOUR UNIVERSE.</p>{canDownload&&<a href="/downloads/" className="get-apps-footer">Baixar aplicativos</a>}<small>Catálogo informativo. Disponibilidade de vídeos depende dos direitos e das fontes autorizadas.</small><small>This product uses the TMDB API but is not endorsed or certified by TMDB.</small></footer>
+    <footer>{traffic.settings}{traffic.editing&&traffic.question}<div className="footer-brand">NERO<span>CINE</span></div><p>YOUR CINEMA. YOUR UNIVERSE.</p>{canDownload&&<a href="/downloads/" className="get-apps-footer">Baixar aplicativos</a>}<small>Catálogo informativo. Disponibilidade de vídeos depende dos direitos e das fontes autorizadas.</small><small>This product uses the TMDB API but is not endorsed or certified by TMDB.</small></footer>
     <div className="toast" role="status">{toast}</div>
 
     {desktopCommandOpen && <div className="desktop-command-backdrop" onClick={()=>setDesktopCommandOpen(false)}>

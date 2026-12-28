@@ -1,3 +1,4 @@
+import {Analytics} from './Analytics.jsx';
 import {ReleaseAdmin} from './Updates.jsx';
 import {SourceManager} from './SourceManager';
 import React,{useEffect,useRef,useState} from 'react';
@@ -115,6 +116,6 @@ export function Membership({state:s,refresh,user,login}){
         <strong className="nc-pause">Vendas ainda não abertas. Nenhum pagamento é necessário agora.</strong>
       </>}
     </section>
-    {s.manager&&<><VipAdmin/><ReleaseAdmin/><SourceManager/></>}
+    {s.manager&&<><Analytics/><VipAdmin/><ReleaseAdmin/><SourceManager/></>}
   </div>
 }
