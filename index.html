@@ -40,6 +40,51 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Start the LG hardware decoder before the catalog loads.
+      (function(){
+        if(!window.PalmSystem && !/web0s|webos/i.test(navigator.userAgent) &&
+           new URLSearchParams(location.search).get('device')!=='tv')return;
+        if(location.hash.indexOf('access_token')!==-1 ||
+           (window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches))return;
+        window.neroVideoIntro=true;
+        var film=document.createElement('video');
+        film.id='nero-opening';
+        film.setAttribute('aria-label','Abertura Nero Cine');
+        film.setAttribute('playsinline','');
+        film.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;background:#040309;object-fit:contain;z-index:2147483000';
+        document.body.appendChild(film);
+        var timeout=setTimeout(closeIntro,7500);
+        function resumeAudio(){
+          film.muted=false;
+          document.removeEventListener('click',resumeAudio,true);
+          document.removeEventListener('keydown',resumeAudio,true);
+        }
+        function closeIntro(){
+          clearTimeout(timeout);
+          document.removeEventListener('click',resumeAudio,true);
+          document.removeEventListener('keydown',resumeAudio,true);
+          document.removeEventListener('visibilitychange',visibility);
+          film.onended=film.onerror=null;
+          film.pause();
+          if(film.parentNode)film.parentNode.removeChild(film);
+          film.removeAttribute('src');
+          film.load();
+        }
+        function visibility(){if(document.hidden)closeIntro()}
+        document.addEventListener('visibilitychange',visibility);
+        film.onended=film.onerror=closeIntro;
+        film.src='/nero-opening-v2.mp4';
+        var start=film.play();
+        if(start)start.catch(function(err){
+          if(err.name!=='NotAllowedError'||!film.parentNode){closeIntro();return}
+          film.muted=true;
+          document.addEventListener('click',resumeAudio,true);
+          document.addEventListener('keydown',resumeAudio,true);
+          film.play().catch(closeIntro);
+        });
+      })();
+    </script>
 <script>
 function falha(m){var r=document.getElementById('root');if(!r.firstChild){var p=document.createElement('pre');p.style.cssText='color:#fff;background:#14101f;padding:24px;white-space:pre-wrap';p.textContent='NERO CINE não iniciou:\n'+m;r.appendChild(p)}}
 addEventListener('error',function(e){falha(e.message||'Falha ao carregar um arquivo.')},true);

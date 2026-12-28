@@ -18,7 +18,7 @@ class Guard extends React.Component {
       <button onClick={() => { window.location.reload(); }}>Recarregar sem apagar dados</button></pre>;
   }
 }
-createRoot(document.getElementById('root')).render(<Guard><SourceSettings><App /><Signature /></SourceSettings></Guard>);
+createRoot(document.getElementById('root')).render(<Guard><SourceSettings><App />{!window.neroVideoIntro&&<Signature />}</SourceSettings></Guard>);
 
 
 // Registra o service worker apenas na versão publicada. O cache cobre o app shell

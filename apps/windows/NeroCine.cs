@@ -5,6 +5,7 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
+[assembly: System.Reflection.AssemblyVersion("0.2.0.0")]
 internal sealed class NeroCine : Form {
     private readonly WebView2 page = new WebView2();
     private const string HomeUrl = "https://nero-cine.onrender.com/";
@@ -51,6 +52,14 @@ internal sealed class NeroCine : Form {
             var runtime=await CoreWebView2Environment.CreateAsync(null,profile);
             await page.EnsureCoreWebView2Async(runtime);
             var core=page.CoreWebView2;
+            core.PermissionRequested+=(s,args)=>{
+                Uri u;
+                if(args.PermissionKind==CoreWebView2PermissionKind.Autoplay &&
+                    Uri.TryCreate(args.Uri,UriKind.Absolute,out u) && u.GetLeftPart(UriPartial.Authority)=="https://nero-cine.onrender.com"){
+                    args.SavesInProfile=false;
+                    args.State=CoreWebView2PermissionState.Allow;
+                }
+            };
             core.Settings.AreHostObjectsAllowed=false;
             core.Settings.IsWebMessageEnabled=false;
             core.Settings.IsStatusBarEnabled=false;
