@@ -54,7 +54,7 @@ export function combineChannels(live,brasil,hidden=[],saved=[],backups={},recove
     match.extra.push({name:'IPTV-org Brasil',url:c.url,alias:c.id});
     if(saved.includes(c.id))separate.push(c);
   }
-  return [...items.filter(c=>!hidden.includes(c.id)),...separate].map(c=>{
+  const channels=[...items.filter(c=>!hidden.includes(c.id)),...separate].map(c=>{
     const source=recovery[c.id];
     if(source && !hidden.includes(c.id)){
       const liveIds=[...(c.liveIds||[])];
@@ -63,7 +63,9 @@ export function combineChannels(live,brasil,hidden=[],saved=[],backups={},recove
         if(!c.url?.endsWith('/plu-'+source.station+'.m3u8'))return c;
         liveIds.unshift('pluto:'+source.slug+':'+source.station);
       }else if(source.url || source.embed){
-        extra.unshift({url:source.url||source.embed,embed:source.embed,name:'TV',primary:true});
+        const option={url:source.url||source.embed,embed:source.embed,name:'TV',primary:!source.standby};
+        if(source.standby)extra.push(option);
+        else extra.unshift(option);
       }else return c;
       return {...c,sourceType:'stremio',liveIds,extra};
     }
@@ -71,6 +73,17 @@ export function combineChannels(live,brasil,hidden=[],saved=[],backups={},recove
     if(!ref || ref!=='iptv:'+(c.tvgId||'').split('@')[0] || hidden.includes(c.id))return c;
     const extra=c.extra || (c.url?[{url:c.url,name:'IPTV-org Brasil'}]:[]);
     return {...c,sourceType:'stremio',liveIds:[ref,...(c.liveIds||[])],extra};
+  });
+  // Correspondências revisadas por edição. Mantém IDs, favoritos e os sinais originais.
+  const index=new Map(channels.map(c=>[c.id,c]));
+  return channels.map(c=>{
+    const other=index.get(recovery[c.id]?.alias);
+    if(!other||other===c||hidden.includes(c.id)||hidden.includes(other.id))return c;
+    const options=row=>row.extra|| (row.url?[{name:'IPTV-org Brasil',url:row.url}]:[]);
+    const shared=options(other).filter(s=>/^https:\/\//i.test(s.url));
+    return {...c,sourceType:'stremio',
+      liveIds:[...new Set([...(other.liveIds||[]),...(c.liveIds||[])])],
+      extra:[...shared.map(s=>({...s,primary:s.primary||!other.liveIds?.length})),...options(c)]};
   });
 }
 // Não grava a URL nem tokens temporários do sinal no aparelho.

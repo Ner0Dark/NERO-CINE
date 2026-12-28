@@ -1,25 +1,10 @@
 # NERO TV — Guia rápido
 
-## Catálogo RedeFlixAPI
-A seção NERO TV carrega o catálogo público ao ser aberta e apresenta busca, categorias, logos e favoritos.
+## Catálogo
 
-- Catálogo: `https://redeflixapi.my/list-channels-ids.json`
-- Formato esperado: `{ "total": 137, "channels": [{ "name", "category", "logo", "embed" }] }`
-- Player de canal: `https://redeflixapi.my/canal/{slug}`
+Ao abrir a NERO TV, o aplicativo consulta os complementos de TV configurados e a lista brasileira do IPTV-org. A TV Câmara também tem uma entrada oficial. Use Atualizar canais para refazer a consulta.
 
-Use **Atualizar catálogo API** para buscar novamente.
-
-## Se a lista não carregar
-Se aparecer um erro de rede/CORS, o navegador está impedido de ler o JSON de outro domínio. Como o Nero Cine é um Static Site, não possui proxy de backend. Peça ao administrador da API para liberar o cabeçalho:
-`Access-Control-Allow-Origin: https://nero-cine.onrender.com`
-ou o domínio personalizado de produção. Para desenvolvimento local, ele também pode liberar `http://localhost:5173`.
-
-Não inclua chave secreta no frontend.
-
-## Player
-Ao clicar em um cartão RedeFlix, o Nero Cine incorpora a URL `embed` retornada pelo catálogo. O vídeo e o controle de reprodução permanecem dentro do player do fornecedor.
-
-A compatibilidade com iOS e com o navegador webOS 5 da LG precisa ser testada com os canais ativos; a integração do iframe não garante que o fornecedor ou a proteção Cloudflare aceite todos os navegadores.
+Se uma emissora não carregar, confira a rede e a disponibilidade na página da emissora. Um link de transmissão pode exigir autorização, ter restrição regional ou ser incompatível com reprodução em navegador. Uma verificação anterior não garante disponibilidade contínua.
 
 ## Outras fontes
 - **Importar lista M3U:** substitui o catálogo atual pela lista local selecionada.

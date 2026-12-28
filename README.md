@@ -46,4 +46,4 @@ Consulte `ATUALIZACAO-FUNCIONALIDADES.md` para a lista de novidades, limites e i
 
 ## NERO TV (canais ao vivo)
 
-A seção NERO TV consulta o catálogo documentado da RedeFlixAPI (`list-channels-ids.json`) e incorpora as URLs `/canal/{slug}` retornadas pelo catálogo. Também mantém importação local M3U/EPG XMLTV e adição manual de fontes MP4/HLS autorizadas. Consulte `NERO-TV-GUIA.md` e `REDEFLIX-INTEGRACAO.md` para configuração e solução de problemas de CORS.
+A seção NERO TV combina fontes do Stremio, a grade brasileira do IPTV-org e a TV Câmara. Mantém importação local de M3U, EPG XMLTV e fontes manuais. Consulte NERO-TV-GUIA.md.

@@ -57,3 +57,26 @@ test('edições estrangeiras com o mesmo nome não ganham a alternativa brasilei
  assert.deepEqual(run('bbbbbbbbbbbbbbbbbbbbbbbb'),c);
  assert.deepEqual(run('aaaaaaaaaaaaaaaaaaaaaaaa').liveIds,['pluto:canal:aaaaaaaaaaaaaaaaaaaaaaaa']);
 });
+
+test('sinal de outra entrada preserva favorito, região e alternativas originais',()=>{
+ const dest={id:'canal-a',name:'Canal SP',liveIds:['origem']};
+ const ref={id:'canal-b',name:'Canal São Paulo',url:'https://example.org/sp.m3u8'};
+ const map={'canal-a':{alias:'canal-b'}};
+ const run=hidden=>combineChannels([dest],[ref],hidden,[],{},map);
+ const [a,b]=run([]);
+ assert.equal(a.id,'canal-a');
+ assert.equal(b,ref);
+ assert.equal(a.extra[0].url,ref.url);
+ assert.equal(a.extra[0].primary,true);
+ assert.deepEqual(a.liveIds,['origem']);
+ assert.equal(run(['canal-b'])[0].extra.length,0);
+ assert.equal(combineChannels([dest],[],[],[],{},map)[0].extra.length,0);
+});
+test('mescla identificadores uma vez sem seguir ciclos entre emissoras',()=>{
+ const a={id:'a',name:'A',liveIds:['a','comum']};
+ const b={id:'b',name:'B',liveIds:['b','comum']};
+ const rows=combineChannels([a,b],[],[],[],{},{a:{alias:'b'},b:{alias:'a'}});
+ assert.deepEqual(rows[0].liveIds,['b','comum','a']);
+ assert.deepEqual(rows[1].liveIds,['a','comum','b']);
+ assert.deepEqual(a.liveIds,['a','comum']);
+});

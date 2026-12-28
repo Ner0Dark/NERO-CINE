@@ -30,40 +30,7 @@ import {
 const FAV_KEY = 'nero-tv-favorites-v1';
 const BR_LIST = 'https://iptv-org.github.io/iptv/countries/br.m3u';
 const HLS_MIME = 'application/vnd.apple.mpegurl';
-const REDEFLIX_CHANNELS_URL = 'https://redeflixapi.my/list-channels-ids.json';
-const REDEFLIX_ORIGIN = 'https://redeflixapi.my';
 let hlsLoaderPromise = null;
-
-function normalizeRedeFlixChannels(payload) {
-  const list = Array.isArray(payload && payload.channels) ? payload.channels : [];
-  return list.map((item, index) => {
-    if (!item || typeof item.name !== 'string' || typeof item.embed !== 'string') return null;
-    try {
-      const embedUrl = new URL(item.embed);
-      const embedParts = embedUrl.pathname.split('/').filter(Boolean);
-      if (embedUrl.origin !== REDEFLIX_ORIGIN || embedParts.length !== 2 || embedParts[0] !== 'canal' || !embedParts[1]) return null;
-      const slug = embedParts[1];
-      let logo = '';
-      if (typeof item.logo === 'string' && item.logo.trim()) {
-        const logoUrl = new URL(item.logo, REDEFLIX_ORIGIN);
-        if (logoUrl.protocol === 'https:' && logoUrl.origin === REDEFLIX_ORIGIN) logo = logoUrl.href;
-      }
-      return {
-        id: `redeflix-${slug}`,
-        name: item.name.trim(),
-        group: typeof item.category === 'string' && item.category.trim() ? item.category.trim() : 'Outros',
-        logo,
-        tvgId: '',
-        tvgName: '',
-        embed: embedUrl.href,
-        provider: 'RedeFlixAPI',
-        sourceType: 'iframe'
-      };
-    } catch (_) {
-      return null;
-    }
-  }).filter(Boolean);
-}
 
 function safeLoad(key, fallback) {
   try { return JSON.parse(window.localStorage.getItem(key) || 'null') || fallback; }
@@ -190,7 +157,6 @@ async function loadHlsJs() {
 export function NeroTVPanel({owner,config}) {
   const favKey = FAV_KEY+':'+(owner||'guest');
   const [channels, setChannels] = useState([]);
-  const [network,setNetwork] = useState([]);
   const [brasil,setBrasil] = useState([]);
   const [live,setLive]=useState([]);
   const [signalList,setSignalList]=useState(null);
@@ -223,8 +189,8 @@ export function NeroTVPanel({owner,config}) {
   const [health,mark]=useState(()=>recentHealth(safeLoad(healthKey,{})));
   const grade=useMemo(()=>{
     const rows=combineChannels(live,brasil,config?.hidden||[],[...favorites,...history,selectedId],tested.backups,recovery);
-    return [...rows,...officialChannels,...network,...channels];
-  },[live,network,brasil,channels,config,favorites,history,selectedId]);
+    return [...rows,...officialChannels,...channels];
+  },[live,brasil,channels,config,favorites,history,selectedId]);
   const recent=useMemo(()=>history.map(id=>grade.find(c=>c.id===id)).filter(Boolean),[history,grade]);
   const programmes=c=>epg[c.tvgId]||automatic[guideKey(c.name)]||automatic[guideKey(c.tvgId)]||[];
   useEffect(()=>{
@@ -281,13 +247,18 @@ export function NeroTVPanel({owner,config}) {
     if(!liveId)return;
     const controller=new AbortController();
     let active=true;
+    // Inicia o sinal direto já validado enquanto os complementos procuram alternativas.
+    const last=safeLoad('nero-signal-'+liveId,null);
+    const preferred=last && Date.now()-last.at<86400000?last:null;
+    const initial=channel.extra.find(s=>s.primary);
+    const fast=initial && !preferred ? [initial] : [];
+    if(fast.length)setSignalList({id:liveId,urls:fast,retry:retryToken});
     const timer=setTimeout(()=>controller.abort(),18000);
     resolveLive(channel.liveIds,controller.signal).then(urls=>{
       if(!active)return;
       if(!urls.length&&!channel.extra.length)throw Error();
-      const last=safeLoad('nero-signal-'+liveId,null);
-      const preferred=last && Date.now()-last.at<86400000?last:null;
-      setSignalList({id:liveId,urls:prioritize(urls,channel.extra,hint(liveId),preferred),retry:retryToken});
+      const options=prioritize(urls,channel.extra,hint(liveId),preferred);
+      setSignalList({id:liveId,urls:fast.length?[initial,...options.filter(x=>x.url!==initial.url)]:options,retry:retryToken});
     }).catch(()=>{
       if(active){
         if(channel.extra.length)setSignalList({id:liveId,urls:channel.extra,retry:retryToken});
@@ -402,7 +373,7 @@ export function NeroTVPanel({owner,config}) {
     if(playerStatus==='ready')record(ids=>[selectedId,...ids.filter(id=>id!==selectedId)].slice(0,8));
   },[selectedId,playerStatus,signalIndex,signals.length]);
 
-  async function loadRedeFlixCatalog() {
+  async function loadChannelCatalog() {
     setApiLoading(true);
     setApiError('');
     const failures=[];
@@ -430,7 +401,6 @@ export function NeroTVPanel({owner,config}) {
     }
     await Promise.all([
       readLive(),
-      read(REDEFLIX_CHANNELS_URL,'RedeFlixAPI',async r=>normalizeRedeFlixChannels(await r.json()),setNetwork),
       read(BR_LIST,'IPTV-org Brasil',async r=>parseM3U(await r.text()).map(ch=>({
         ...ch, name:cleanTitle(ch.name), id:'br-'+makeId(ch.url,0),provider:'IPTV-org Brasil',
         logo:/^https:\/\//i.test(ch.logo)?ch.logo:'',
@@ -442,7 +412,7 @@ export function NeroTVPanel({owner,config}) {
   }
 
   useEffect(() => {
-    loadRedeFlixCatalog();
+    loadChannelCatalog();
     // Carrega a grade ao abrir a seção NERO TV.
   }, []);
 
@@ -620,7 +590,9 @@ export function NeroTVPanel({owner,config}) {
       video.load();
     };
     const nativeHls=video.canPlayType?.(HLS_MIME);
-    if (!isHls || (nativeHls && !signals[signalIndex]?.renewable && !signals[signalIndex]?.primary)) {
+    // Algumas edições do Chrome anunciam HLS nativo, mas falham nos sinais alternativos.
+    const testedHls=liveId && recovery[liveId]?.alias;
+    if (!isHls || (nativeHls && !testedHls && !signals[signalIndex]?.renewable && !signals[signalIndex]?.primary)) {
       attachNative();
     } else {
       loadHlsJs().then(Hls => {
@@ -713,7 +685,7 @@ export function NeroTVPanel({owner,config}) {
         <h2>Todos os canais.<br/><em>Uma só tela.</em></h2>
         <p>Explore os canais do Brasil, salve favoritos ou adicione sua lista M3U e o guia de programação.</p>
         <div className="nero-tv-hero-actions">
-          <button type="button" className="nero-tv-primary" onClick={loadRedeFlixCatalog} disabled={apiLoading}><RefreshCw size={16} className={apiLoading ? 'nero-tv-spin' : ''}/> {apiLoading ? 'Carregando catálogo...' : 'Atualizar canais'}</button>
+          <button type="button" className="nero-tv-primary" onClick={loadChannelCatalog} disabled={apiLoading}><RefreshCw size={16} className={apiLoading ? 'nero-tv-spin' : ''}/> {apiLoading ? 'Carregando catálogo...' : 'Atualizar canais'}</button>
           <button type="button" className="nero-tv-secondary" onClick={() => playlistInput.current && playlistInput.current.click()}><Upload size={16}/> Importar lista M3U</button>
           <button type="button" className="nero-tv-secondary" onClick={() => setShowAdd(true)}><Plus size={16}/> Adicionar canal</button>
         </div>
@@ -745,7 +717,7 @@ export function NeroTVPanel({owner,config}) {
       <p>Sem programação disponível para esses canais.</p>
     </section>}
     {drawer==='more' && <div className="tv-drawer">
-      <button onClick={loadRedeFlixCatalog} disabled={apiLoading}><RefreshCw size={16}/>Atualizar canais</button>
+      <button onClick={loadChannelCatalog} disabled={apiLoading}><RefreshCw size={16}/>Atualizar canais</button>
       <button onClick={()=>playlistInput.current.click()}><Upload size={16}/>Importar M3U</button>
       <button onClick={()=>epgInput.current.click()} disabled={!grade.length}><CalendarDays size={16}/>Importar guia</button>
       <button onClick={()=>setShowAdd(true)}><Plus size={16}/>Adicionar canal</button>

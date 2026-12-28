@@ -307,5 +307,125 @@
   },
   "br-tv-1762162677-0": {
     "url": "https://aovivo.paranaeducativa.pr.gov.br/hls/tve.m3u8"
+  },
+  "stremio:cartoonnetwork": {
+    "alias": "br-tv-292378142-0"
+  },
+  "stremio:cartoonito": {
+    "alias": "br-tv-1543548355-0"
+  },
+  "stremio:discoverykids": {
+    "alias": "br-tv-1972524925-0"
+  },
+  "stremio:dreamworks": {
+    "alias": "br-tv-569013620-0"
+  },
+  "stremio:foodnetwork": {
+    "alias": "br-tv-465375806-0"
+  },
+  "stremio:redbulltv": {
+    "alias": "br-tv-1318435232-0"
+  },
+  "stremio:globosp": {
+    "alias": "stremio:tvglobosaopaulo"
+  },
+  "stremio:recordsp": {
+    "alias": "stremio:recordtvsaopaulo"
+  },
+  "stremio:combrasiltv": {
+    "alias": "stremio:combrasil"
+  },
+  "stremio:tracebrazuca": {
+    "alias": "br-tv-655100420-0"
+  },
+  "br-tv-440709893-0": {
+    "alias": "stremio:axn"
+  },
+  "br-tv-1563085695-0": {
+    "alias": "stremio:band"
+  },
+  "br-tv-121844632-0": {
+    "alias": "stremio:gloob"
+  },
+  "br-tv-1235094720-0": {
+    "alias": "stremio:gnt"
+  },
+  "br-tv-1987884240-0": {
+    "alias": "stremio:combate"
+  },
+  "br-tv-1800972445-0": {
+    "alias": "stremio:tvseculo21"
+  },
+  "br-tv-1058506865-0": {
+    "alias": "stremio:redetv"
+  },
+  "br-tv-184623251-0": {
+    "alias": "stremio:tvnovotempo"
+  },
+  "br-tv-678514886-0": {
+    "alias": "stremio:tlc"
+  },
+  "br-tv-1147792913-0": {
+    "alias": "stremio:tnt"
+  },
+  "stremio:redeseculo21": {
+    "alias": "stremio:tvseculo21"
+  },
+  "stremio:novotempo": {
+    "alias": "stremio:tvnovotempo"
+  },
+  "stremio:cnnbrasilmoney": {
+    "alias": "stremio:cnnmoney"
+  },
+  "stremio:recordnews": {
+    "url": "https://rnw-rn.otteravision.com/rnw/rn/rnw_rn.m3u8",
+    "standby": true
+  },
+  "stremio:combrasil": {
+    "url": "https://br5093.streamingdevideo.com.br/abc/abc/playlist.m3u8",
+    "standby": true
+  },
+  "stremio:redebrasil": {
+    "url": "https://video09.logicahost.com.br/redebrasiloficial/redebrasiloficial/playlist.m3u8",
+    "standby": true
+  },
+  "stremio:tvcultura": {
+    "url": "https://player-tvcultura.stream.uol.com.br/live/tvcultura.m3u8",
+    "standby": true
+  },
+  "stremio:canalgov": {
+    "url": "https://canalgov-stream.ebc.com.br/index.m3u8",
+    "standby": true
+  },
+  "stremio:elementalchannel": {
+    "url": "https://stmv1.samcast.com.br/ricardo2194/ricardo2194/playlist.m3u8",
+    "standby": true
+  },
+  "stremio:playtv": {
+    "url": "https://isaocorp.cloudecast.com/playtv/index.m3u8",
+    "standby": true
+  },
+  "stremio:redegospel": {
+    "url": "https://redegospel-aovivo.nuvemplay.live/hls/stream.m3u8",
+    "standby": true
+  },
+  "stremio:sbtnacional": {
+    "url": "https://sbt.cdnsimba.com.br/bpk-tv/SBTrj/default/index.m3u8",
+    "standby": true
+  },
+  "stremio:tvaparecida": {
+    "url": "https://cdn.jmvstream.com/w/LVW-9716/LVW9716_HbtQtezcaw/playlist.m3u8",
+    "standby": true
+  },
+  "stremio:tvbrasil": {
+    "url": "https://tvbrasil-stream.ebc.com.br/index.m3u8",
+    "standby": true
+  },
+  "stremio:tvpaieterno": {
+    "url": "https://video09.logicahost.com.br/paieterno/paieterno/playlist.m3u8",
+    "standby": true
+  },
+  "br-tv-328629039-0": {
+    "embed": "https://isaocorp.cloudecast.com/boasnovas/embed.html"
   }
 }

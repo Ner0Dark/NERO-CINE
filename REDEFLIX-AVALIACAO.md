@@ -1,3 +1,5 @@
+> Histórico. A integração foi removida da NERO TV. Consulte o guia atual em NERO-TV-GUIA.md.
+
 # Avaliação da integração RedeFlixAPI
 
 A documentação pública consultada descreve o endpoint `GET /canal/{slug}` e um modelo de incorporação via iframe. Também publica um JSON de canais com nomes, categorias, logos e URLs de embed.

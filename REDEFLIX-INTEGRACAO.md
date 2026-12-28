@@ -1,3 +1,5 @@
+> Histórico. A integração foi removida da NERO TV. Consulte o guia atual em NERO-TV-GUIA.md.
+
 # Integração NERO TV — RedeFlixAPI
 
 ## O que foi implementado
