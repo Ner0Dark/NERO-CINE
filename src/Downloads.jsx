@@ -40,7 +40,7 @@ export default function Downloads(){
       <h1>Leve o Nero Cine com você</h1>
       <p>Escolha o sistema do seu dispositivo. Todos os aplicativos precisam de internet.</p>
     </div>
-    {releases===undefined?<p role="status">Consultando versões…</p>:!releases?<p role="alert">Não foi possível consultar as versões. <a href="/downloads">Tentar novamente</a></p>:<>
+    {releases===undefined?<p role="status">Consultando versões…</p>:!releases?<p role="alert">Não foi possível consultar as versões. <a href="/downloads/">Tentar novamente</a></p>:<>
       <div className="dl-pair">{[['android',Smartphone,'Celular'],['windows',Monitor,'Computador']].map(([id,Icon,label])=>
         <section key={id}><h2><Icon/> {label}</h2><Package id={id} release={releases[id]}/></section>)}</div>
       <section className="dl-tv"><h2><Tv/> Smart TVs</h2>

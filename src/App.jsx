@@ -1330,7 +1330,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
           onClick={()=>setDesktopMoreOpen(open=>!open)}>Explorar <span aria-hidden="true">⌄</span></button>
       </nav>
       <div className={`top-actions${mobileSearchOpen ? ' mobile-search-open' : ''}`}>
-        {canDownload&&<a href="/downloads" className="get-apps" title="Baixar aplicativos" aria-label="Baixar aplicativos"><Download size={18}/></a>}
+        {canDownload&&<a href="/downloads/" className="get-apps" title="Baixar aplicativos" aria-label="Baixar aplicativos"><Download size={18}/></a>}
         <button type="button" className="mobile-search-toggle" onClick={()=>setMobileSearchOpen(open=>!open)} aria-label={mobileSearchOpen ? 'Fechar busca' : 'Abrir busca'} aria-expanded={mobileSearchOpen}><Search size={19}/></button>
         <div className="searchbox"><Search size={17}/><input aria-label="Buscar filmes e séries" value={query} onChange={e=>{changeQuery(e.target.value);setSection(e.target.value?'search':'home')}} placeholder="Nome, TMDB ou IMDb"/>{query && <button aria-label="Limpar busca" onClick={()=>{changeQuery('');setSection('home');}}><X size={15}/></button>}</div>
         {user ? <button className="user-chip" onClick={()=>go('profile')} aria-label="Abrir meu perfil" title="Meu perfil">{profile?.avatar_url ? <img className="user-chip-avatar" src={profile.avatar_url} alt=""/> : <User size={16}/>}<span>{profile?.display_name || 'Meu perfil'}</span></button> : <button className="login-btn" onClick={()=>isTV && supabase ? displayCode() : setAuthOpen(true)} aria-label="Entrar"><LogIn size={16}/><span>Entrar</span></button>}
@@ -1467,7 +1467,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
 
     </main>
 
-    <footer><div className="footer-brand">NERO<span>CINE</span></div><p>YOUR CINEMA. YOUR UNIVERSE.</p>{canDownload&&<a href="/downloads" className="get-apps-footer">Baixar aplicativos</a>}<small>Catálogo informativo. Disponibilidade de vídeos depende dos direitos e das fontes autorizadas.</small><small>This product uses the TMDB API but is not endorsed or certified by TMDB.</small></footer>
+    <footer><div className="footer-brand">NERO<span>CINE</span></div><p>YOUR CINEMA. YOUR UNIVERSE.</p>{canDownload&&<a href="/downloads/" className="get-apps-footer">Baixar aplicativos</a>}<small>Catálogo informativo. Disponibilidade de vídeos depende dos direitos e das fontes autorizadas.</small><small>This product uses the TMDB API but is not endorsed or certified by TMDB.</small></footer>
     <div className="toast" role="status">{toast}</div>
 
     {desktopCommandOpen && <div className="desktop-command-backdrop" onClick={()=>setDesktopCommandOpen(false)}>
