@@ -1319,45 +1319,6 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
     {isTV ? <RemoteHeader section={section} go={go} categories={CATS} profile={profile} user={user}
       login={()=>supabase?displayCode():setAuthOpen(true)} admin={isAdmin} manager={membership.manager} query={query}
       search={value=>{changeQuery(value);setSection('search')}} releases={loadReleases}/> : <>
-    <aside className="desktop-sidebar" aria-label="Navegação desktop">
-      <button className="desktop-sidebar-brand" type="button" onClick={() => go('home')} aria-label="NERO CINE — início">
-        <span className="brand-mark">N</span><span>NERO<span className="brand-light">CINE</span></span>
-      </button>
-      <div className="desktop-sidebar-group">
-        <span className="desktop-sidebar-label">SEU CINEMA</span>
-        <button className={section==='home'?'active':''} onClick={()=>go('home')}><Home size={17}/><span>Visão geral</span><kbd>01</kbd></button>
-        <button className={section==='movies'?'active':''} onClick={()=>go('movies')}><Film size={17}/><span>Filmes</span></button>
-        <button className={section==='series'?'active':''} onClick={()=>go('series')}><Tv size={17}/><span>Séries</span></button>
-        <button className={section==='favorites'?'active':''} onClick={()=>go('favorites')}><Heart size={17}/><span>Minha lista</span><i>{favorites.length}</i></button>
-        <button className={section==='continue'?'active':''} onClick={()=>go('continue')}><Play size={17}/><span>Continuar assistindo</span></button>
-        <button className={section==='history'?'active':''} onClick={()=>go('history')}><History size={17}/><span>Histórico</span></button>
-        <button className={section==='neroTv'?'active':''} onClick={()=>go('neroTv')}><Radio size={17}/><span>NERO TV</span><i className="sidebar-live-dot"/></button>
-      </div>
-      <div className="desktop-sidebar-group">
-        <span className="desktop-sidebar-label">DESCOBRIR</span>
-        <button className={section==='discover'?'active':''} onClick={()=>go('discover')}><Compass size={17}/><span>Para você</span><i className="sidebar-live-dot"/></button>
-        <button className={section==='search'?'active':''} onClick={()=>executeDesktopCommand('advanced')}><SlidersHorizontal size={17}/><span>Busca avançada</span></button>
-        <button className={section==='releases'?'active':''} onClick={loadReleases}><CalendarDays size={17}/><span>Lançamentos</span></button>
-        {Object.entries(CATS).map(([k,c])=><button key={k} className={section===k?'active':''} onClick={()=>go(k)}><Clapperboard size={17}/><span>{c[0]}</span></button>)}
-      </div>
-      <div className="desktop-sidebar-group">
-        <span className="desktop-sidebar-label">FERRAMENTAS</span>
-        <button className={section==='collections' || section==='collectionDetail'?'active':''} onClick={()=>go('collections')}><ListPlus size={17}/><span>Coleções</span></button>
-        <button className={section==='wrapped'?'active':''} onClick={()=>go('wrapped')}><Star size={17}/><span>Nero Wrapped</span></button>
-        <button className={section==='cineparty'?'active':''} onClick={()=>go('cineparty')}><Users size={17}/><span>CineParty</span></button>
-        {membership.manager && <button className={section==='plans'?'active':''} onClick={()=>go('plans')}><Star size={17}/><span>Planos e VIP</span></button>}
-        {isAdmin && <button className={section==='admin'?'active':''} onClick={()=>go('admin')}><Shield size={17}/><span>Administração</span></button>}
-      </div>
-      {user && <div className="desktop-sidebar-group">
-        <span className="desktop-sidebar-label">CONTA</span>
-        <button className={section==='profile'?'active':''} onClick={()=>go('profile')}><User size={17}/><span>Meu perfil</span></button>
-      </div>}
-      <div className="desktop-sidebar-bottom">
-        <div className="desktop-sidebar-promo"><span><Zap size={15}/></span><div><b>Seu cinema, do seu jeito</b><small>Descubra sua próxima história.</small></div></div>
-        <button className="desktop-command-hint" type="button" onClick={()=>{setDesktopCommandOpen(true);setDesktopCommandQuery('');}}><Command size={15}/><span>Comandos rápidos</span><kbd>Ctrl K</kbd></button>
-        <div className="desktop-sidebar-foot"><span className="sidebar-status-dot"/> NERO CINE <i>SEU UNIVERSO</i></div>
-      </div>
-    </aside>
     <header className="topbar">
       <button className="brand" onClick={() => go('home')} aria-label="NERO CINE — início"><span className="brand-mark">N</span><span>NERO<span className="brand-light">CINE</span></span></button>
       <nav className="nav" aria-label="Navegação principal">
@@ -1367,9 +1328,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
           className={['discover','releases','collections','wrapped','cineparty','history','admin',...Object.keys(CATS)].includes(section)?'current':''}
           onClick={()=>setDesktopMoreOpen(open=>!open)}>Explorar <span aria-hidden="true">⌄</span></button>
       </nav>
-      <div className="desktop-top-context"><span className="eyebrow">{section==='home' ? 'SUA PRÓXIMA SESSÃO COMEÇA AGORA' : 'NAVEGUE PELO NERO CINE'}</span><b>{section==='home' ? 'Encontre sua próxima história' : heading}</b><span className="top-context-glow"/></div>
       <div className={`top-actions${mobileSearchOpen ? ' mobile-search-open' : ''}`}>
-        <button type="button" className="desktop-command-trigger" onClick={()=>{setDesktopCommandOpen(true);setDesktopCommandQuery('');}}><Search size={16}/><span>Buscar ou executar...</span><kbd>Ctrl K</kbd></button>
         <span id="install-slot"/>
         <button type="button" className="mobile-search-toggle" onClick={()=>setMobileSearchOpen(open=>!open)} aria-label={mobileSearchOpen ? 'Fechar busca' : 'Abrir busca'} aria-expanded={mobileSearchOpen}><Search size={19}/></button>
         <div className="searchbox"><Search size={17}/><input aria-label="Buscar filmes e séries" value={query} onChange={e=>{changeQuery(e.target.value);setSection(e.target.value?'search':'home')}} placeholder="Nome, TMDB ou IMDb"/>{query && <button aria-label="Limpar busca" onClick={()=>{changeQuery('');setSection('home');}}><X size={15}/></button>}</div>
@@ -1380,6 +1339,8 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
         {Object.entries(CATS).map(([id,[label]])=><button key={id} aria-current={section===id?'page':undefined} onClick={()=>go(id)}>{label}</button>)}
         </div>
         <div><strong>Mais no Nero</strong>
+        <button onClick={()=>{setDesktopMoreOpen(false);window.scrollTo(0,0);executeDesktopCommand('advanced')}}><SlidersHorizontal size={16}/> Busca avançada</button>
+        {membership.manager && <button onClick={()=>go('plans')}><Star size={16}/> Planos</button>}
         <button onClick={()=>go('history')}><History size={16}/> Histórico</button>
         <button type="button" onClick={()=>go('discover')}><Sparkles size={16}/> Descobrir por humor</button>
         <button type="button" onClick={loadReleases}><CalendarDays size={16}/> Calendário de lançamentos</button>

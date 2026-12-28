@@ -35,7 +35,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .movie-grid{animation:entra .5s ease both}@keyframes entra{from{opacity:0;transform:translateY(16px)}}
 .crash{color:#fff;padding:32px;white-space:pre-wrap}
 
-@media(min-width:701px) and (max-width:1439px){.topbar{flex-wrap:wrap;height:auto;padding-top:12px;padding-bottom:6px;row-gap:6px}.topbar .brand{margin-right:auto}.topbar .nav{order:3;flex:0 0 100%;justify-content:safe center;gap:26px}}
+@media(min-width:701px){.topbar{flex-wrap:wrap;height:auto;padding-top:12px;padding-bottom:6px;row-gap:6px}.topbar .brand{margin-right:auto}.topbar .nav{order:3;flex:0 0 100%;justify-content:safe center;gap:26px}}
 @media(min-width:1440px){.topbar .nav{gap:18px}}
 .topbar .nav button{white-space:nowrap}
 .onde{margin:22px 0}.onde-linha{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}.onde-linha b{min-width:92px;font-size:12px;color:#b99aff}
@@ -760,16 +760,12 @@ html.nero-webos-tv .install-app-trigger{display:none!important}
    NERO CINE DESKTOP — cinema workspace (desktop pointers only)
    Preserves the dedicated mobile and LG webOS layouts.
    ================================================================ */
-.desktop-sidebar,
-.desktop-top-context,
-.desktop-command-trigger,
 .desktop-command-center,
 .desktop-command-backdrop { display:none; }
 
 @media (min-width:1200px) and (hover:hover) {
   html:not(.nero-webos-tv) body { background:#07070d; }
   html:not(.nero-webos-tv) .app {
-    --desktop-rail:258px;
     min-height:100vh;
     background:
       radial-gradient(ellipse at 82% 3%, rgba(111,67,174,.16), transparent 32%),
@@ -777,111 +773,21 @@ html.nero-webos-tv .install-app-trigger{display:none!important}
       #090910;
   }
 
-  /* Persistent desktop navigation */
-  html:not(.nero-webos-tv) .desktop-sidebar {
-    position:fixed; inset:0 auto 0 0; z-index:22;
-    width:var(--desktop-rail); height:100vh; display:flex; flex-direction:column;
-    padding:27px 17px 18px; overflow-x:hidden; overflow-y:auto;
-    background:linear-gradient(180deg,#15121f 0%,#100e18 48%,#0b0a11 100%);
-    border-right:1px solid rgba(255,255,255,.075);
-    box-shadow:14px 0 48px rgba(0,0,0,.17);
-    scrollbar-width:thin; scrollbar-color:#393047 transparent;
-  }
-  html:not(.nero-webos-tv) .desktop-sidebar-brand {
-    display:flex; align-items:center; gap:11px; width:100%; padding:2px 9px 25px;
-    border:0; border-bottom:1px solid rgba(255,255,255,.075); background:none;
-    color:#fff; text-align:left; font:800 19px 'Trebuchet MS',Arial; letter-spacing:1.45px;
-  }
-  html:not(.nero-webos-tv) .desktop-sidebar-brand .brand-mark { width:39px; height:39px; border-radius:12px; font-size:23px; }
-  html:not(.nero-webos-tv) .desktop-sidebar-group { display:grid; gap:4px; margin-top:25px; }
-  html:not(.nero-webos-tv) .desktop-sidebar-label {
-    display:block; padding:0 11px 9px; color:#70697e; font-size:9px; font-weight:800;
-    letter-spacing:1.55px; line-height:1.2;
-  }
-  html:not(.nero-webos-tv) .desktop-sidebar-group>button {
-    position:relative; display:flex; align-items:center; gap:12px; width:100%; min-height:42px;
-    padding:0 11px; border:1px solid transparent; border-radius:10px; background:transparent;
-    color:#a29bad; text-align:left; font-size:11px; font-weight:600;
-    transition:color .18s,background .18s,border-color .18s,transform .18s;
-  }
-  html:not(.nero-webos-tv) .desktop-sidebar-group>button svg { flex:0 0 auto; color:#81798f; transition:color .18s; }
-  html:not(.nero-webos-tv) .desktop-sidebar-group>button span { flex:1; min-width:0; }
-  html:not(.nero-webos-tv) .desktop-sidebar-group>button kbd,
-  html:not(.nero-webos-tv) .desktop-sidebar-group>button i:not(.sidebar-live-dot) {
-    color:#777082; font-size:9px; font-style:normal; font-weight:700;
-  }
-  html:not(.nero-webos-tv) .desktop-sidebar-group>button:hover {
-    color:#f4efff; background:rgba(255,255,255,.045); border-color:rgba(255,255,255,.055); transform:translateX(2px);
-  }
-  html:not(.nero-webos-tv) .desktop-sidebar-group>button:hover svg { color:#c9adff; }
-  html:not(.nero-webos-tv) .desktop-sidebar-group>button.active {
-    color:#f6f0ff; border-color:rgba(177,139,255,.18);
-    background:linear-gradient(90deg,rgba(143,94,222,.23),rgba(143,94,222,.07));
-    box-shadow:inset 2px 0 #ae85ff,0 5px 18px rgba(0,0,0,.12);
-  }
-  html:not(.nero-webos-tv) .desktop-sidebar-group>button.active svg { color:#c8a9ff; }
-  html:not(.nero-webos-tv) .desktop-sidebar-group>button .sidebar-live-dot {
-    width:6px; height:6px; margin:0 4px; border-radius:50%; background:#81d8a5;
-    box-shadow:0 0 11px rgba(129,216,165,.55);
-  }
-  html:not(.nero-webos-tv) .desktop-sidebar-bottom { margin-top:auto; padding-top:25px; }
-  html:not(.nero-webos-tv) .desktop-sidebar-promo {
-    display:flex; align-items:center; gap:10px; padding:12px 11px; border:1px solid rgba(174,137,255,.18);
-    border-radius:12px; background:linear-gradient(135deg,rgba(126,82,184,.19),rgba(54,37,75,.12));
-  }
-  html:not(.nero-webos-tv) .desktop-sidebar-promo>span { width:30px; height:30px; flex:0 0 30px; display:grid; place-items:center; border-radius:9px; background:#9b6cff22; color:#d2baff; }
-  html:not(.nero-webos-tv) .desktop-sidebar-promo>div { display:flex; min-width:0; flex-direction:column; gap:4px; }
-  html:not(.nero-webos-tv) .desktop-sidebar-promo b { color:#eee5ff; font-size:10px; }
-  html:not(.nero-webos-tv) .desktop-sidebar-promo small { color:#92889f; font-size:9px; line-height:1.4; }
-  html:not(.nero-webos-tv) .desktop-command-hint {
-    display:flex; align-items:center; gap:9px; width:100%; margin-top:10px; padding:10px 11px;
-    border:1px solid rgba(255,255,255,.075); border-radius:9px; background:rgba(255,255,255,.025); color:#aaa2b7;
-    font-size:10px; text-align:left;
-  }
-  html:not(.nero-webos-tv) .desktop-command-hint svg { color:#b89bfa; }
-  html:not(.nero-webos-tv) .desktop-command-hint span { flex:1; }
-  html:not(.nero-webos-tv) .desktop-command-hint kbd,
-  html:not(.nero-webos-tv) .desktop-command-trigger kbd,
   html:not(.nero-webos-tv) .desktop-command-input kbd,
   html:not(.nero-webos-tv) .desktop-command-footer kbd {
     padding:3px 6px; border:1px solid rgba(255,255,255,.13); border-radius:5px;
     background:#ffffff08; color:#a59bae; font:700 9px Arial,sans-serif;
   }
-  html:not(.nero-webos-tv) .desktop-sidebar-foot {
-    display:flex; align-items:center; gap:7px; padding:16px 5px 0; color:#6f687a;
-    font-size:8px; font-weight:800; letter-spacing:1px;
-  }
-  html:not(.nero-webos-tv) .desktop-sidebar-foot i { margin-left:auto; color:#5f5869; font-size:7px; font-style:normal; letter-spacing:.8px; }
-  html:not(.nero-webos-tv) .sidebar-status-dot { width:6px; height:6px; border-radius:50%; background:#7fd6a3; box-shadow:0 0 8px #7fd6a377; }
-
-  /* Command header */
-  html:not(.nero-webos-tv) .topbar {
-    width:calc(100% - var(--desktop-rail)); height:76px; margin-left:var(--desktop-rail);
-    padding:0 3.2%; gap:20px; flex-wrap:nowrap; row-gap:0; border-bottom:1px solid rgba(255,255,255,.065);
-    background:rgba(10,9,16,.88); -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px);
-  }
-  html:not(.nero-webos-tv) .topbar>.brand,
-  html:not(.nero-webos-tv) .topbar>.nav { display:none!important; }
-  html:not(.nero-webos-tv) .desktop-top-context { display:flex; min-width:0; flex:1; flex-direction:column; gap:5px; }
-  html:not(.nero-webos-tv) .desktop-top-context .eyebrow { color:#827a92; font-size:8px; letter-spacing:1.65px; }
-  html:not(.nero-webos-tv) .desktop-top-context b { color:#eee9f6; font-size:13px; font-weight:700; }
   html:not(.nero-webos-tv) .top-actions { gap:10px; margin-left:auto; }
-  html:not(.nero-webos-tv) .desktop-command-trigger {
-    display:flex; align-items:center; gap:10px; min-width:245px; height:40px; padding:0 10px;
-    border:1px solid rgba(255,255,255,.085); border-radius:10px; background:#15131e; color:#948c9f;
-    font-size:10px; text-align:left; transition:border-color .2s,background .2s;
-  }
-  html:not(.nero-webos-tv) .desktop-command-trigger:hover { border-color:#9b6cff70; background:#1b1727; }
-  html:not(.nero-webos-tv) .desktop-command-trigger span { flex:1; }
   html:not(.nero-webos-tv) .top-actions .mobile-search-toggle { display:none!important; }
   html:not(.nero-webos-tv) .top-actions .searchbox { width:245px; height:40px; background:#12111a; border-color:rgba(255,255,255,.075); }
   html:not(.nero-webos-tv) .top-actions .searchbox input { font-size:11px; }
   html:not(.nero-webos-tv) .login-btn, html:not(.nero-webos-tv) .user-chip { min-height:40px; padding:9px 12px; }
 
-  /* Full-width cinematic hero, aligned to the sidebar rail. */
+  /* Full-width cinematic hero. */
   html:not(.nero-webos-tv) .hero {
-    width:calc(100% - var(--desktop-rail)); min-height:510px; height:min(60vh,650px);
-    margin-left:var(--desktop-rail); padding:76px 7% 66px; overflow:hidden;
+    width:100%; min-height:510px; height:min(60vh,650px);
+    margin-left:0; padding:76px 7% 66px; overflow:hidden;
     border-bottom:1px solid rgba(255,255,255,.04); background-color:#100d18;
   }
   html:not(.nero-webos-tv) .hero:after {
@@ -900,7 +806,7 @@ html.nero-webos-tv .install-app-trigger{display:none!important}
   html:not(.nero-webos-tv) .dots { right:4%; bottom:27px; z-index:2; }
 
   /* Desktop home dashboard and interactive tools */
-  html:not(.nero-webos-tv) .content { width:calc(100% - var(--desktop-rail)); min-height:350px; margin-left:var(--desktop-rail); padding:36px 3.4% 82px; }
+  html:not(.nero-webos-tv) .content { width:100%; min-height:350px; margin-left:0; padding:36px 3.4% 82px; }
   html:not(.nero-webos-tv) .desktop-command-center {
     position:relative; margin:0 0 39px; padding:24px 25px 18px; overflow:hidden;
     border:1px solid rgba(255,255,255,.085); border-radius:18px;
@@ -957,7 +863,7 @@ html.nero-webos-tv .install-app-trigger{display:none!important}
   html:not(.nero-webos-tv) .card-info b { color:#eee9f5; font-size:11px; }
   html:not(.nero-webos-tv) .card-info span { font-size:9px; }
   html:not(.nero-webos-tv) .movie-grid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:27px 19px; }
-  html:not(.nero-webos-tv) footer { width:calc(100% - var(--desktop-rail)); margin-left:var(--desktop-rail); padding:36px 3.4%; background:rgba(0,0,0,.12); }
+  html:not(.nero-webos-tv) footer { width:100%; margin-left:0; padding:36px 3.4%; background:rgba(0,0,0,.12); }
   html:not(.nero-webos-tv) .desktop-extra-menu { right:3.2%; }
 
   /* Searchable command palette: Ctrl/Cmd + K */
@@ -986,28 +892,21 @@ html.nero-webos-tv .install-app-trigger{display:none!important}
   html:not(.nero-webos-tv) .desktop-command-empty { padding:25px 12px; color:#938a9e; text-align:center; font-size:11px; }
   html:not(.nero-webos-tv) .desktop-command-footer { display:flex; justify-content:space-between; padding:11px 17px; border-top:1px solid rgba(255,255,255,.07); color:#776f82; font-size:9px; }
   html:not(.nero-webos-tv) .desktop-command-footer kbd { margin:0 3px; }
-  html:not(.nero-webos-tv) .desktop-command-trigger:focus-visible,
-  html:not(.nero-webos-tv) .desktop-command-hint:focus-visible,
   html:not(.nero-webos-tv) .desktop-tool-card:focus-visible { outline:2px solid #b995ff; outline-offset:3px; }
 }
 
 @media (min-width:1200px) and (max-width:1500px) and (hover:hover) {
-  html:not(.nero-webos-tv) .app { --desktop-rail:232px; }
-  html:not(.nero-webos-tv) .desktop-sidebar { padding-left:13px; padding-right:13px; }
   html:not(.nero-webos-tv) .desktop-tool-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   html:not(.nero-webos-tv) .desktop-library-strip { grid-template-columns:repeat(2,minmax(0,1fr)); }
   html:not(.nero-webos-tv) .top-actions .searchbox { width:195px; }
-  html:not(.nero-webos-tv) .desktop-command-trigger { min-width:190px; }
 }
 
 @media (min-width:1501px) and (hover:hover) {
-  html:not(.nero-webos-tv) .app { --desktop-rail:274px; }
   html:not(.nero-webos-tv) .desktop-tool-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
 
 @media (max-width:1199px), (hover:none) {
-  .desktop-sidebar { display:none!important; }
-  .desktop-top-context,.desktop-command-trigger,.desktop-command-center,.desktop-command-backdrop { display:none!important; }
+  .desktop-command-center,.desktop-command-backdrop { display:none!important; }
 }
 
 
@@ -1137,11 +1036,6 @@ html.nero-ios .embed-player{transform:none;filter:none;}
 }
 
 /* NERO CINE — experiência cinematográfica desktop + mobile */
-.desktop-top-context { position:relative; min-width:260px; padding:0 0 0 18px; gap:6px!important; border-left:2px solid #a982f5; }
-.desktop-top-context .eyebrow { color:#a78bd9!important; font-size:8px!important; font-weight:800; letter-spacing:2px!important; }
-.desktop-top-context b { color:#fbf8ff!important; font:700 clamp(15px,1.25vw,19px) 'Trebuchet MS',Arial!important; letter-spacing:-.35px; }
-.top-context-glow { position:absolute; left:-2px; top:4px; bottom:4px; width:2px; background:#bd9cff; box-shadow:0 0 16px 3px #9b6cff88; }
-html:not(.nero-webos-tv) .desktop-sidebar-foot i { letter-spacing:.7px; }
 html:not(.nero-webos-tv) .hero { isolation:isolate; }
 html:not(.nero-webos-tv) .hero-bg { transform:scale(1.015); transition:transform 8s ease,background-image .5s ease; }
 html:not(.nero-webos-tv) .hero:hover .hero-bg { transform:scale(1.055); }
@@ -1196,7 +1090,6 @@ html:not(.nero-webos-tv) .card-info span { font-size:10px; }
   .detail-copy h2 { font-size:clamp(25px,5vw,36px); }
 }
 @media(max-width:640px) {
-  .desktop-top-context { display:none!important; }
   .detail-cover { height:245px; }
   .detail-body { padding:0 16px 30px; }
   .detail-intro { grid-template-columns:86px minmax(0,1fr); align-items:start; gap:13px; margin-top:-70px; }
