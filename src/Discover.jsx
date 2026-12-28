@@ -10,6 +10,33 @@ const sections=[
   ['Disney+','with_watch_providers=337'],
   ['Apple TV+','with_watch_providers=350']
 ];
+// Logos horizontais do TMDB para as redes 213, 1024, 2739 e 2552.
+const marks=['wwemzKWzjKYJFfCeiB57q3r4Bcm','w7HfLNm9CWwRmAMU58udl2L7We7','1edZOYAfoyZyZ3rklNSiUpXX30Q','bngHRFi794mnMq34gfVcm9nDxN1'];
+const images='https://image.tmdb.org/t/p/';
+function discoveryUrl(api,token,kind,filter){
+  return api+'/discover/'+kind+'?language=pt-BR&watch_region=BR&sort_by=popularity.desc&'+filter+'&api_key='+token;
+}
+
+function CollectionTile({index,title,active,onPick,api,token}){
+  const [art,setArt]=useState('');
+  const [loaded,ready]=useState(false);
+  const brand=index>=3;
+  useEffect(()=>{
+    if(brand)return;
+    let alive=true;
+    catalogFetch(discoveryUrl(api,token,'tv',sections[index][1]))
+      .then(r=>r.json()).then(data=>{
+        const cover=data.results?.find(item=>item.backdrop_path);
+        if(alive && cover)setArt(images+'w300'+cover.backdrop_path);
+      }).catch(()=>{});
+    return ()=>{alive=false};
+  },[api,token,index,brand]);
+  return <button className={'collection-tile tile-'+index} aria-label={title} aria-pressed={active} onClick={onPick}>
+    {brand?<img className="network-mark" alt="" hidden={!loaded} src={images+'w185/'+marks[index-3]+'.png'} onLoad={()=>ready(true)} onError={()=>ready(false)}/>:
+      art && <img className="collection-image" alt="" src={art} onError={()=>setArt('')}/>}
+    {(!brand||!loaded) && <span>{index===2?'Novelas':title}</span>}
+  </button>;
+}
 export function Discover({api,token,Row,card}){
   const [tab,choose]=useState(0);
   const [data,show]=useState(null);
@@ -19,7 +46,7 @@ export function Discover({api,token,Row,card}){
     const kinds=tab<3?['tv']:['tv','movie'];
     Promise.all(kinds.map(async kind=>{
       try{
-        const res=await catalogFetch(api+'/discover/'+kind+'?language=pt-BR&watch_region=BR&sort_by=popularity.desc&'+filter+'&api_key='+token);
+        const res=await catalogFetch(discoveryUrl(api,token,kind,filter));
         return (await res.json()).results.map(x=>({...x,media_type:kind}));
       }catch{return []}
     })).then(rows=>{
@@ -28,8 +55,8 @@ export function Discover({api,token,Row,card}){
     return ()=>{alive=false};
   },[tab,token,api,filter]);
   return <section className="nc-discover">
-    <nav className="nc-recent" aria-label="Explorar por coleção">{sections.map(([title],i)=>
-      <button key={title} aria-pressed={i===tab} onClick={()=>choose(i)}>{title}</button>)}</nav>
+    <nav className="collection-tiles" aria-label="Explorar por coleção">{sections.map(([title],i)=>
+      <CollectionTile key={title} index={i} title={title} active={i===tab} onPick={()=>choose(i)} api={api} token={token}/>)}</nav>
     {data?.tab!==tab?<p role="status">Buscando títulos…</p>:data.items.length?
       <Row title={name+' em alta'}>{data.items.map(card)}</Row>:<p role="status">Nenhum título disponível nesta coleção agora.</p>}
   </section>

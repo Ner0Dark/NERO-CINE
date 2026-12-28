@@ -1,3 +1,4 @@
+import {createPortal} from 'react-dom';
 import React, { useEffect, useState } from 'react';
 import { Download, X, CheckCircle } from 'lucide-react';
 
@@ -120,10 +121,10 @@ export function InstallApp() {
   }
 
   return <>
-    {visible && <button type="button" className="install-app-trigger" onClick={handleInstall} aria-label="Instalar NERO CINE">
+    {visible && createPortal(<button type="button" className="install-app-trigger" onClick={handleInstall} aria-label="Instalar NERO CINE">
       <Download size={16} aria-hidden="true" />
       <span>Instalar app</span>
-    </button>}
+    </button>,document.getElementById('install-slot') || document.body)}
 
     {helpOpen && <div className="pwa-help-backdrop" role="presentation" onClick={function () { setHelpOpen(false); }}>
       <section className="pwa-help-dialog" role="dialog" aria-modal="true" aria-labelledby="pwa-help-title" onClick={function (event) { event.stopPropagation(); }}>

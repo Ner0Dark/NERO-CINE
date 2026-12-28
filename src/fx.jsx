@@ -5,16 +5,16 @@ const calm = () => typeof window !== 'undefined'
   && typeof window.matchMedia === 'function'
   && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function useRotation(total) {
+export function useRotation(total, suspended=false) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   useEffect(() => {
     const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
     const isWebOSTV = /web0s|webos|tizen|smart-tv|android tv|googletv|aftb/i.test(ua);
-    if (paused || calm() || isWebOSTV || total < 2) return undefined;
-    const t = setTimeout(() => setI(current => (current + 1) % total), 7000);
+    if (suspended || paused || calm() || isWebOSTV || total < 2) return undefined;
+    const t = setTimeout(() => setI(current => (current + 1) % total), 14000);
     return () => clearTimeout(t);
-  }, [i, paused, total]);
+  }, [i, paused, total, suspended]);
   return { i: total ? i % total : 0, setI, setPaused };
 }
 
@@ -41,7 +41,9 @@ export function Row({ title, children, className = '' }) {
   const move = direction => {
     const element = track.current;
     if (!element) return;
-    const distance = direction * element.clientWidth * 0.8;
+    const first=element.firstElementChild;
+    const step=first?.nextElementSibling?.offsetLeft-first?.offsetLeft;
+    const distance = direction * (step>0 ? Math.max(1,Math.floor(element.clientWidth/step))*step : element.clientWidth*.8);
     // Assigning scrollLeft is the most compatible path for older TV browsers.
     element.scrollLeft = element.scrollLeft + distance;
   };

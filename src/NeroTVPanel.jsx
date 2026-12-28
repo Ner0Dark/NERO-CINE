@@ -726,9 +726,24 @@ export function NeroTVPanel({owner,config}) {
     </div>}
     <header className="tv-explore-title">
       <h2>Explorar canais</h2>
+      <button className="live-toggle" aria-expanded={drawer==='live'} onClick={()=>setDrawer(drawer==='live'?'':'live')}><CalendarDays size={17}/> Guia</button>
       <button type="button" aria-label={apiError?'Opções de canais com aviso de atualização':'Opções de canais'} title={apiError||'Opções de canais'} aria-expanded={drawer==='more'}
         onClick={()=>setDrawer(drawer==='more'?'':'more')}><MoreHorizontal size={22}/>{apiError && <i className="tv-warning"/>}</button>
     </header>
+    {drawer==='live' && <section className="live-guide">
+      <h3>Agora e a seguir <time>{formatTime(clock)}</time></h3>
+      <div className="live-guide-strip">{filtered.map(channel=>{
+        const {current,next}=currentAndNext(programmes(channel));
+        if(!current&&!next)return null;
+        return <button key={channel.id} onClick={()=>{selectChannel(channel);setDrawer('')}}>
+          <strong>{channel.name}</strong>
+          <b>{current?.title||'Sem informação agora'}</b>
+          {current && <progress aria-label="Tempo decorrido" max={current.stop-current.start} value={Math.max(0,clock-current.start)}/>}
+          <small>{next?formatTime(next.start)+' · '+next.title:'Sem próxima atração informada'}</small>
+        </button>
+      })}</div>
+      <p>Sem programação disponível para esses canais.</p>
+    </section>}
     {drawer==='more' && <div className="tv-drawer">
       <button onClick={loadRedeFlixCatalog} disabled={apiLoading}><RefreshCw size={16}/>Atualizar canais</button>
       <button onClick={()=>playlistInput.current.click()}><Upload size={16}/>Importar M3U</button>

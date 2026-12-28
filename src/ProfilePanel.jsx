@@ -27,7 +27,7 @@ function getVideoDuration(file) {
 }
 
 export function ProfilePanel({
-  user, profile, profileLoading, supabaseReady, onSaveName, onUploadMedia,
+  achievements, user, profile, profileLoading, supabaseReady, onSaveName, onUploadMedia,
   onRemoveMedia, onChangePassword, onLogout
 }) {
   const [displayName, setDisplayName] = useState('');
@@ -189,6 +189,7 @@ export function ProfilePanel({
     {profileLoading && <div className="profile-loading"><LoaderCircle size={17}/> Carregando dados do perfil...</div>}
     {notice.text && <div className={`profile-feedback ${notice.type}`} role="status">{notice.type === 'success' ? <CheckCircle2 size={16}/> : <AlertCircle size={16}/>} {notice.text}</div>}
 
+    {achievements}
     <div className="profile-settings-grid">
       <section className="profile-settings-card">
         <div className="profile-card-heading"><span className="profile-card-icon"><Camera size={18}/></span><div><h3>Identidade</h3><p>Escolha como você aparece no NERO CINE.</p></div></div>

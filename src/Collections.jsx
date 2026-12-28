@@ -1,11 +1,14 @@
 import React,{useState,useEffect,useMemo} from 'react';
-import {Layers, CalendarDays, ChevronDown, RotateCw} from 'lucide-react';
+import {Flame,Clapperboard,Clock,Mic,Globe,Layers,CalendarDays,ChevronDown,RotateCw,Sparkles,CheckCircle,Play} from 'lucide-react';
 import {collectionPage,groups,franchises,week} from './collections';
 import './collections.css';
 
+const tabIcons={'Em alta':Flame,'Chegou ao Nero':Sparkles,'Até 90 min':Clock,'Cinema brasileiro':Clapperboard,'Universos e franquias':Layers,'Calendário':CalendarDays,'Séries finalizadas':CheckCircle,'Em exibição':Play};
 function Tabs({label,options,value,onPick}){
-  return <nav className="nc-tabs" aria-label={label}>{options.map((x,i)=>
-    <button key={x.label} aria-pressed={value===i} onClick={()=>onPick(i)}>{x.label}</button>)}</nav>;
+  return <nav className="nc-tabs" aria-label={label}>{options.map((x,i)=>{
+    const Icon=tabIcons[x.label]||(/dublad/i.test(x.label)?Mic:Globe);
+    return <button key={x.label} aria-pressed={value===i} onClick={e=>{onPick(i);e.currentTarget.scrollIntoView({inline:'nearest',block:'nearest'})}}>{label==='Coleções'&&<Icon size={16}/>}{x.label}</button>
+  })}</nav>;
 }
 
 function Shelf({source,api,token,card}){

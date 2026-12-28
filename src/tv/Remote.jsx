@@ -80,6 +80,8 @@ export function useMagicRemote(enabled){
      if(!e.target?.closest)return;
      const node=e.target.closest('button:not(:disabled),a[href],.nc-agenda summary,.nc-events article');
      if(!node||node===last)return;
+     const modal=document.querySelector('.person-backdrop,.modal-backdrop');
+     if(modal&&!node.closest('.modal-backdrop,.person-backdrop'))return;
      last=node;
      if(document.querySelector('.tv-sheet')&&!node.closest('.tv-sheet'))return;
      if(document.activeElement?.matches('input,textarea,select,[contenteditable=true]'))return;
@@ -88,7 +90,7 @@ export function useMagicRemote(enabled){
    function arrows(){last=null}
    function wheel(e){
      if(!e.target?.closest||e.defaultPrevented||e.ctrlKey||e.target.closest('input,select,textarea,video'))return;
-     const track=e.target.closest('.track,.season-strip,.franchise-row,.nero-tv-categories,.nc-tabs,.nc-events');
+     const track=e.target.closest('.track,.season-strip,.franchise-row,.nero-tv-categories,.nc-tabs,.nc-events,.live-guide-strip');
      if(!track||track.scrollWidth<=track.clientWidth+2)return;
      const delta=e.deltaY||e.deltaX||-e.wheelDelta;
      if(!delta)return;
