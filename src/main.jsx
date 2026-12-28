@@ -18,7 +18,12 @@ class Guard extends React.Component {
       <button onClick={() => { window.location.reload(); }}>Recarregar sem apagar dados</button></pre>;
   }
 }
-createRoot(document.getElementById('root')).render(<Guard><SourceSettings><App />{!window.neroVideoIntro&&<Signature />}</SourceSettings></Guard>);
+const downloads=location.pathname.replace(/\/+$/,'')==='/downloads'||new URLSearchParams(location.search).has('downloads');
+const Downloads=React.lazy(()=>import('./Downloads'));
+createRoot(document.getElementById('root')).render(<Guard>
+  {downloads?<React.Suspense fallback={<div className="empty">Aplicativos Nero Cine</div>}><Downloads/></React.Suspense>
+    :<SourceSettings><App />{!window.neroVideoIntro&&<Signature />}</SourceSettings>}
+</Guard>);
 
 
 // Registra o service worker apenas na versão publicada. O cache cobre o app shell

@@ -1,10 +1,10 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Nero Cine</title>
-<style>body{font:32px Arial,sans-serif;background:#090910;color:#f5f4fb;text-align:center;margin:22vh 0}img{width:100px;border-radius:20px}b{color:#ad89ff}a{color:#fff;font-size:24px}a:focus{outline:4px solid #9b6cff}</style></head>
-<body><img src="icon.png" alt=""><h1>NERO<b>CINE</b></h1><p id="loading">Abrindo seu cinema…</p>
-<a id="retry" href="https://nero-cine.onrender.com/?device=tv">Tentar novamente</a>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Nero Cine</title>
+<style>body{background:#040309;color:#fff;font:32px Arial;text-align:center;margin:23vh 0}a{color:#bc96ff}a:focus{outline:4px solid #bc96ff}</style>
+<body><main hidden><p>Verifique a conexão da TV com a internet.</p>
+<a href="https://nero-cine.onrender.com/?device=tv">Tentar novamente</a></main>
 <script>
-var retry=document.getElementById('retry');
-retry.focus();
-if(navigator.onLine!==false) location.replace(retry.href);
-else document.getElementById('loading').textContent='Conecte a televisão à internet.';
+var retry=document.querySelector('a');
+function offline(){document.querySelector('main').hidden=false;retry.focus()}
+if(navigator.onLine===false)offline();
+else {setTimeout(offline,18000);location.replace(retry.href)}
 </script></body></html>

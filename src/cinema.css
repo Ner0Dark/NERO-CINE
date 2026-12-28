@@ -253,3 +253,8 @@ html.nero-webos-tv .app .wide-picks .track {grid-auto-columns:28vw}
 }
 .nero-signature {position:fixed;top:0;left:0;width:100%;height:100%;z-index:2147483000;background:#040309;color:white}
 .nero-signature canvas {display:block;width:100%;height:100%}
+.top-actions .get-apps {display:inline-flex;align-items:center;justify-content:center;height:40px;width:40px;flex:none;border-radius:12px;border:1px solid #be9ce455;background:#191622;color:white}
+.top-actions .get-apps:hover {background:#452c65}
+.top-actions.mobile-search-open .get-apps {display:none}
+.get-apps-footer {display:inline-block;padding:10px;color:#c4a1ff;font-size:14px}
+@media(max-width:360px){.top-actions .get-apps {width:32px;height:36px}}

@@ -1,0 +1,31 @@
+.dl-page {width:min(1060px,91%);margin:auto;padding:24px 0 64px;color:#faf8ff}
+.dl-page:before {content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 20% 0%,#7937dc26,transparent 50%);z-index:-1}
+.dl-page header,.dl-home,.dl-page h2,.dl-button {display:flex;align-items:center;gap:10px}
+.dl-page header {justify-content:space-between}
+.dl-page a {color:inherit;text-decoration:none}
+.dl-home {font-size:14px}
+.dl-intro {margin:46px 0 32px}
+.dl-intro span {font-size:11px;font-weight:800;letter-spacing:.18em;color:#c09af9}
+.dl-intro h1 {font-size:clamp(31px,4vw,54px);letter-spacing:-.045em;line-height:1.08;margin:12px 0}
+.dl-page p {color:#c6bfd6;font-size:15px;line-height:1.6;margin:6px 0}
+.dl-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.dl-page h2 {font-size:21px;letter-spacing:-.03em;margin:0 0 16px}
+.dl-page h2 svg {color:#c199ff}
+.dl-item {padding:23px;background:linear-gradient(130deg,#1c172b,#11101a);border:1px solid #ffffff1c;border-radius:20px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px}
+.dl-item h3 {margin:0;letter-spacing:-.02em;font-size:19px}
+.dl-item p,.dl-item summary,.dl-info p {font-size:14px}
+.dl-item small {color:#c6a4ff;font-weight:600;font-size:13px;overflow-wrap:anywhere}
+.dl-button {min-height:46px;justify-content:center;background:linear-gradient(110deg,#9051ef,#6429c6);border-radius:12px;padding:12px 16px;font-size:14px;font-weight:bold}
+.dl-button.secondary {background:#34234d}
+.dl-button:hover {filter:brightness(1.18)}
+.dl-page :focus-visible {outline:3px solid #d5baff;outline-offset:4px}
+.dl-item details {grid-column:1/-1;color:#ded2ef}
+.dl-item summary {cursor:pointer;padding:6px 0}
+.dl-item code {display:block;overflow-wrap:anywhere;user-select:all;margin-top:6px;color:#c5bdcf}
+.dl-tv,.dl-info {margin-top:32px}
+.dl-tv>.dl-item {margin-top:18px}
+.dl-info {padding-top:24px;border-top:1px solid #ffffff17}
+.dl-page #install-slot .install-app-trigger {margin:10px 0;padding:11px 16px}
+.dl-page #install-slot span {display:inline}
+@media(max-width:960px){.dl-item{grid-template-columns:1fr}.dl-item .dl-button{width:100%}}
+@media(max-width:700px){.dl-pair{grid-template-columns:1fr}.dl-page{padding-top:16px}.dl-page .brand{font-size:16px}.dl-intro{margin:35px 0 24px}.dl-item{padding:18px;gap:12px}.dl-page h2{font-size:19px}.dl-page .brand-mark{width:35px;height:35px}}

@@ -41,3 +41,7 @@ O projeto usa SwiftUI e WKWebView. Em macOS com Xcode e XcodeGen, abra a pasta i
 A busca aceita nomes, endereços de título do IMDb ou TMDB e códigos como tt0133093, tmdb:movie:603 e tmdb:tv:1399. Selecione a fonte e, para séries, a temporada e o episódio. Os players externos definem áudio, legendas, disponibilidade regional e restrições de incorporação. Use apenas conteúdo autorizado.
 
 A grade agrega a TV Câmara, a RedeFlixAPI e a lista brasileira do IPTV-org (https://github.com/iptv-org/iptv). É possível complementar a grade com M3U e XMLTV no aparelho. Uma emissora pode ter mais de uma transmissão. A lista não certifica a disponibilidade de um canal. A reprodução integrada exige HTTPS, um formato compatível e permissão da fonte.
+
+## Publicação de pacotes
+
+A página /downloads usa public/pacotes/versoes.json. Para uma nova versão, atualize a versão do cliente e compile o pacote. No Android, mantenha a chave de assinatura e aumente o versionCode. Coloque somente os pacotes de distribuição em public/pacotes, substitua as entradas em apps/releases.mjs e execute node apps/releases.mjs. Remova da pasta os pacotes substituídos antes de rodar npm test e npm run build. Nunca publique chaves de assinatura. A página consulta as versões publicadas, sem acesso à versão nativa instalada. A instalação de novos pacotes é manual.
