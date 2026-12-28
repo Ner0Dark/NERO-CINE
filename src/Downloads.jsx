@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {ArrowLeft,Download,Smartphone,Monitor,Tv,ArrowUpRight} from 'lucide-react';
+import {ReleaseHistory} from './Updates.jsx';
 import {InstallApp} from './InstallApp';
 import './downloads.css';
 
@@ -53,7 +54,7 @@ export default function Downloads(){
     <section className="dl-info"><h2>Como atualizar</h2>
       <p>O catálogo e a interface recebem as mudanças ao reabrir o aplicativo. Para atualizar o aplicativo instalado, compare a versão do seu dispositivo com a desta página e baixe o novo pacote do mesmo sistema.</p>
       <p>No iPhone e no iPad, abra o Nero Cine no Safari e use Compartilhar → Adicionar à Tela de Início.</p>
-      <div id="install-slot"/><InstallApp/>
+      <ReleaseHistory/><div id="install-slot"/><InstallApp/>
     </section>
   </main>
 }

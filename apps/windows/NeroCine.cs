@@ -5,7 +5,7 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: System.Reflection.AssemblyVersion("0.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.3.0.0")]
 internal sealed class NeroCine : Form {
     private readonly WebView2 page = new WebView2();
     private const string HomeUrl = "https://nero-cine.onrender.com/";
@@ -70,7 +70,12 @@ internal sealed class NeroCine : Form {
                 args.Cancel=!Uri.TryCreate(args.Uri,UriKind.Absolute,out u) || u.GetLeftPart(UriPartial.Authority)!="https://nero-cine.onrender.com";
             };
             core.NewWindowRequested+=(s,args)=>args.Handled=true;
-            core.DownloadStarting+=(s,args)=>args.Cancel=true;
+            core.Settings.UserAgent+=" NeroWindows/"+typeof(NeroCine).Assembly.GetName().Version.ToString(3);
+            core.DownloadStarting+=(s,args)=>{
+                if(!System.Text.RegularExpressions.Regex.IsMatch(args.DownloadOperation.Uri,
+                    @"^https://nero-cine[.]onrender[.]com/pacotes/Nero-Cine-Windows-[0-9]+[.][0-9]+[.][0-9]+-x64[.]zip$"))
+                    args.Cancel=true;
+            };
             core.ContainsFullScreenElementChanged+=(s,args)=>ScreenMode(core.ContainsFullScreenElement);
             page.KeyDown+=(s,key)=>{
                 if(key.KeyCode==Keys.F11){ScreenMode(!full);key.Handled=true;}

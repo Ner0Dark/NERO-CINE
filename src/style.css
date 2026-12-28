@@ -266,7 +266,7 @@ html.nero-webos-tv .embed-spinner { animation:embed-spin 1.2s linear infinite; }
   .embed-player-screen { box-sizing:content-box; position:relative; height:0; padding-top:56.25%; aspect-ratio:auto; }
   .embed-player-screen iframe { position:absolute; inset:0; width:100%; height:100%; }
   .watch-thumb { height:63px; aspect-ratio:auto; }
-  .episode-still { box-sizing:content-box; height:0; padding-top:23.625%; aspect-ratio:auto; }
+
 }
 
 /* Fallback para funções CSS min()/clamp() não reconhecidas pelo Chromium 68. */

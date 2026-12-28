@@ -1,4 +1,4 @@
-# Nero Cine para dispositivos • 0.2.0
+# Nero Cine para dispositivos • 0.3.0
 
 Estes clientes de teste abrem a versão HTTPS publicada no Render. Precisam de internet. As atualizações do catálogo e da interface chegam pelo site. Nenhum pacote contém credenciais de usuário ou chaves de servidor.
 
@@ -44,4 +44,10 @@ A grade agrega a TV Câmara, a RedeFlixAPI e a lista brasileira do IPTV-org (htt
 
 ## Publicação de pacotes
 
-A página /downloads usa public/pacotes/versoes.json. Para uma nova versão, atualize a versão do cliente e compile o pacote. No Android, mantenha a chave de assinatura e aumente o versionCode. Coloque somente os pacotes de distribuição em public/pacotes, substitua as entradas em apps/releases.mjs e execute node apps/releases.mjs. Remova da pasta os pacotes substituídos antes de rodar npm test e npm run build. Nunca publique chaves de assinatura. A página consulta as versões publicadas, sem acesso à versão nativa instalada. A instalação de novos pacotes é manual.
+A página /downloads usa public/pacotes/versoes.json. Para uma nova versão, atualize a versão do cliente e compile o pacote. No Android, mantenha a chave de assinatura e aumente o versionCode. Coloque somente os pacotes de distribuição em public/pacotes, substitua as entradas em apps/releases.mjs e execute node apps/releases.mjs. Mantenha os pacotes anteriores enquanto existirem links em circulação. Execute npm test e npm run build e publique no Render. Nunca publique chaves de assinatura.
+
+## Avisos de atualização
+
+Aplique supabase/20261228_releases.sql uma vez no Supabase. Após publicar um pacote, abra o perfil administrador em Atualizações dos aplicativos, escolha a plataforma, escreva as novidades e salve o aviso. Comece com um aviso opcional. Pausar mantém o download disponível.
+
+Os clientes 0.3.0 e seguintes verificam a versão ao abrir e ao voltar ao aplicativo. Mais tarde adia o aviso opcional por 24 horas. O aviso obrigatório exige uma versão identificada e uma consulta bem-sucedida. Clientes antigos sem versão recebem instruções opcionais. A instalação depende da confirmação do usuário ou do Developer Mode no webOS.

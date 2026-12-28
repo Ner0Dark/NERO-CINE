@@ -44,7 +44,21 @@ public final class MainActivity extends Activity {
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setSupportMultipleWindows(true);
         s.setJavaScriptCanOpenWindowsAutomatically(false);
-        s.setUserAgentString(s.getUserAgentString()+(tv?" NeroTV/1.0":" NeroAndroid/1.0"));
+        try {
+            String version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
+            s.setUserAgentString(s.getUserAgentString()+(getPackageName().endsWith(".tv")?" NeroTV/":" NeroAndroid/")+version);
+        } catch(android.content.pm.PackageManager.NameNotFoundException ignored) {}
+        web.setDownloadListener((url,ua,disposition,mime,length)->{
+            Uri link=Uri.parse(url);
+            String target=getPackageName().endsWith(".tv")?"AndroidTV":"Android";
+            if(!trusted(link)||link.getEncodedPath()==null||
+               !link.getEncodedPath().matches("/pacotes/Nero-Cine-"+target+"-[0-9]+[.][0-9]+[.][0-9]+[.]apk")||
+               link.getQuery()!=null||link.getFragment()!=null)return;
+            try { startActivity(new Intent(Intent.ACTION_VIEW,link)); }
+            catch(ActivityNotFoundException ignored){
+                Toast.makeText(this,"Abra nero-cine.onrender.com/downloads/ no navegador.",Toast.LENGTH_LONG).show();
+            }
+        });
         if(tv) getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest req) {

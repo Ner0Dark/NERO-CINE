@@ -1525,7 +1525,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
             <div className="episodes-heading"><div><b>{tvSeasons.find(s=>s.season_number===season)?.name || `Temporada ${season}`}</b><small>{seasonEpisodes.length ? `${seasonEpisodes.length} episódios disponíveis` : 'Selecione um episódio para reproduzir'}</small></div><span>EPISÓDIOS</span></div>
             {episodesLoading ? <div className="series-status">Carregando episódios...</div> : seasonEpisodes.length ? <div className="episodes-grid">
               {seasonEpisodes.map(ep => <button type="button" key={ep.id || `${season}-${ep.episode_number}`} className={`episode-card ${episode===ep.episode_number?'active':''}`} onClick={()=>selectEpisode(ep)} aria-pressed={episode===ep.episode_number}>
-                <span className="episode-still">{ep.still_path ? <LazyImage src={`${IMG}w300${ep.still_path}`} alt={`Cena do episódio ${ep.episode_number}`}/> : <span className="episode-placeholder"><Film size={25}/><small>NERO CINE</small></span>}<i>{String(ep.episode_number).padStart(2,'0')}</i>{episode===ep.episode_number && <em><Check size={16}/> Selecionado</em>}</span>
+                <span className="episode-still"><EpisodeArt episode={ep} series={selected} season={tvSeasons.find(s=>s.season_number===season)}/><i>{String(ep.episode_number).padStart(2,'0')}</i>{episode===ep.episode_number && <em><Check size={16}/> Selecionado</em>}</span>
                 <span className="episode-copy"><b>{ep.name || `Episódio ${ep.episode_number}`}</b><small>{ep.air_date || 'Data não disponível'}{ep.runtime ? ` · ${ep.runtime} min` : ''}</small><span>{ep.overview || 'Sinopse deste episódio ainda não disponível.'}</span></span>
               </button>)}
             </div> : !seriesError && <div className="series-status">Nenhum episódio encontrado para esta temporada.</div>}
@@ -1598,6 +1598,16 @@ function PlatformNoveltyCard({ item }) {
     </a>
     <div className="card-info"><b title={item.title}>{item.title}</b><span>Adicionado em {addedAt}</span></div>
   </article>;
+}
+
+function EpisodeArt({episode,series,season}){
+  const [attempt,retry]=useState(0);
+  const sources=[episode.still_path&&IMG+'w300'+episode.still_path,
+    series.backdrop_path&&IMG+'w780'+series.backdrop_path,season?.poster_path&&IMG+'w342'+season.poster_path,poster(series)].filter(Boolean);
+  const src=sources[attempt];
+  if(!src)return <span className="episode-placeholder"><Film size={25}/><small>NERO CINE</small></span>;
+  return <LazyImage key={src} src={src} alt={episode.still_path&&attempt===0?'Cena do episódio '+episode.episode_number:'Capa de '+titleOf(series)}
+    onError={()=>retry(n=>n+1)}/>;
 }
 
 function MovieCard({item,onOpen,favorite,onFavorite,rank,upcoming,wide}) {

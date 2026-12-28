@@ -2,6 +2,7 @@ import {SourceSettings} from './SourceManager';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
+import {UpdateGate} from './Updates.jsx';
 import App from './App.jsx';
 import './tv/screen.css';
 import './hub.css';
@@ -22,7 +23,7 @@ const downloads=location.pathname.replace(/\/+$/,'')==='/downloads'||new URLSear
 const Downloads=React.lazy(()=>import('./Downloads'));
 createRoot(document.getElementById('root')).render(<Guard>
   {downloads?<React.Suspense fallback={<div className="empty">Aplicativos Nero Cine</div>}><Downloads/></React.Suspense>
-    :<SourceSettings><App />{!window.neroVideoIntro&&<Signature />}</SourceSettings>}
+    :<SourceSettings><UpdateGate><App /></UpdateGate>{!window.neroVideoIntro&&<Signature />}</SourceSettings>}
 </Guard>);
 
 

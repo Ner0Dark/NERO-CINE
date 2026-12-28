@@ -1,3 +1,4 @@
+import {ReleaseAdmin} from './Updates.jsx';
 import {SourceManager} from './SourceManager';
 import React,{useEffect,useRef,useState} from 'react';
 import {Crown, ShieldCheck, Clock, Star} from 'lucide-react';
@@ -114,6 +115,6 @@ export function Membership({state:s,refresh,user,login}){
         <strong className="nc-pause">Vendas ainda não abertas. Nenhum pagamento é necessário agora.</strong>
       </>}
     </section>
-    {s.manager&&<><VipAdmin/><SourceManager/></>}
+    {s.manager&&<><VipAdmin/><ReleaseAdmin/><SourceManager/></>}
   </div>
 }
