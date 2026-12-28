@@ -80,3 +80,12 @@ test('mescla identificadores uma vez sem seguir ciclos entre emissoras',()=>{
  assert.deepEqual(rows[1].liveIds,['a','comum','b']);
  assert.deepEqual(a.liveIds,['a','comum']);
 });
+
+test('a fonte de reserva fica depois do sinal já usado e não duplica a lista',()=>{
+ const item={id:'x',name:'X',liveIds:['x']};
+ const source={x:{url:'https://example.org/reserva.m3u8',standby:true}};
+ const [x]=combineChannels([item],[],[],[],{},source);
+ const live={url:'https://example.org/atual.m3u8',name:'A'};
+ assert.deepEqual(prioritize([live],x.extra).map(v=>v.url),[live.url,source.x.url]);
+ assert.equal(prioritize([live],x.extra.concat(x.extra)).length,2);
+});

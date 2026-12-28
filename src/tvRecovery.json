@@ -427,5 +427,41 @@
   },
   "br-tv-328629039-0": {
     "embed": "https://isaocorp.cloudecast.com/boasnovas/embed.html"
+  },
+  "br-tv-678515907-0": {
+    "alias": "stremio:ae"
+  },
+  "br-tv-1369156699-0": {
+    "alias": "stremio:discoveryworld"
+  },
+  "br-tv-1669250855-0": {
+    "alias": "stremio:espn3"
+  },
+  "br-tv-2022428310-0": {
+    "alias": "stremio:espn4"
+  },
+  "br-tv-678511228-0": {
+    "alias": "stremio:globonews"
+  },
+  "br-tv-485499386-0": {
+    "alias": "stremio:history2"
+  },
+  "br-tv-506235504-0": {
+    "alias": "stremio:sportv2"
+  },
+  "br-tv-377152785-0": {
+    "alias": "stremio:sportv3"
+  },
+  "br-tv-1619260270-0": {
+    "alias": "stremio:telecineaction"
+  },
+  "br-tv-65695886-0": {
+    "alias": "stremio:telecinecult"
+  },
+  "br-tv-63386833-0": {
+    "alias": "stremio:telecinefun"
+  },
+  "br-tv-1755638790-0": {
+    "alias": "stremio:telecinepremium"
   }
 }
