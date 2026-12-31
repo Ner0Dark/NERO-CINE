@@ -30,14 +30,22 @@ export function Player({ src, nativeMedia=false, onSourceFailure, onSourceReady,
   const canvas = useRef(null);
   const [engine,setEngine]=useState(null);
   const [nativeOnly,setNativeOnly]=useState(nativeMedia);
+  const failure=useRef(onSourceFailure);
+  failure.current=onSourceFailure;
   const hls=directFormat(src)==='hls';
   useEffect(()=>{
     if (!hls) return;
     const media=video.current;
     let disposed=false, instance;
+    let nativeAttempt=false, recovered=false;
     function nativeOrError() {
       if (disposed) return;
+      if(nativeAttempt)return;
+      nativeAttempt=true;
+      instance?.destroy();instance=null;
+      setEngine(null);
       if (media.canPlayType('application/vnd.apple.mpegurl')) media.src=src;
+      else if(failure.current)failure.current();
       else setErro('Este aparelho não conseguiu abrir o HLS. Tente outra fonte.');
     }
     import('hls.js').then(({default:Hls})=>{
@@ -46,7 +54,11 @@ export function Player({ src, nativeMedia=false, onSourceFailure, onSourceReady,
       instance=new Hls({enableWorker:false, maxBufferLength:30, audioPreference:{lang:'pt-BR'}, subtitlePreference:{lang:'pt-BR'}});
       instance.on(Hls.Events.MANIFEST_PARSED,()=>{if(!disposed) setEngine(instance);});
       instance.on(Hls.Events.ERROR,(_,data)=>{
-        if (!disposed && data.fatal) setErro('Falha no HLS. Verifique o link e a permissão de reprodução da fonte.');
+        if(disposed||!data.fatal||nativeAttempt)return;
+        if(!recovered && data.type===Hls.ErrorTypes.MEDIA_ERROR){
+          recovered=true;instance.recoverMediaError();return;
+        }
+        nativeOrError();
       });
       instance.loadSource(src);
       instance.attachMedia(media);
@@ -106,6 +118,24 @@ export function Player({ src, nativeMedia=false, onSourceFailure, onSourceReady,
   },[quality]);
   const restoredTime = useRef(false);
   const applyingRemote = useRef(false);
+  // Metadata alone does not mean the decoder is advancing.
+  useEffect(()=>{
+    const el=video.current;
+    if(!nativeMedia||!el)return;
+    let timer;
+    const clear=()=>clearTimeout(timer);
+    function watch(){
+      clear();
+      if(el.paused||el.ended)return;
+      const at=el.currentTime;
+      timer=setTimeout(()=>{
+        if(!el.paused&&!el.ended&&!document.hidden&&el.currentTime===at)failure.current?.();
+      },18000);
+    }
+    const events=['play','waiting','seeking','stalled','playing','timeupdate','pause','ended'];
+    for(const name of events)el.addEventListener(name,watch);
+    return ()=>{clear();for(const name of events)el.removeEventListener(name,watch);};
+  },[src,nativeMedia]);
   const enhanced = quality !== 'original' && Boolean(size) && !nativeOnly;
   const out = getOutputSize(size, quality);
   const outWidth = out[0];
@@ -295,7 +325,13 @@ export function Player({ src, nativeMedia=false, onSourceFailure, onSourceReady,
           restoredTime.current = true;
           setErro('');
         }}
-        onPlay={event => { started.current=true; setPlay(true); onProgress?.(event.target.currentTime,event.target.duration,true); if (!applyingRemote.current) onPlaybackEvent?.({ action: 'play', time: event.currentTarget.currentTime }); }}
+        onPlay={event => {
+          const el=event.currentTarget;
+          if(!started.current && nativeMedia && !document.fullscreenElement &&
+            new URLSearchParams(location.search).get('device')==='tv' && el.requestFullscreen){
+            try{el.requestFullscreen()?.catch(()=>{});}catch{}
+          }
+          started.current=true; setPlay(true); onProgress?.(event.target.currentTime,event.target.duration,true); if (!applyingRemote.current) onPlaybackEvent?.({ action: 'play', time: event.currentTarget.currentTime }); }}
         onPause={event => { if(started.current && !event.target.ended) onProgress?.(event.target.currentTime,event.target.duration,true); setPlay(false); if (!applyingRemote.current) onPlaybackEvent?.({ action: 'pause', time: event.currentTarget.currentTime }); }}
         onSeeked={event => { if (!applyingRemote.current) onPlaybackEvent?.({ action: 'time', time: event.currentTarget.currentTime }); }}
         onTimeUpdate={event => {
@@ -305,7 +341,7 @@ export function Player({ src, nativeMedia=false, onSourceFailure, onSourceReady,
         onEnded={event => {started.current=false; onEnded?.(event.target.currentTime)}}
         onVolumeChange={event => setMuted(event.target.muted)}
         onError={event=>{
-          if(nativeMedia && !started.current && onSourceFailure){onSourceFailure();return;}
+          if(nativeMedia && onSourceFailure){onSourceFailure();return;}
           if (!hls && !nativeOnly && /^https:/i.test(src)) {
             setNativeOnly(true);
             event.currentTarget.removeAttribute('crossorigin');

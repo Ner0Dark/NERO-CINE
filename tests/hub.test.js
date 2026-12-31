@@ -1,3 +1,4 @@
+import {nextSignal} from '../src/hub.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {isAnime,zap,rankSignals,byPreference} from '../src/hub.js';
@@ -49,4 +50,14 @@ test('valida o complemento de TV e resolve apenas a transmissão HTTPS',async t=
  const links=await resolveLive(list[0].liveIds,signal);
  assert.equal(links[0].name,'teste-publico');
  assert.equal(calls[3],'https://tv.example/stremio/stream/tv/a%3A123.json');
+});
+test('Recupera sinais anteriores sem repetir os que já falharam',()=>{
+ const list=['a','b','c'].map(url=>({url}));
+ const failed=new Set(['c']);
+ assert.equal(nextSignal(list,2,failed),0);
+ failed.add('a');
+ assert.equal(nextSignal(list,0,failed),1);
+ failed.add('b');
+ assert.equal(nextSignal(list,1,failed),-1);
+ assert.equal(nextSignal([list[0]],0,new Set()),-1);
 });

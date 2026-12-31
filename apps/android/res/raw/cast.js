@@ -6,6 +6,14 @@
   window.addEventListener('message',e=>{
     if(e.data!=='nero-dlna'||!e.ports.length)return;
     const port=e.ports[0];
+    const opened=new WeakSet();
+    document.addEventListener('play',ev=>{
+      const v=ev.target;
+      if(!v.matches?.('.player-section .video-frame.up video')||opened.has(v)||document.fullscreenElement)return;
+      if(!navigator.userActivation?.isActive)return;
+      opened.add(v);
+      v.requestFullscreen?.().catch(()=>opened.delete(v));
+    },{capture:true,signal:c.signal});
     const next=()=>document.querySelector('.episodes-grid .episode-card.active + .episode-card') ||
       (document.querySelector('.episodes-grid .episode-card.active:last-child') &&
        document.querySelector('.season-strip .season-card.active + .season-card'));

@@ -3,6 +3,14 @@ export function isAnime(item){
   return Boolean(animation && (item.original_language==='ja'||item.origin_country?.includes('JP')));
 }
 
+export function nextSignal(list,position,failed){
+  for(let step=1;step<list.length;step++){
+    const i=(position+step)%list.length;
+    if(!failed.has(list[i].url))return i;
+  }
+  return -1;
+}
+
 export function byPreference(options,language,quality){
   const matches=options.filter(o=>o.lang===language);
   const list=matches.length?matches:options.filter(o=>o.lang===options[0]?.lang);

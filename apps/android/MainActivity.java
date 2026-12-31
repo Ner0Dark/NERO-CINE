@@ -78,6 +78,10 @@ public final class MainActivity extends Activity {
                 }
                 return true;
             }
+            @Override public void onReceivedHttpError(WebView w, WebResourceRequest req, WebResourceResponse res){
+                if(req.getRequestHeaders().containsKey("Range"))
+                    android.util.Log.w("NeroMedia","HTTP "+res.getStatusCode());
+            }
             @Override public void onReceivedError(WebView w, WebResourceRequest req, WebResourceError error){
                 if(!req.isForMainFrame())return;
                 Button retry=new Button(MainActivity.this);
@@ -93,9 +97,24 @@ public final class MainActivity extends Activity {
                 full=view; closeFull=callback;
                 previousOrientation=getRequestedOrientation();
                 if(!tv)setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                root.setFitsSystemWindows(false);
+                root.setPadding(0,0,0,0);
+                if(android.os.Build.VERSION.SDK_INT>=28){
+                    WindowManager.LayoutParams a=getWindow().getAttributes();
+                    a.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                    getWindow().setAttributes(a);
+                }
                 root.addView(view,new FrameLayout.LayoutParams(-1,-1));
                 view.requestFocus();
-                view.setSystemUiVisibility(5894);
+                getWindow().getDecorView().setSystemUiVisibility(5894);
+                if(android.os.Build.VERSION.SDK_INT>=30){
+                    WindowInsetsController bars=getWindow().getInsetsController();
+                    if(bars!=null){
+                        bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                        bars.hide(WindowInsets.Type.systemBars());
+                    }
+                }
+                root.requestApplyInsets();
             }
             @Override public void onHideCustomView(){exitFull();}
             @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> cb,FileChooserParams params){
@@ -113,7 +132,11 @@ public final class MainActivity extends Activity {
         if(full==null)return;
         root.removeView(full);full=null;
         if(!tv)setRequestedOrientation(previousOrientation);
-        root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+        root.setFitsSystemWindows(true);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+        if(android.os.Build.VERSION.SDK_INT>=30 && !tv && getWindow().getInsetsController()!=null)
+            getWindow().getInsetsController().show(WindowInsets.Type.systemBars());
+        root.requestApplyInsets();
         closeFull.onCustomViewHidden();web.requestFocus();
     }
     @Override protected void onActivityResult(int req,int result,Intent data){

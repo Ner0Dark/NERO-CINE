@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import {byPreference} from './hub';
+import {byPreference,nextSignal} from './hub';
 import {getVideos,streamEndpoint} from './addons';
 
 function remember(key,value){
@@ -24,24 +24,46 @@ export function AddonPlayer({provider,item,season,episode,onSwitch,anime,...play
   const current=list[position];
   const lastTime=React.useRef(playback.initialTime);
   const ready=React.useRef('');
+  const failed=React.useRef(new Set());
+  const refreshed=React.useRef(false);
+  const [exhausted,finish]=useState(false);
+  function reset(){
+    failed.current.clear();ready.current='';refreshed.current=false;finish(false);setNotice('');
+  }
+  function fail(){
+    if(!current||failed.current.has(current.url)||exhausted)return;
+    failed.current.add(current.url);
+    ready.current='';
+    const i=nextSignal(list,position,failed.current);
+    if(i>=0){
+      setNotice('Tentando outro sinal no mesmo idioma…');
+      select(i);
+    }else if(!refreshed.current){
+      refreshed.current=true;
+      retry(n=>n+1);
+    }else{
+      finish(true);
+      setNotice('Nenhum sinal respondeu neste idioma. Tente novamente ou escolha outro idioma ou player.');
+    }
+  }
   useEffect(()=>{
-    if(!current || position+1>=list.length)return;
+    if(!current || exhausted)return;
     const timer=setTimeout(()=>{
-      if(ready.current!==current.url){
-        setNotice('O sinal demorou a responder. Tentando outra opção…');
-        select(position+1);
+      if(!document.hidden && ready.current!==current.url){
+        fail();
       }
-    },25000);
+    },15000);
     return ()=>clearTimeout(timer);
-  },[current,position,list.length]);
+  },[current,position,list.length,exhausted]);
   function pick(lang){
-    choose(lang);remember(pref+'-language',lang);
+    if(lang===current?.lang&&!exhausted){choose(lang);return;}
+    reset();choose(lang);remember(pref+'-language',lang);
     select(byPreference(options,lang,quality).index);setNotice('');
   }
   useEffect(()=>{
     let active=true;
     const controller=new AbortController();
-    ready.current='';measure(null);setOptions([]);select(0);setNotice('Buscando opções em português…');
+    failed.current.clear();finish(false);ready.current='';measure(null);setOptions([]);select(0);setNotice('Buscando opções em português…');
     const timer=setTimeout(()=>controller.abort(),35000);
     (async()=>{
       try{
@@ -67,7 +89,7 @@ export function AddonPlayer({provider,item,season,episode,onSwitch,anime,...play
       </select></label>
       <label><small>Qualidade e sinal</small>
         <select value={position} onChange={e=>{
-          const i=Number(e.target.value);select(i);setNotice('');
+          const i=Number(e.target.value);reset();select(i);setNotice('');
           setQuality(list[i].quality);remember(pref+'-quality',list[i].quality);
         }}>
           {list.map((opt,i)=><option key={i} value={i}>{size?.url===opt.url?size.w+'×'+size.h:opt.quality||'Padrão da fonte'} · Sinal {i+1}</option>)}
@@ -76,17 +98,14 @@ export function AddonPlayer({provider,item,season,episode,onSwitch,anime,...play
       </label>
       {language && language!==current.lang && <small>{language} indisponível neste título. Exibindo {current.lang}.</small>}
     </div>}
-    {current && <React.Suspense fallback={<p>Carregando vídeo…</p>}>
-      <Player nativeMedia onSourceFailure={position+1<list.length ? ()=>{
-        setNotice('Tentando outro sinal no mesmo idioma…');
-        select(position+1);
-      } : undefined} onSourceReady={(w,h)=>{ready.current=current.url;setNotice('');if(w&&h)measure({url:current.url,w,h})}} key={current.url} src={current.url} {...playback}
+    {current && !exhausted && <React.Suspense fallback={<p>Carregando vídeo…</p>}>
+      <Player nativeMedia onSourceFailure={fail} onSourceReady={(w,h)=>{ready.current=current.url;setNotice('');if(w&&h)measure({url:current.url,w,h})}} key={current.url} src={current.url} {...playback}
         initialTime={lastTime.current} onProgress={(time,...rest)=>{
           if(Number.isFinite(time))lastTime.current=time;
           playback.onProgress?.(time,...rest);
         }}/>
     </React.Suspense>}
-    {notice && !current && !notice.startsWith('Buscando') && <select className="nc-retry" aria-label="Recuperar reprodução" value="" onChange={e=>e.target.value==='retry'?retry(n=>n+1):onSwitch?.()}>
+    {notice && (!current || exhausted) && !notice.startsWith('Buscando') && <select className="nc-retry" aria-label="Recuperar reprodução" value="" onChange={e=>e.target.value==='retry'?(reset(),retry(n=>n+1)):onSwitch?.()}>
       <option disabled value="">Opções de reprodução</option>
       <option value="retry">Consultar novamente</option>
       {onSwitch&&<option value="switch">Próxima fonte</option>}

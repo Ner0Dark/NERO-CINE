@@ -1,9 +1,9 @@
 {
   "android": {
-    "version": "0.4.1",
-    "file": "Nero-Cine-Android-0.4.1.apk",
-    "bytes": 53871,
-    "sha256": "5a188368782e1ed48a62c78b1de13b5bf2c98f11826aae3a9e95316197b725f8"
+    "version": "0.4.2",
+    "file": "Nero-Cine-Android-0.4.2.apk",
+    "bytes": 53872,
+    "sha256": "fbf5f8370856897bd7ab17bd398ab2f21cf5c686f1ef373cd44ce05ff059ab81"
   },
   "windows": {
     "version": "0.3.0",
@@ -12,15 +12,15 @@
     "sha256": "c1593cf204f2c309fedce725982639663abe4ad6d8bb64e20fb77d5a12bc7cea"
   },
   "androidTV": {
-    "version": "0.3.0",
-    "file": "Nero-Cine-AndroidTV-0.3.0.apk",
-    "bytes": 29235,
-    "sha256": "a2bbaddb1b9e06181f1546530f7a9464225b32e7a5106ad3ed5f22af7d460bd4"
+    "version": "0.4.2",
+    "file": "Nero-Cine-AndroidTV-0.4.2.apk",
+    "bytes": 53873,
+    "sha256": "36a335e2a36aebd2a86f983f26a159ba659cafee81f93830edbb52ddc1a62ac6"
   },
   "webOS": {
-    "version": "0.3.0",
-    "file": "Nero-Cine-LG-0.3.0.ipk",
-    "bytes": 15916,
-    "sha256": "6665a72caaee88e9a46ade5b50da5ee89215c028c4d78b3d5c24ee3f9868f3ba"
+    "version": "0.4.2",
+    "file": "Nero-Cine-LG-0.4.2.ipk",
+    "bytes": 15960,
+    "sha256": "94d1773b04e228a77de9008245ce27cf639f66386bd530c0adbd71c25e0d11b7"
   }
 }
