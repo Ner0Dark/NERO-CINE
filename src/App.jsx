@@ -76,7 +76,7 @@ export default function App() {
   const [displayQR,setDisplayQR]=useState(isTV && !pairId);
   const [passwordOpen,showLogin]=useState(Boolean(pairId));
   function clearPair() {
-    history.replaceState(null,'',location.pathname+location.search);
+    const query=new URLSearchParams(location.search);query.delete('pair');history.replaceState(null,'',location.pathname+(query.size?'?'+query:''));
     setPairId('');showLogin(false);
   }
   useEffect(()=>{
@@ -117,7 +117,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   useMagicRemote(isTV);
   const [catItems, setCatItems] = useState([]);
   const [fail, setFail] = useState(false);
-  const [section, setSection] = useState('home');
+  const [section, setSection] = useState(()=>location.search.includes('pagamento=retorno')?'plans':'home');
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [desktopMoreOpen, setDesktopMoreOpen] = useState(false);
@@ -827,6 +827,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   }
 
   function beginExternal(event,requested) {
+    if(!allowed){schedulePlayerScroll();return}
     setCountdown(null);
     if (selected.file || direct) { schedulePlayerScroll(); return; }
     if (seasonsLoading || episodesLoading) {setToast('Aguarde a lista de episódios.');return;}
@@ -1156,6 +1157,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   }
 
   async function uploadProfileMedia(kind, file) {
+    if(!allowed)throw Error("A personalização exige acesso ativo.");
     if (!supabase || !user) throw new Error('Entre na sua conta para enviar arquivos.');
     const path = `${user.id}/${kind}`;
     const storage = supabase.storage.from('profile-media');
@@ -1180,6 +1182,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   }
 
   async function removeProfileMedia(kind) {
+    if(!allowed)throw Error("A personalização exige acesso ativo.");
     if (!supabase || !user) throw new Error('Entre na sua conta para editar o perfil.');
     const path = `${user.id}/${kind}`;
     const patch = kind === 'avatar'
@@ -1286,6 +1289,26 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   const canDownload=!isTV && !['windows','android','ios','tv'].includes(new URLSearchParams(window.location.search).get('device'));
   const heading = ({home:'Em destaque', movies:'Filmes', series:'Séries', favorites:'Minha lista', continue:'Continuar assistindo', history:'Histórico', search:'Resultados da busca', admin:'Painel administrativo', discover:'Descobrir', releases:'Lançamentos', collections:'Coleções', collectionDetail:collections.find(c=>c.id===activeCollection)?.name || 'Coleção', wrapped:'Nero Wrapped', cineparty:'CineParty', neroTv:'NERO TV — Canais ao vivo', profile:'Meu perfil',plans:membership.manager?'Planos e VIP':'Meu acesso'})[section] || CATS[section]?.[0];
 
+  const allowed=membership.access===true || membership.enforced===false;
+  function seePlans(){
+    setCinema(false);go('plans');
+    if(!user){if(isTV)displayCode();else setAuthOpen(true)}
+  }
+  const locked=<section className="nc-locked" ref={playerSectionRef}>
+    <h3>🔒 Acesso exclusivo</h3>
+    <p>{membership.failed?'Não foi possível verificar seu acesso.':'Assista com um plano ativo ou acesso VIP.'}</p>
+    <button className="primary-btn" onClick={membership.failed?refreshAccess:seePlans}>{membership.failed?'Verificar novamente':user?'Ver planos':'Entrar'}</button>
+  </section>;
+  async function google(){
+    if(isTV||/NeroAndroid|NeroWindows|; wv[)]/i.test(navigator.userAgent)){displayCode();return}
+    try{
+      const redirect=new URL('/',location.origin);
+      const pair=scanId();
+      if(pair)redirect.searchParams.set('pair',pair);
+      const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:redirect.href}});
+      if(error)throw error;
+    }catch{setAuthMessage('Não foi possível conectar ao Google. Tente novamente ou use seu e-mail.')}
+  }
   const accessPanel=<Membership state={membership} refresh={refreshAccess} user={user} login={()=>isTV && supabase ? displayCode() : setAuthOpen(true)}/>;
   function go(next) { window.scrollTo(0,0); setSection(next); changeQuery(''); setSelected(null); setMobileSearchOpen(false); setMobileMoreOpen(false); setDesktopMoreOpen(false); setDesktopCommandOpen(false); }
 
@@ -1345,7 +1368,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
         </div>
         <div><strong>Mais no Nero</strong>
         <button onClick={()=>{setDesktopMoreOpen(false);window.scrollTo(0,0);executeDesktopCommand('advanced')}}><SlidersHorizontal size={16}/> Busca avançada</button>
-        {membership.manager && <button onClick={()=>go('plans')}><Star size={16}/> Planos</button>}
+        {(membership.manager||membership.sales) && <button onClick={()=>go('plans')}><Star size={16}/> Planos</button>}
         <button onClick={()=>go('history')}><History size={16}/> Histórico</button>
         <button type="button" onClick={()=>go('discover')}><Sparkles size={16}/> Descobrir por humor</button>
         <button type="button" onClick={loadReleases}><CalendarDays size={16}/> Calendário de lançamentos</button>
@@ -1378,7 +1401,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
           <button type="button" onClick={()=>go('wrapped')}><Star size={18}/><span>Nero Wrapped</span></button>
           <button type="button" onClick={()=>go('cineparty')}><Users size={18}/><span>CineParty</span></button>
           {Object.entries(CATS).map(([k,c])=><button type="button" key={k} onClick={()=>go(k)}><Clapperboard size={18}/><span>{c[0]}</span></button>)}
-          {membership.manager && <button type="button" onClick={()=>go('plans')}><Star size={18}/><span>Planos e VIP</span></button>}
+          {(membership.manager||membership.sales) && <button type="button" onClick={()=>go('plans')}><Star size={18}/><span>Planos e VIP</span></button>}
           {user && <button type="button" onClick={()=>go('profile')}><User size={18}/><span>Meu perfil</span></button>}
           {isAdmin && <button type="button" onClick={()=>go('admin')}><Shield size={18}/><span>Painel administrativo</span></button>}
           {user && <button type="button" onClick={()=>{logout();setMobileMoreOpen(false);}}><LogOut size={18}/><span>Sair da conta</span></button>}
@@ -1424,8 +1447,8 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
       {section!=='home' && <div className="section-heading"><h2>{heading}</h2></div>}
 
       {section==='plans' || (['wrapped','cineparty'].includes(section)&&!membership.access) ? accessPanel
-      : section==='profile' ? (user ? <>{accessPanel}<ProfilePanel achievements={<Milestones history={watchHistory} favorites={favorites} collections={collections}/>} user={user} profile={profile} profileLoading={profileLoading} supabaseReady={!!supabase} onSaveName={saveProfileName} onUploadMedia={uploadProfileMedia} onRemoveMedia={removeProfileMedia} onChangePassword={changeAccountPassword} onLogout={logout}/></> : <section className="profile-signin-prompt"><User size={28}/><h3>Entre para acessar seu perfil</h3><p>Crie uma conta gratuita para personalizar sua foto, banner e senha.</p><button className="primary-btn" onClick={()=>setAuthOpen(true)}><LogIn size={16}/> Entrar ou criar conta</button></section>)
-      : section==='neroTv' ? <React.Suspense fallback={<div className="empty">Carregando TV…</div>}><NeroTVPanel config={config} key={(user?.id||'guest')+JSON.stringify(config?.live||[])} owner={user?.id}/></React.Suspense>
+      : section==='profile' ? (user ? <>{accessPanel}<ProfilePanel mediaAllowed={allowed} achievements={<Milestones history={watchHistory} favorites={favorites} collections={collections}/>} user={user} profile={profile} profileLoading={profileLoading} supabaseReady={!!supabase} onSaveName={saveProfileName} onUploadMedia={uploadProfileMedia} onRemoveMedia={removeProfileMedia} onChangePassword={changeAccountPassword} onLogout={logout}/></> : <section className="profile-signin-prompt"><User size={28}/><h3>Entre para acessar seu perfil</h3><p>Crie uma conta gratuita para personalizar sua foto, banner e senha.</p><button className="primary-btn" onClick={()=>setAuthOpen(true)}><LogIn size={16}/> Entrar ou criar conta</button></section>)
+      : section==='neroTv' && !allowed ? locked : section==='neroTv' ? <React.Suspense fallback={<div className="empty">Carregando TV…</div>}><NeroTVPanel config={config} key={(user?.id||'guest')+JSON.stringify(config?.live||[])} owner={user?.id}/></React.Suspense>
       : section==='discover' ? <><DiscoverPanel mood={mood} onMoodChange={setMood} onRoulette={surpriseMe} onDiscover={discoverMood} loading={discoveryLoading}/><div className="movie-grid">{discoveryItems.map(card)}</div></>
       : section==='releases' ? <ReleasePanel movies={releaseMovies} series={releaseSeries} onOpen={openDetails} onEnableNotifications={enableReleaseNotifications} notificationsEnabled={notificationsEnabled} loading={releaseLoading}/>
       : section==='collections' ? <CollectionManager collections={collections} favorites={favorites} onCreate={createCollection} onDelete={deleteCollection} onOpen={item=>item.__collectionId?openCollection(item.__collectionId):openDetails(item)}/>
@@ -1511,7 +1534,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
         <CastStrip cast={credits.cast} crew={credits.crew} onPerson={setPerson}/>
         {movieCollection?.parts?.length > 0 && <section className="franchise-section"><div className="section-heading compact"><h3>{movieCollection.name}</h3><span>Universo cinematográfico</span></div><div className="franchise-row">{movieCollection.parts.slice().sort((a,b)=>(a.release_date||'').localeCompare(b.release_date||'')).map(part=><button type="button" className="franchise-card" key={part.id} onClick={()=>openDetails({...part,media_type:'movie'})}>{poster(part)?<LazyImage src={poster(part)} alt=""/>:<Film size={22}/>}<b>{titleOf(part)}</b><small>{(part.release_date||'').slice(0,4)}</small></button>)}</div></section>}
         {selected.file && countdown!==null && <div className="nero-pills" role="status">Próximo episódio em {countdown}s <button onClick={()=>setCountdown(null)}>Cancelar</button></div>}
-        {selected.file ? <div className="cinema-video" ref={playerSectionRef}><React.Suspense fallback={<p>Carregando vídeo…</p>}><Player key={selected.file} src={selected.file} initialTime={watchHistory.find(entry=>entry.key===watchKey(selected))?.progress || 0} onProgress={handleVideoProgress} onEnded={handleVideoEnded} onPlaybackEvent={event=>sendPartyPlayback(event.action,event.time)} remoteCommand={partyPlayback}/></React.Suspense></div> : selected.yt ? <><div className="cinema-video" ref={playerSectionRef}>
+        {!allowed && (selected.file||selected.yt) ? locked : selected.file ? <div className="cinema-video" ref={playerSectionRef}><React.Suspense fallback={<p>Carregando vídeo…</p>}><Player key={selected.file} src={selected.file} initialTime={watchHistory.find(entry=>entry.key===watchKey(selected))?.progress || 0} onProgress={handleVideoProgress} onEnded={handleVideoEnded} onPlaybackEvent={event=>sendPartyPlayback(event.action,event.time)} remoteCommand={partyPlayback}/></React.Suspense></div> : selected.yt ? <><div className="cinema-video" ref={playerSectionRef}>
           {direct ? directPlayer : <div className="video-frame">{!externalStarted ? <button className="primary-btn" onClick={beginExternal}>Abrir vídeo</button> : <iframe src={`https://www.youtube-nocookie.com/embed/${selected.yt}`} title={selected.title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen/>}</div>}</div><p className="player-disclaimer">{selected.license} · studio.blender.org</p></> : <>
         <>{(selected.media_type==='tv' || selected.first_air_date) && <section className="series-browser">
           <div className="series-browser-heading"><div><span className="eyebrow">GUIA DA SÉRIE</span><h3>Temporadas e episódios</h3></div><span className="series-count">{tvSeasons.length ? `${tvSeasons.length} temporada(s)` : 'Catálogo TMDB'}</span></div>
@@ -1535,7 +1558,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
             </div> : !seriesError && <div className="series-status">Nenhum episódio encontrado para esta temporada.</div>}
           </>}
         </section>}
-        <section className="player-section" ref={playerSectionRef} aria-label="Central de players">
+        {!allowed ? locked : <section className="player-section" ref={playerSectionRef} aria-label="Central de players">
         <h3 className="trailer-heading"><Play size={17}/> Central de players</h3>
         <PlayerHub sources={sources} active={activePlayer} anime={animeTitle}
           change={id=>{tried.current.clear();setActivePlayer(id);beginExternal(null,id)}}/>
@@ -1558,7 +1581,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
           serverName={currentSource.name}
         />}
         {countdown!==null && <div className="nero-pills"><span role="status">Próximo episódio em {countdown}s</span><button onClick={()=>setCountdown(null)}>Cancelar</button></div>}
-        </section></>
+        </section>}</>
         <h3 className="trailer-heading"><Play size={17}/> Trailer / prévia</h3>
         {trailer ? <div className="video-frame"><iframe src={`https://www.youtube-nocookie.com/embed/${trailer}`} title="Trailer" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen/></div> : <div className="empty trailer-empty">Trailer não disponível para este título.</div>}</>}
       </div>
@@ -1567,6 +1590,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
     <PersonPanel person={person} details={personDetails} credits={personCredits} onClose={()=>setPerson(null)} onOpenTitle={item=>{setPerson(null);openDetails(item);}}/>
     {authOpen && <div className="modal-backdrop" onClick={closeLogin}><div className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={e=>e.stopPropagation()}><button type="button" className="close" aria-label="Fechar" disabled={authBusy} onClick={closeLogin}><X/></button><div className="brand large"><span className="brand-mark">N</span><span>NERO<span className="brand-light">CINE</span></span></div><span className="auth-eyebrow">SUA EXPERIÊNCIA, DO SEU JEITO</span><h2 id="auth-title">{authMode==='login'?'Bem-vindo de volta':authMode==='signup'?'Crie sua conta':authMode==='new-password'?'Nova senha':'Recuperar senha'}</h2><p>{authMode==='login'?'Entre para acessar seu perfil e manter sua biblioteca sincronizada.':authMode==='signup'?'Crie sua conta gratuita para começar.':authMode==='new-password'?'Escolha uma nova senha para proteger sua conta.':'Informe seu e-mail e enviaremos um link seguro para redefinir sua senha.'}</p> {pairing && <p className="auth-message">Entre com sua conta para autorizar a TV. Em seguida, informe os números da tela.</p>}
         {supabase && !pairing && authMode==='login' && <button className="secondary-btn pair-open" type="button" onClick={displayCode}><Tv size={17}/> Entrar com QR Code</button>}
+        {import.meta.env.VITE_GOOGLE_LOGIN==='true'&&supabase&&['login','signup'].includes(authMode)&&<button className="secondary-btn pair-open" type="button" onClick={google}>Continuar com Google</button>}
         <form onSubmit={authenticate}>{authMode!=='new-password' && <><label className="auth-label" htmlFor="nero-auth-email">E-mail</label><input id="nero-auth-email" type="email" autoComplete="email" required placeholder="voce@exemplo.com" value={email} onChange={e=>setEmail(e.target.value)}/></>}{authMode!=='recover' && <><label className="auth-label" htmlFor="nero-auth-password">Senha</label><input id="nero-auth-password" type="password" autoComplete={authMode==='login'?'current-password':'new-password'} required minLength="6" placeholder="Mínimo de 6 caracteres" value={password} onChange={e=>setPassword(e.target.value)}/></>}{authMode==='login' && <button type="button" className="auth-forgot" onClick={()=>{setAuthMode('recover');setAuthMessage('');}}>Esqueci minha senha</button>}<button className="primary-btn full" disabled={authBusy}>{authBusy?'Aguarde...':authMode==='login'?'Entrar':authMode==='signup'?'Criar conta':authMode==='new-password'?'Salvar nova senha':'Enviar link de recuperação'}</button></form>{authMessage && <p className="auth-message" role="status">{authMessage}</p>}<button type="button" className="switch-auth" disabled={authBusy} onClick={()=>{setAuthMode(authMode==='login'?'signup':'login');setAuthMessage('');setPassword('');}}>{authMode==='login'?'Não tem conta? Cadastre-se':authMode==='signup'?'Já tem conta? Entrar':authMode==='new-password'?'Voltar para entrar':'Voltar para entrar'}</button><p className="auth-privacy">Conta gratuita. Sem planos, pagamentos ou cobranças.</p></div></div>}
   </div>;
 }

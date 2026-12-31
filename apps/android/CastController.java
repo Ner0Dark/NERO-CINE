@@ -95,7 +95,7 @@ final class CastController {
                 String msg=error.getMessage();
                 String code=msg!=null && msg.matches("UPnP [0-9]{3}")?msg:error.getClass().getSimpleName();
                 Log.i(TAG,"falha "+code);
-                result=()->{if(active==null)finishCast();notice("Não foi possível conectar. Verifique o Wi-Fi e a fonte. ("+code+")");};
+                result=()->{if(active==null)finishCast();notice("UPnP 716".equals(code)?"A TV recusou este vídeo (716). Tente outro sinal ou qualidade no mesmo player.":"Não foi possível conectar. Verifique o Wi-Fi e a fonte. ("+code+")");};
             }
             final Runnable done=result;
             activity.runOnUiThread(()->{
@@ -237,6 +237,7 @@ final class CastController {
 
     private void send(Dlna device,JSONObject data){
         String url=data.optString("url");
+        final boolean hls=data.optBoolean("hls",false);
         Dlna previous=active;
         finishCast();
         int width=data.optInt("width"),height=data.optInt("height");
@@ -255,16 +256,18 @@ final class CastController {
             String source=null;
             long length=0;
             try{
+                if(!hls){
                 LocalMedia local=new LocalMedia(channel,device);
                 relay=local;
                 source=local.open();
                 length=local.length();
                 Log.i(TAG,"MP4 confirmado");
+                }
             }catch(java.io.IOException unavailable){
                 release();
                 Log.i(TAG,"MP4 local indisponivel");
             }
-            device.start(source==null?url:source,length,duration,width,height);
+            device.start(source==null?url:source,length,duration,width,height,hls);
             int last=-1;
             boolean sought=resume<2;
             for(int i=0;i<35;i++){

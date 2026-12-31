@@ -9,7 +9,8 @@ export const isTV = /web0s|webos|tizen|smart-tv|smarttv|android tv|googletv|aftb
   || Boolean(window.PalmSystem) || new URLSearchParams(location.search).get('device')==='tv';
 export function scanId() {
   const match=location.hash.match(/^#tv=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
-  return match?.[1] || '';
+  const pair=new URLSearchParams(location.search).get('pair')||'';
+  return match?.[1] || (/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(pair)?pair:'');
 }
 function Frame({children,onClose}) {
   const pane=useRef(null);

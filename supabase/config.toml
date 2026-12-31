@@ -2,3 +2,7 @@
 # e consome uma autorização vinculada a uma sessão ativa do celular.
 [functions.tv-session]
 verify_jwt = false
+
+[functions.nero-mp]
+# A compra usa auth.getUser e o webhook exige assinatura válida.
+verify_jwt = false

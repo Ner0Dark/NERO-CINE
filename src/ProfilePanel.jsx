@@ -27,7 +27,7 @@ function getVideoDuration(file) {
 }
 
 export function ProfilePanel({
-  achievements, user, profile, profileLoading, supabaseReady, onSaveName, onUploadMedia,
+  mediaAllowed, achievements, user, profile, profileLoading, supabaseReady, onSaveName, onUploadMedia,
   onRemoveMedia, onChangePassword, onLogout
 }) {
   const [displayName, setDisplayName] = useState('');
@@ -195,7 +195,7 @@ export function ProfilePanel({
         <div className="profile-card-heading"><span className="profile-card-icon"><Camera size={18}/></span><div><h3>Identidade</h3><p>Escolha como você aparece no NERO CINE.</p></div></div>
         <div className="profile-avatar-editor">
           <div className="profile-avatar large">{profile?.avatar_url ? <img src={profile.avatar_url} alt="Prévia da foto"/> : <UserRound size={34}/>}</div>
-          <div><b>Foto de perfil</b><small>JPG, PNG, WebP, AVIF ou GIF animado · até 5 MB</small><div className="profile-inline-actions"><button type="button" className="profile-action-button" disabled={!supabaseReady || !!mediaBusy} onClick={()=>avatarInput.current?.click()}><Upload size={14}/> {mediaBusy==='avatar'?'Enviando...':'Enviar foto'}</button>{profile?.avatar_url && <button type="button" className="profile-text-button" disabled={!!mediaBusy} onClick={()=>removeMedia('avatar')}><Trash2 size={13}/> Remover</button>}</div></div>
+          <div><b>{!mediaAllowed&&'🔒 '}Foto de perfil</b><small>JPG, PNG, WebP, AVIF ou GIF animado · até 5 MB</small><div className="profile-inline-actions"><button type="button" className="profile-action-button" disabled={!supabaseReady || !mediaAllowed || !!mediaBusy} onClick={()=>avatarInput.current?.click()}><Upload size={14}/> {mediaBusy==='avatar'?'Enviando...':'Enviar foto'}</button>{profile?.avatar_url && <button type="button" className="profile-text-button" disabled={!mediaAllowed || !!mediaBusy} onClick={()=>removeMedia('avatar')}><Trash2 size={13}/> Remover</button>}</div></div>
           <input ref={avatarInput} className="profile-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" onChange={event=>selectMedia(event,'avatar')}/>
         </div>
         <form className="profile-name-form" onSubmit={saveName}>
@@ -207,7 +207,7 @@ export function ProfilePanel({
       </section>
 
       <section className="profile-settings-card profile-banner-settings">
-        <div className="profile-card-heading"><span className="profile-card-icon"><ImageIcon size={18}/></span><div><h3>Banner personalizado</h3><p>Uma capa que combina com seu estilo.</p></div></div>
+        <div className="profile-card-heading"><span className="profile-card-icon"><ImageIcon size={18}/></span><div><h3>{!mediaAllowed&&'🔒 '}Banner personalizado</h3><p>Uma capa que combina com seu estilo.</p></div></div>
         <div className="profile-banner-mini">
           {profile?.banner_url && profile.banner_type === 'video'
             ? <video key={`mini-${profile.banner_url}`} src={profile.banner_url} autoPlay muted loop playsInline preload="metadata" />
@@ -216,8 +216,8 @@ export function ProfilePanel({
           <div className="profile-banner-mini-overlay"><span>{profile?.banner_type === 'video' || profile?.banner_type === 'gif' ? 'ANIMADO' : 'ESTÁTICO'}</span></div>
         </div>
         <div className="profile-upload-actions">
-          <button type="button" className="profile-action-button" disabled={!supabaseReady || !!mediaBusy} onClick={()=>bannerInput.current?.click()}><Upload size={14}/> {mediaBusy==='banner'?'Enviando...':'Escolher imagem, GIF ou vídeo'}</button>
-          {profile?.banner_url && <button type="button" className="profile-text-button" disabled={!!mediaBusy} onClick={()=>removeMedia('banner')}><Trash2 size={13}/> Remover banner</button>}
+          <button type="button" className="profile-action-button" disabled={!supabaseReady || !mediaAllowed || !!mediaBusy} onClick={()=>bannerInput.current?.click()}><Upload size={14}/> {mediaBusy==='banner'?'Enviando...':'Escolher imagem, GIF ou vídeo'}</button>
+          {profile?.banner_url && <button type="button" className="profile-text-button" disabled={!mediaAllowed || !!mediaBusy} onClick={()=>removeMedia('banner')}><Trash2 size={13}/> Remover banner</button>}
           <input ref={bannerInput} className="profile-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif,video/mp4,video/webm,video/quicktime" onChange={event=>selectMedia(event,'banner')}/>
         </div>
         <div className="profile-file-rules"><span><ImageIcon size={13}/> Imagem ou GIF: até 8 MB</span><span><Video size={13}/> Vídeo: até 20 MB e 15 s</span><small>GIFs e vídeos são reproduzidos automaticamente em loop. Vídeos ficam sem áudio; o banner se ajusta às telas.</small></div>

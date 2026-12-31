@@ -262,6 +262,7 @@ export function Player({ src, nativeMedia=false, onSourceFailure, onSourceReady,
     <div className="video-frame up" ref={box}>
       <video
         ref={video}
+        data-nero-hls={hls && /^https:\/\//i.test(src) ? src : undefined}
         crossOrigin={!hls && /^https:/i.test(src) && !nativeOnly ? 'anonymous' : undefined}
         src={hls ? undefined : src}
         playsInline

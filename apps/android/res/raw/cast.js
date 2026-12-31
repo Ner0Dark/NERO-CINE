@@ -9,7 +9,8 @@
     const next=()=>document.querySelector('.episodes-grid .episode-card.active + .episode-card') ||
       (document.querySelector('.episodes-grid .episode-card.active:last-child') &&
        document.querySelector('.season-strip .season-card.active + .season-card'));
-    const describe=(type,v)=>JSON.stringify({type,url:v.currentSrc||v.src,
+    const link=v=>v?.dataset.neroHls||v?.currentSrc||v?.src||'';
+    const describe=(type,v)=>JSON.stringify({type,url:link(v),hls:!!v.dataset.neroHls,
       time:Math.floor(v.currentTime),duration:Math.floor(v.duration)||0,
       width:v.videoWidth,height:v.videoHeight,next:!!next()});
     let monitor;
@@ -28,9 +29,9 @@
           if(first && target.classList.contains('active')){chooseFirst=false;first.click()}
         }
         const fresh=document.querySelector('.video-frame.up video');
-        if(fresh && (fresh!==old||fresh.currentSrc!==oldSrc) && fresh.currentSrc!==oldSrc &&
-           fresh.currentSrc.startsWith('https://') && fresh.readyState>=1 && fresh.videoWidth){
-          clearInterval(monitor);video=fresh;src=video.currentSrc;video.pause();
+        if(fresh && (fresh!==old||link(fresh)!==oldSrc) && link(fresh)!==oldSrc &&
+           link(fresh).startsWith('https://') && fresh.readyState>=1 && fresh.videoWidth){
+          clearInterval(monitor);video=fresh;src=link(video);video.pause();
           port.postMessage(describe('episode',video));
         }else if(Date.now()>limit){clearInterval(monitor);port.postMessage('unavailable')}
       },400);
@@ -40,12 +41,12 @@
       if(data==='next'){advance();return}
       if(data.startsWith('sync:')){
         const time=Number(data.slice(5));
-        if(video && video.currentSrc===src && video.paused && Number.isFinite(time) &&
+        if(video && link(video)===src && video.paused && Number.isFinite(time) &&
            Math.abs(video.currentTime-time)>7 && !document.hidden)video.currentTime=time;
         return;
       }
       if(data==='pause'){
-        if(video && video.currentSrc===src)video.pause();
+        if(video && link(video)===src)video.pause();
         return;
       }
       if(data==='end'){media=null;return}
@@ -58,9 +59,19 @@
         if(!current)throw Error();
         const r=await fetch(current.url,{headers:{Range:'bytes='+start+'-'+end},
           credentials:'omit',referrerPolicy:'no-referrer',signal:timer.signal});
-        const range=/^bytes (\d+)-(\d+)\/(\d+)$/i.exec(r.headers.get('Content-Range')||'');
+        let range=/^bytes (\d+)-(\d+)\/(\d+)$/i.exec(r.headers.get('Content-Range')||'');
+        // Some media hosts expose Content-Length but not Content-Range to JS.
+        if(!range && r.status===206 && !r.headers.has('Content-Range') &&
+           Number(r.headers.get('Content-Length'))===Number(end)-Number(start)+1){
+          if(!current.total){
+            const head=await fetch(r.url,{method:'HEAD',credentials:'omit',referrerPolicy:'no-referrer',signal:timer.signal});
+            const total=Number(head.headers.get('Content-Length'));
+            if(head.status===200 && head.url===r.url && Number.isSafeInteger(total) && total>Number(end))current.total=total;
+          }
+          if(current.total>Number(end))range=['',start,end,String(current.total)];
+        }
         if(r.status!==206||!range||range[1]!==start||range[2]!==end||
-           !/^video\/mp4\b/i.test(r.headers.get('Content-Type')||'')||
+           !/^(video\/(mp4|x-m4v)|application\/octet-stream)\b/i.test(r.headers.get('Content-Type')||'')||
            !r.url.startsWith('https://')||+end-start>524287) {
           await r.body?.cancel(); throw Error();
         }
@@ -82,7 +93,7 @@
       let f=row.previousElementSibling;
       while(f&&!f.matches('.video-frame.up'))f=f.previousElementSibling;
       video=f?.querySelector('video');
-      src=video?.currentSrc||video?.src;
+      src=link(video);
       if(!src||!src.startsWith('https://'))return;
       ev.preventDefault();ev.stopImmediatePropagation();
       const ticket=++sequence,limit=Date.now()+8000;
@@ -91,7 +102,7 @@
         await new Promise(done=>setTimeout(done,150));
         if(c.signal.aborted||ticket!==sequence||!video.isConnected)return;
       }
-      if(src!==(video.currentSrc||video.src))return;
+      if(src!==link(video))return;
       port.postMessage(describe('cast',video));
     },{capture:true,signal:c.signal});
   },{once:true,signal:c.signal});

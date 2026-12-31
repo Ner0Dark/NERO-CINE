@@ -183,18 +183,24 @@ final class Dlna {
         String xml="<?xml version=\"1.0\" encoding=\"utf-8\"?><s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:"+method+" xmlns:u=\""+service+"\"><InstanceID>0</InstanceID>"+args+"</u:"+method+"></s:Body></s:Envelope>";
         return http(network,address,sound?audio:control,service+"#"+method,xml);
     }
-    void start(String url,long size,int duration,int width,int height)throws Exception{
+    void start(String url,long size,int duration,int width,int height,boolean hls)throws Exception{
         String escaped=android.text.TextUtils.htmlEncode(url);
         String metadata="";
-        if(url.startsWith("http://")){
+        if(hls || url.startsWith("http://")){
             String attrs=(duration>0?" duration='"+clock(duration)+"'":"")+
                 (width>0&&height>0?" resolution='"+width+"x"+height+"'":"");
             metadata="<DIDL-Lite xmlns='urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/' xmlns:dc='http://purl.org/dc/elements/1.1/' xmlns:upnp='urn:schemas-upnp-org:metadata-1-0/upnp/'>"
                 +"<item id='1' parentID='0' restricted='1'><dc:title>Nero Cine</dc:title><upnp:class>object.item.videoItem</upnp:class>"
-                +"<res size='"+size+"'" +attrs+" protocolInfo='http-get:*:video/mp4:"+FEATURES+"'>"+escaped+"</res></item></DIDL-Lite>";
+                +"<res"+(size>0?" size='"+size+"'":"")+attrs+" protocolInfo='http-get:*:"+
+                    (hls?"application/vnd.apple.mpegurl:*":"video/mp4:"+FEATURES)+"'>"+escaped+"</res></item></DIDL-Lite>";
             metadata=android.text.TextUtils.htmlEncode(metadata.replace((char)39,(char)34));
         }
-        action("SetAVTransportURI","<CurrentURI>"+escaped+"</CurrentURI><CurrentURIMetaData>"+metadata+"</CurrentURIMetaData>");
+        try{
+            action("SetAVTransportURI","<CurrentURI>"+escaped+"</CurrentURI><CurrentURIMetaData>"+metadata+"</CurrentURIMetaData>");
+        }catch(IOException error){
+            if(metadata.isEmpty()||!"UPnP 716".equals(error.getMessage()))throw error;
+            action("SetAVTransportURI","<CurrentURI>"+escaped+"</CurrentURI><CurrentURIMetaData></CurrentURIMetaData>");
+        }
         android.util.Log.i("NeroDLNA","endereco aceito");
         try{play();}catch(SocketTimeoutException slow){android.util.Log.i("NeroDLNA","Play pendente");}
     }

@@ -16,6 +16,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private FrameLayout root;
     private boolean tv;
+    private int previousOrientation;
     private CastController cast;
     private View full;
     private WebChromeClient.CustomViewCallback closeFull;
@@ -90,6 +91,8 @@ public final class MainActivity extends Activity {
             @Override public void onShowCustomView(View view, CustomViewCallback callback){
                 if(full!=null){callback.onCustomViewHidden();return;}
                 full=view; closeFull=callback;
+                previousOrientation=getRequestedOrientation();
+                if(!tv)setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
                 root.addView(view,new FrameLayout.LayoutParams(-1,-1));
                 view.requestFocus();
                 view.setSystemUiVisibility(5894);
@@ -109,6 +112,7 @@ public final class MainActivity extends Activity {
     private void exitFull(){
         if(full==null)return;
         root.removeView(full);full=null;
+        if(!tv)setRequestedOrientation(previousOrientation);
         root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
         closeFull.onCustomViewHidden();web.requestFocus();
     }
