@@ -1,9 +1,9 @@
 {
   "android": {
-    "version": "0.4.2",
-    "file": "Nero-Cine-Android-0.4.2.apk",
+    "version": "0.4.4",
+    "file": "Nero-Cine-Android-0.4.4.apk",
     "bytes": 53872,
-    "sha256": "fbf5f8370856897bd7ab17bd398ab2f21cf5c686f1ef373cd44ce05ff059ab81"
+    "sha256": "0beb7e6f2a50afae9b47817259920db2c7c1810eba494e0d2d56579306b99b25"
   },
   "windows": {
     "version": "0.3.0",

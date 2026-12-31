@@ -119,7 +119,7 @@ final class Dlna {
         if(!safe(uri,host))throw new IOException("Renderer");
         int port=uri.getPort()==-1?80:uri.getPort();
         try(Socket socket=net.getSocketFactory().createSocket()){
-            socket.connect(new InetSocketAddress(host,port),2000);
+            socket.connect(new InetSocketAddress(host,port),action==null?2000:5000);
             socket.setSoTimeout(action!=null&&action.endsWith("#Play")?18000:6000);
             String path=uri.getRawPath().isEmpty()?"/":uri.getRawPath();
             if(uri.getRawQuery()!=null)path+="?"+uri.getRawQuery();
@@ -183,6 +183,24 @@ final class Dlna {
         String xml="<?xml version=\"1.0\" encoding=\"utf-8\"?><s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:"+method+" xmlns:u=\""+service+"\"><InstanceID>0</InstanceID>"+args+"</u:"+method+"></s:Body></s:Envelope>";
         return http(network,address,sound?audio:control,service+"#"+method,xml);
     }
+    // Never stop a different sender or interrupt a playing session.
+    private boolean recoverPending(String url)throws Exception{
+        if(!url.startsWith("http://")||!state().endsWith("TRANSITIONING"))return false;
+        String info=action("GetMediaInfo","");
+        String stale=element(info,"CurrentURI");
+        if(!element(info,"CurrentURIMetaData").contains("Nero Cine")||
+            !stale.startsWith("http://"+URI.create(url).getHost()+":")||
+            !stale.matches("http://[0-9.]+:[0-9]+/[a-f0-9-]{36}[.]mp4")||
+            !element(action("GetCurrentTransportActions",""),"Actions").equalsIgnoreCase("Stop"))return false;
+        if(!stale.equals(element(action("GetMediaInfo",""),"CurrentURI")))return false;
+        stop();
+        for(int i=0;i<6;i++){
+            String status=state();
+            if("STOPPED".equals(status)||"NO_MEDIA_PRESENT".equals(status))return true;
+            Thread.sleep(350);
+        }
+        return false;
+    }
     void start(String url,long size,int duration,int width,int height,boolean hls)throws Exception{
         String escaped=android.text.TextUtils.htmlEncode(url);
         String metadata="";
@@ -198,8 +216,13 @@ final class Dlna {
         try{
             action("SetAVTransportURI","<CurrentURI>"+escaped+"</CurrentURI><CurrentURIMetaData>"+metadata+"</CurrentURIMetaData>");
         }catch(IOException error){
+            if("UPnP 701".equals(error.getMessage())&&recoverPending(url)){
+                android.util.Log.i("NeroDLNA","sessao anterior liberada");
+                action("SetAVTransportURI","<CurrentURI>"+escaped+"</CurrentURI><CurrentURIMetaData>"+metadata+"</CurrentURIMetaData>");
+            }else{
             if(metadata.isEmpty()||!"UPnP 716".equals(error.getMessage()))throw error;
             action("SetAVTransportURI","<CurrentURI>"+escaped+"</CurrentURI><CurrentURIMetaData></CurrentURIMetaData>");
+            }
         }
         android.util.Log.i("NeroDLNA","endereco aceito");
         try{play();}catch(SocketTimeoutException slow){android.util.Log.i("NeroDLNA","Play pendente");}

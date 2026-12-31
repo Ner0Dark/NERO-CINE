@@ -270,11 +270,19 @@ final class CastController {
             device.start(source==null?url:source,length,duration,width,height,hls);
             int last=-1;
             boolean sought=resume<2;
-            for(int i=0;i<35;i++){
+            long deadline=SystemClock.elapsedRealtime()+60000;
+            for(int i=0;SystemClock.elapsedRealtime()<deadline;i++){
                 Thread.sleep(1000);
-                String status=device.state();
+                String status;
+                int time;
+                try{
+                    status=device.state();
+                    time="PLAYING".equals(status)?device.position():-1;
+                }catch(java.net.SocketTimeoutException slow){
+                    Log.i(TAG,"TV ocupada, mantendo envio");
+                    continue;
+                }
                 if("PLAYING".equals(status)){
-                    int time=device.position();
                     if(time<0)continue;
                     if(!sought){
                         sought=true;

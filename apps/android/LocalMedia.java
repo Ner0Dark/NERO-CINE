@@ -37,6 +37,11 @@ final class LocalMedia implements Closeable {
     // Only use the exact HTTPS response that the browser has already played or validated.
     // Reject redirects, private addresses, mismatched bytes and non-MP4 responses.
     private byte[] fetchRange(long start,long end)throws IOException{
+        ByteArrayOutputStream probe=new ByteArrayOutputStream();
+        streamRange(start,end,probe,new long[]{start});
+        return probe.toByteArray();
+    }
+    private void streamRange(long start,long end,OutputStream out,long[] cursor)throws IOException{
         if(closed||resolved==null)throw new IOException("closed");
         URL url=new URL(resolved);
         for(InetAddress a:wifi.getAllByName(url.getHost())){
@@ -57,9 +62,17 @@ final class LocalMedia implements Closeable {
                 Log.i("NeroDLNA","MP4 HTTP "+status);
                 throw new IOException("range");
             }
-            byte[] buffer=new byte[(int)(end-start+1)];
-            try(DataInputStream stream=new DataInputStream(request.getInputStream())){stream.readFully(buffer);}
-            return buffer;
+            byte[] buffer=new byte[32768];
+            try(InputStream stream=request.getInputStream()){
+                while(!closed && cursor[0]<=end){
+                    int n=stream.read(buffer,0,(int)Math.min(buffer.length,end-cursor[0]+1));
+                    if(n<0)throw new EOFException();
+                    out.write(buffer,0,n);
+                    cursor[0]+=n;
+                    touched=SystemClock.elapsedRealtime();
+                }
+                if(closed)throw new IOException("closed");
+            }
         }finally{downloads.remove(request);request.disconnect();}
     }
     private static final Pattern RANGE=Pattern.compile("(?i)bytes=([0-9]*)-([0-9]*)");
@@ -158,15 +171,25 @@ final class LocalMedia implements Closeable {
                 +(range==null?"":"Content-Range: bytes "+from+"-"+to+"/"+size+"\r\n")+"Connection: close\r\n\r\n";
             out.write(response.getBytes("US-ASCII"));out.flush();
             if(head)return;
-            while(from<=to&&!closed){
-                long end=Math.min(to,from+524287);
-                byte[] data;
+            long[] cursor={from};
+            int retries=0;
+            while(cursor[0]<=to&&!closed){
+                long start=cursor[0];
                 if(independent){
-                    try{data=fetchRange(from,end);}
-                    catch(SocketTimeoutException transientError){data=fetchRange(from,end);}
-                }else data=read(from,end);
-                if(count.incrementAndGet()%24==0)Log.i("NeroDLNA","chunks="+count.get());
-                out.write(data);from=end+1;touched=SystemClock.elapsedRealtime();
+                    try{
+                        streamRange(start,Math.min(to,start+8388607),out,cursor);
+                        retries=0;
+                    }catch(SocketTimeoutException|EOFException slow){
+                        if(closed||++retries>2)throw slow;
+                        Log.i("NeroDLNA","retomando no byte "+cursor[0]);
+                        continue;
+                    }
+                }else{
+                    long end=Math.min(to,start+524287);
+                    out.write(read(start,end));cursor[0]=end+1;
+                }
+                if(count.incrementAndGet()<=4||count.get()%12==0)Log.i("NeroDLNA","entregue ate "+cursor[0]);
+                touched=SystemClock.elapsedRealtime();
             }
         }catch(Exception e){
             if(!closed)Log.i("NeroDLNA","fim de trecho "+e.getClass().getSimpleName());

@@ -3,7 +3,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 
 const packages={
-  android:['0.4.2','Nero-Cine-Android-0.4.2.apk'],
+  android:['0.4.4','Nero-Cine-Android-0.4.4.apk'],
   windows:['0.3.0','Nero-Cine-Windows-0.3.0-x64.zip'],
   androidTV:['0.4.2','Nero-Cine-AndroidTV-0.4.2.apk'],
   webOS:['0.4.2','Nero-Cine-LG-0.4.2.ipk']
