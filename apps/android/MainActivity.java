@@ -16,6 +16,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private FrameLayout root;
     private boolean tv;
+    private CastController cast;
     private View full;
     private WebChromeClient.CustomViewCallback closeFull;
     private ValueCallback<Uri[]> choose;
@@ -60,7 +61,14 @@ public final class MainActivity extends Activity {
             }
         });
         if(tv) getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        if(!tv)cast=new CastController(this,web);
         web.setWebViewClient(new WebViewClient(){
+            @Override public void onPageStarted(WebView w,String url,android.graphics.Bitmap icon){
+                if(cast!=null)cast.detach();
+            }
+            @Override public void onPageFinished(WebView w,String url){
+                if(cast!=null && trusted(Uri.parse(url)))cast.attach(HOST);
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest req) {
                 if(!req.isForMainFrame() || trusted(req.getUrl()))return false;
                 if(req.hasGesture() && "https".equals(req.getUrl().getScheme())) {
@@ -117,7 +125,7 @@ public final class MainActivity extends Activity {
         web.evaluateJavascript("!window.dispatchEvent(new KeyboardEvent('keydown',{key:'BrowserBack',cancelable:true}))",
             value->{if(!"true".equals(value))finish();});
     }
-    @Override protected void onPause(){web.onPause();super.onPause();}
+    @Override protected void onPause(){if(cast==null||!cast.casting())web.onPause();super.onPause();}
     @Override protected void onResume(){super.onResume();web.onResume();}
-    @Override protected void onDestroy(){root.removeView(web);web.destroy();super.onDestroy();}
+    @Override protected void onDestroy(){if(cast!=null)cast.destroy();root.removeView(web);web.destroy();super.onDestroy();}
 }

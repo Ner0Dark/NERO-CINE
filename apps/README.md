@@ -1,6 +1,10 @@
-# Nero Cine para dispositivos • 0.3.0
+# Nero Cine para dispositivos
 
 Estes clientes de teste abrem a versão HTTPS publicada no Render. Precisam de internet. As atualizações do catálogo e da interface chegam pelo site. Nenhum pacote contém credenciais de usuário ou chaves de servidor.
+
+## Android 0.4.0
+
+Consulte [DLNA no celular](android/DLNA.md) para transmitir os sinais MP4 compatíveis. As demais plataformas continuam na versão 0.3.0.
 
 ## Abertura
 

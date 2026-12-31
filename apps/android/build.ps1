@@ -14,7 +14,7 @@ $Destination=[IO.Path]::GetFullPath($Destination)
 New-Item -ItemType Directory -Force "$Destination\classes","$Destination\dex" | Out-Null
 $ks="$Destination\debug.jks"
 if(!(Test-Path $ks)){Invoke-NeroBuild "$Java\bin\keytool.exe" '-genkeypair' -keystore $ks -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Android Debug,O=Android,C=BR'}
-Invoke-NeroBuild "$Java\bin\javac.exe" '-encoding' UTF-8 -source 8 -target 8 -classpath $lib -d "$Destination\classes" "$PSScriptRoot\MainActivity.java"
+Invoke-NeroBuild "$Java\bin\javac.exe" '-encoding' UTF-8 -source 8 -target 8 -classpath $lib -d "$Destination\classes" "$PSScriptRoot\MainActivity.java" "$PSScriptRoot\Dlna.java" "$PSScriptRoot\CastController.java" "$PSScriptRoot\LocalMedia.java" "$PSScriptRoot\CastService.java"
 Invoke-NeroBuild "$Java\bin\jar.exe" 'cf' "$Destination\classes.jar" -C "$Destination\classes" .
 Invoke-NeroBuild "$Java\bin\java.exe" '-cp' "$bt\lib\d8.jar" com.android.tools.r8.D8 --min-api 24 --lib $lib --output "$Destination\dex" "$Destination\classes.jar"
 Invoke-NeroBuild "$bt\aapt2.exe" 'compile' --dir "$PSScriptRoot\res" -o "$Destination\res.zip"
