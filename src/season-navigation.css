@@ -1,0 +1,7 @@
+.season-nav{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.season-nav .series-count{margin-right:5px}
+.season-nav button{display:grid;place-items:center;width:38px;height:38px;padding:0;border-radius:50%;color:#f8f4ff;background:#302342;border:1px solid #a977ff80}
+.season-nav button:disabled{opacity:.36;cursor:default}
+.season-nav button:enabled:hover{background:#6939b3;border-color:#bc9afa}
+.season-nav button:focus-visible{outline:2px solid #cbaaff;outline-offset:3px}
+@media(max-width:700px){.season-nav .series-count{display:none}}

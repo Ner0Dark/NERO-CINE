@@ -1,4 +1,5 @@
 import {QRCodeSVG} from 'qrcode.react';
+import SeasonNavigation from './SeasonNavigation';
 import {Instagram} from 'lucide-react';
 import './instagram.css';
 import {useTraffic} from './Traffic.jsx';
@@ -196,6 +197,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
   const [activePlayer, setActivePlayer] = useState(sources[0].id);
   const [season, setSeason] = useState(1);
   const [episode, setEpisode] = useState(1);
+  const seasonStrip=useRef(null);
   const [tvSeasons, setTvSeasons] = useState([]);
   const [seasonEpisodes, setSeasonEpisodes] = useState([]);
   const [seasonsLoading, setSeasonsLoading] = useState(false);
@@ -1552,14 +1554,14 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
         {!allowed && (selected.file||selected.yt) ? locked : selected.file ? <div className="cinema-video" ref={playerSectionRef}><React.Suspense fallback={<p>Carregando vídeo…</p>}><Player key={selected.file} src={selected.file} initialTime={watchHistory.find(entry=>entry.key===watchKey(selected))?.progress || 0} onProgress={handleVideoProgress} onEnded={handleVideoEnded} onPlaybackEvent={event=>sendPartyPlayback(event.action,event.time)} remoteCommand={partyPlayback}/></React.Suspense></div> : selected.yt ? <><div className="cinema-video" ref={playerSectionRef}>
           {direct ? directPlayer : <div className="video-frame">{!externalStarted ? <button className="primary-btn" onClick={beginExternal}>Abrir vídeo</button> : <iframe src={`https://www.youtube-nocookie.com/embed/${selected.yt}`} title={selected.title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen/>}</div>}</div><p className="player-disclaimer">{selected.license} · studio.blender.org</p></> : <>
         <>{(selected.media_type==='tv' || selected.first_air_date) && <section className="series-browser">
-          <div className="series-browser-heading"><div><span className="eyebrow">GUIA DA SÉRIE</span><h3>Temporadas e episódios</h3></div><span className="series-count">{tvSeasons.length ? `${tvSeasons.length} temporada(s)` : 'Catálogo TMDB'}</span></div>
+          <div className="series-browser-heading"><div><span className="eyebrow">GUIA DA SÉRIE</span><h3>Temporadas e episódios</h3></div><SeasonNavigation strip={seasonStrip} seasons={tvSeasons} current={season} tv={isTV}/></div>
           {seasonsLoading && <div className="series-status">Carregando temporadas...</div>}
           {!key && <div className="series-status">Configure sua chave da TMDB no arquivo <code>.env</code> para carregar as imagens e descrições dos episódios.</div>}
           {seriesError && <div className="series-status series-error">{seriesError}</div>}
           {!seasonsLoading && key && !tvSeasons.length && !seriesError && <div className="series-status">Informações de temporadas indisponíveis para este título.</div>}
           {tvSeasons.length > 0 && <>
-            <div className="season-strip" aria-label="Selecionar temporada">
-              {tvSeasons.map(s => <button type="button" key={s.id || s.season_number} className={`season-card ${season===s.season_number?'active':''}`} onClick={()=>{setCountdown(null);startExternal(false);setSeason(s.season_number);setEpisode(1);}}>
+            <div className="season-strip" ref={seasonStrip} id="series-seasons" aria-label="Selecionar temporada">
+              {tvSeasons.map(s => <button type="button" key={s.id || s.season_number} aria-pressed={season===s.season_number} className={`season-card ${season===s.season_number?'active':''}`} onClick={()=>{setCountdown(null);startExternal(false);setSeason(s.season_number);setEpisode(1);}}>
                 <span className="season-poster">{s.poster_path ? <LazyImage src={`${IMG}w185${s.poster_path}`} alt=""/> : poster(selected) ? <LazyImage src={poster(selected)} alt=""/> : <Tv size={22}/>}</span>
                 <span className="season-card-copy"><b>{s.name || `Temporada ${s.season_number}`}</b><small>{s.episode_count ?? '—'} episódios</small>{s.air_date && <small>{s.air_date.slice(0,4)}</small>}</span>
               </button>)}
