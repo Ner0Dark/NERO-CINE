@@ -1,3 +1,6 @@
+import {QRCodeSVG} from 'qrcode.react';
+import {Instagram} from 'lucide-react';
+import './instagram.css';
 import {useTraffic} from './Traffic.jsx';
 import {Milestones,Preview,useAccent} from './Cinema';
 import {TopicFeed} from './TopicFeed';
@@ -69,6 +72,18 @@ const CATS = {
   docs: ['Documentários', 'movie', 'with_genres=99'],
   reality: ['Reality', 'tv', 'with_genres=10764']
 };
+
+const instagramUrl='https://www.instagram.com/nerocine.oficial/';
+function InstagramCard(){
+  const scan=isTV || /NeroWindows/i.test(navigator.userAgent) || new URLSearchParams(location.search).get('device')==='windows';
+  const content=<><span className="ig-mark"><Instagram aria-hidden="true" size={26}/></span>
+    <span className="ig-copy"><span>O Nero Cine chegou ao Instagram</span><strong>@nerocine.oficial</strong>
+      {scan && <span>Aponte a câmera do celular para seguir</span>}</span>
+    {scan ? <QRCodeSVG title="Instagram oficial do Nero Cine" value={instagramUrl} size={isTV?168:124} marginSize={4}/>
+      : <ArrowUpRight aria-hidden="true" size={21}/>}</>;
+  return scan ? <div className="nero-instagram" tabIndex={0}>{content}</div>
+    : <a className="nero-instagram" href={instagramUrl} target={/NeroAndroid/i.test(navigator.userAgent)?'_self':'_blank'} rel="noopener noreferrer">{content}</a>;
+}
 
 export default function App() {
   const [session,setSession] = useState(supabase ? undefined : null);
@@ -1447,7 +1462,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
       {section!=='home' && <div className="section-heading"><h2>{heading}</h2></div>}
 
       {section==='plans' || (['wrapped','cineparty'].includes(section)&&!membership.access) ? accessPanel
-      : section==='profile' ? (user ? <>{accessPanel}<ProfilePanel mediaAllowed={allowed} achievements={<Milestones history={watchHistory} favorites={favorites} collections={collections}/>} user={user} profile={profile} profileLoading={profileLoading} supabaseReady={!!supabase} onSaveName={saveProfileName} onUploadMedia={uploadProfileMedia} onRemoveMedia={removeProfileMedia} onChangePassword={changeAccountPassword} onLogout={logout}/></> : <section className="profile-signin-prompt"><User size={28}/><h3>Entre para acessar seu perfil</h3><p>Crie uma conta gratuita para personalizar sua foto, banner e senha.</p><button className="primary-btn" onClick={()=>setAuthOpen(true)}><LogIn size={16}/> Entrar ou criar conta</button></section>)
+      : section==='profile' ? (user ? <>{accessPanel}<ProfilePanel mediaAllowed={allowed} achievements={<Milestones history={watchHistory} favorites={favorites} collections={collections}/>} user={user} profile={profile} profileLoading={profileLoading} supabaseReady={!!supabase} onSaveName={saveProfileName} onUploadMedia={uploadProfileMedia} onRemoveMedia={removeProfileMedia} onChangePassword={changeAccountPassword} onLogout={logout}/><InstagramCard/></> : <section className="profile-signin-prompt"><User size={28}/><h3>Entre para acessar seu perfil</h3><p>Crie uma conta gratuita para personalizar sua foto, banner e senha.</p><button className="primary-btn" onClick={()=>setAuthOpen(true)}><LogIn size={16}/> Entrar ou criar conta</button></section>)
       : section==='neroTv' && !allowed ? locked : section==='neroTv' ? <React.Suspense fallback={<div className="empty">Carregando TV…</div>}><NeroTVPanel config={config} key={(user?.id||'guest')+JSON.stringify(config?.live||[])} owner={user?.id}/></React.Suspense>
       : section==='discover' ? <><DiscoverPanel mood={mood} onMoodChange={setMood} onRoulette={surpriseMe} onDiscover={discoverMood} loading={discoveryLoading}/><div className="movie-grid">{discoveryItems.map(card)}</div></>
       : section==='releases' ? <ReleasePanel movies={releaseMovies} series={releaseSeries} onOpen={openDetails} onEnableNotifications={enableReleaseNotifications} notificationsEnabled={notificationsEnabled} loading={releaseLoading}/>
@@ -1494,7 +1509,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
 
     </main>
 
-    <footer>{traffic.settings}<div className="footer-brand">NERO<span>CINE</span></div><p>YOUR CINEMA. YOUR UNIVERSE.</p>{canDownload&&<a href="/downloads/" className="get-apps-footer">Baixar aplicativos</a>}<small>Catálogo informativo. Disponibilidade de vídeos depende dos direitos e das fontes autorizadas.</small><small>This product uses the TMDB API but is not endorsed or certified by TMDB.</small></footer>
+    <footer>{(section!=='profile'||!user)&&<InstagramCard/>}{traffic.settings}<div className="footer-brand">NERO<span>CINE</span></div><p>YOUR CINEMA. YOUR UNIVERSE.</p>{canDownload&&<a href="/downloads/" className="get-apps-footer">Baixar aplicativos</a>}<small>Catálogo informativo. Disponibilidade de vídeos depende dos direitos e das fontes autorizadas.</small><small>This product uses the TMDB API but is not endorsed or certified by TMDB.</small></footer>
     <div className="toast" role="status">{toast}</div>
 
     {desktopCommandOpen && <div className="desktop-command-backdrop" onClick={()=>setDesktopCommandOpen(false)}>

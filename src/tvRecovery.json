@@ -463,5 +463,32 @@
   },
   "br-tv-1755638790-0": {
     "alias": "stremio:telecinepremium"
+  },
+  "br-tv-347181581-0": {
+    "alias": "stremio:bandsports"
+  },
+  "br-tv-2097876835-0": {
+    "alias": "stremio:bandnews"
+  },
+  "br-tv-473435682-0": {
+    "alias": "stremio:espn"
+  },
+  "br-tv-1884721509-0": {
+    "alias": "stremio:telecinetouch"
+  },
+  "br-tv-1492253910-0": {
+    "alias": "stremio:xsports"
+  },
+  "br-tv-1391660928-0": {
+    "alias": "stremio:studiouniversal"
+  },
+  "stremio:globorio": {
+    "alias": "stremio:globorj"
+  },
+  "stremio:tvglobobrasilia": {
+    "alias": "stremio:globodf"
+  },
+  "br-tv-678512127-0": {
+    "alias": "stremio:globodf"
   }
 }

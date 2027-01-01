@@ -13,6 +13,7 @@ const officialPages={
   'stremio:sesctv':'https://sesctv.org.br/no-ar/'
 };
 const confirmed=new Set(tested.confirmed);
+const hlsDesktop=new Set(tested.hlsDesktop);
 const hint=id=>tested.preferred[id];
 import {guideKey,loadGuide} from './guide';
 import {liveProvider,loadLiveChannels,resolveLive} from './liveChannels';
@@ -591,14 +592,16 @@ export function NeroTVPanel({owner,config}) {
     };
     const nativeHls=video.canPlayType?.(HLS_MIME);
     // Algumas edições do Chrome anunciam HLS nativo, mas falham nos sinais alternativos.
-    const testedHls=liveId && recovery[liveId]?.alias;
+    const verifiedDesktop=hlsDesktop.has(selectedId) && /Chrome[/]/.test(navigator.userAgent) &&
+      !/Android|web0s|webos|Tizen/i.test(navigator.userAgent);
+    const testedHls=verifiedDesktop || liveId && recovery[liveId]?.alias;
     if (!isHls || (nativeHls && !testedHls && !signals[signalIndex]?.renewable && !signals[signalIndex]?.primary)) {
       attachNative();
     } else {
       loadHlsJs().then(Hls => {
         if (cancelled) return;
         if (Hls && typeof Hls.isSupported === 'function' && Hls.isSupported()) {
-          instance = new Hls({ enableWorker: false, lowLatencyMode: false, maxBufferLength: 30, audioPreference:{lang:'pt-BR'}, subtitlePreference:{lang:'pt-BR'} });
+          instance = new Hls({ ...(testedHls?{startLevel:0}:{}), enableWorker: false, lowLatencyMode: false, maxBufferLength: 30, audioPreference:{lang:'pt-BR'}, subtitlePreference:{lang:'pt-BR'} });
           hlsRef.current = instance;
           instance.attachMedia(video);
           instance.on(Hls.Events.MEDIA_ATTACHED, () => { if (!cancelled) instance.loadSource(url); });
