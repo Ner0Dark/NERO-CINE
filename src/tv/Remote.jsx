@@ -1,3 +1,4 @@
+import {createRemoteSeek} from './remoteSeek';
 import React,{useEffect,useRef,useState} from 'react';
 import {Search,User,Radio,Grid,MousePointer2,Move,Mouse,CornerUpLeft, X, HelpCircle, CheckCircle} from 'lucide-react';
 
@@ -105,6 +106,15 @@ export function useMagicRemote(enabled){
        if(track.contains(target))point({target});
      }
    }
+   const seek=createRemoteSeek();
+   function cancelSeek(){seek.cancel()}
+   function movieKeys(e){
+     if(e.defaultPrevented||e.target?.matches?.('input,select,textarea'))return;
+     const full=document.fullscreenElement||document.webkitFullscreenElement;
+     const movie=document.querySelector('.detail-modal .player-section .video-frame.up video');
+     if(movie && (full===movie||full?.contains(movie)||movie.webkitDisplayingFullscreen)
+         && seek.handle(e,movie))arrows();
+   }
    function keys(e){
      arrows();
      if(e.repeat||e.defaultPrevented||e.target?.matches?.('input,select,textarea'))return;
@@ -120,12 +130,18 @@ export function useMagicRemote(enabled){
    document.addEventListener('mousemove',point);
    document.addEventListener('cursorStateChange',arrows);
    document.addEventListener(scrollEvent,wheel,{passive:false});
+   document.addEventListener('keydown',movieKeys,true);
    document.addEventListener('keydown',keys);
+   const cancelEvents=['mousedown','pointerdown','seeking','emptied','fullscreenchange','webkitfullscreenchange'];
+   cancelEvents.forEach(name=>document.addEventListener(name,cancelSeek,true));
    return ()=>{
      document.removeEventListener('mousemove',point);
      document.removeEventListener('cursorStateChange',arrows);
      document.removeEventListener(scrollEvent,wheel);
+     document.removeEventListener('keydown',movieKeys,true);
      document.removeEventListener('keydown',keys);
+     cancelEvents.forEach(name=>document.removeEventListener(name,cancelSeek,true));
+     cancelSeek();
    };
  },[enabled]);
 }

@@ -301,7 +301,7 @@ export function Player({ src, nativeMedia=false, onSourceFailure, onSourceReady,
           if(w && h) setSize(old=>old?.[0]===w && old?.[1]===h ? old : [w,h]);
         }}
         controls={!enhanced}
-        preload="metadata"
+        preload={nativeMedia && /web0s|webos/i.test(navigator.userAgent)?'auto':'metadata'}
         onLoadedMetadata={event => {
           onSourceReady?.(event.target.videoWidth,event.target.videoHeight);
           if (event.target.videoWidth && event.target.videoHeight) setSize([event.target.videoWidth, event.target.videoHeight]);
