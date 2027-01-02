@@ -8,10 +8,17 @@ const sections=[
   ['Netflix','with_watch_providers=8'],
   ['Prime Video','with_watch_providers=119'],
   ['Disney+','with_watch_providers=337'],
+  ['Viki','with_networks=1390'],
+  ['Crunchyroll','with_watch_providers=283'],
+  ['HBO','with_watch_providers=1899'],
+  ['Paramount+','with_watch_providers=531'],
+  ['Universal+','with_watch_providers=1889'],
+  ['MUBI','with_watch_providers=11'],
+  ['Globoplay','with_watch_providers=307'],
   ['Apple TV+','with_watch_providers=350']
 ];
 // Logos horizontais do TMDB para as redes 213, 1024, 2739 e 2552.
-const marks=['wwemzKWzjKYJFfCeiB57q3r4Bcm','w7HfLNm9CWwRmAMU58udl2L7We7','1edZOYAfoyZyZ3rklNSiUpXX30Q','bngHRFi794mnMq34gfVcm9nDxN1'];
+const marks=['wwemzKWzjKYJFfCeiB57q3r4Bcm','w7HfLNm9CWwRmAMU58udl2L7We7','1edZOYAfoyZyZ3rklNSiUpXX30Q','fI8M458jw2AjOBplniisgdhhVzN','9TI3yfZq3DrTtLFKD7nNULgOLCf','tuomPhY2UtuPTqqFnKMVHvSb724','vwr41qF1boRccLUnglH9c5tO12R','u295y5GvjjGwWx77rVIHXY1Fg9H','qghA6M8Gz8laDKFWiHiISXNM5GH','4CX06LjvgfYkdc78J2uCTK9MT9g','bngHRFi794mnMq34gfVcm9nDxN1'];
 const images='https://image.tmdb.org/t/p/';
 function discoveryUrl(api,token,kind,filter){
   return api+'/discover/'+kind+'?language=pt-BR&watch_region=BR&sort_by=popularity.desc&'+filter+'&api_key='+token;
@@ -43,7 +50,7 @@ export function Discover({api,token,Row,card}){
   const [name,filter]=sections[tab];
   useEffect(()=>{
     let alive=true;
-    const kinds=tab<3?['tv']:['tv','movie'];
+    const kinds=tab<3||filter.startsWith('with_networks=')?['tv']:['tv','movie'];
     Promise.all(kinds.map(async kind=>{
       try{
         const res=await catalogFetch(discoveryUrl(api,token,kind,filter));

@@ -143,7 +143,14 @@ html.nero-webos-tv::-webkit-scrollbar,html.nero-webos-tv body::-webkit-scrollbar
 .tile-3 {--tint:#390913}
 .tile-4 {--tint:#053c65}
 .tile-5 {--tint:#063e57}
-.tile-6 {--tint:#30323b}
+.tile-6 {--tint:#095482}
+.tile-7 {--tint:#782e12}
+.tile-8 {--tint:#372653}
+.tile-9 {--tint:#09388b}
+.tile-10 {--tint:#303a56}
+.tile-11 {--tint:#152263}
+.tile-12 {--tint:#701636}
+.tile-13 {--tint:#30323b}
 .collection-image,.collection-tile:after {position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;z-index:-2}
 .collection-tile:after {content:"";z-index:-1;background:linear-gradient(0deg,#0b0718ed,transparent 86%)}
 .collection-tile:nth-child(n+4):after {display:none}
@@ -152,7 +159,8 @@ html.nero-webos-tv::-webkit-scrollbar,html.nero-webos-tv body::-webkit-scrollbar
 .collection-tile .network-mark {width:68%;height:50%;object-fit:contain;filter:brightness(0) invert(1);position:absolute}
 .collection-tile .network-mark[hidden] {display:none}
 .tile-3 .network-mark {filter:none}
-.tile-6 .network-mark {width:53%;height:42%}
+.tile-13 .network-mark {width:53%;height:42%}
+.collection-tiles .tile-7 .network-mark, .collection-tiles .tile-9 .network-mark, .collection-tiles .tile-10 .network-mark, .collection-tiles .tile-11 .network-mark, .collection-tiles .tile-12 .network-mark {width:auto;height:76%;max-width:90%;border-radius:18%;filter:none}
 .collection-tile[aria-pressed=true] {box-shadow:0 0 0 2px #ac78ff,0 4px 20px #8533ff42;border-color:#d1acff}
 .collection-tile:hover,.collection-tile:focus {border-color:white;outline:2px solid white;outline-offset:2px}
 html.nero-webos-tv .collection-tile {height:7.4vw}
@@ -164,6 +172,7 @@ html.nero-webos-tv .collection-tile span {font-size:1.5vw}
 @media(max-width:850px){
  html:not(.nero-webos-tv) .collection-tiles {grid-template-columns:repeat(12,minmax(0,1fr));grid-gap:10px 8px;margin:0 5% 10px}
  .collection-tile {grid-column:span 3;height:clamp(50px,14vw,84px);border-radius:11px}
+ .collection-tile:nth-last-child(-n+3) {grid-column:span 4}
  .collection-tile:nth-child(-n+3) {grid-column:span 4;height:clamp(72px,21vw,116px)}
  .collection-tile span {font-size:12px}
  .collection-tile:nth-child(-n+3) span {font-size:16px;padding-bottom:8px}
