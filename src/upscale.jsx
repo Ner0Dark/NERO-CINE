@@ -1,3 +1,4 @@
+import {smartBuffer} from './smartBuffer';
 import {createPlaybackMonitor,canSaveProgress} from './mediaRecovery';
 import {LocalCaptions} from './Captions';
 import {directFormat} from './direct';
@@ -33,13 +34,21 @@ export function Player({ src, nativeMedia=false, resumeOnMount=false, startupMs=
   const [nativeOnly,setNativeOnly]=useState(nativeMedia);
   const failure=useRef(onSourceFailure);
   failure.current=onSourceFailure;
+  const buffer=useRef(null);
+  useEffect(()=>{
+    const el=video.current;
+    if(!el)return;
+    const controller=smartBuffer(el);
+    buffer.current=controller;
+    return ()=>{controller.dispose();buffer.current=null};
+  },[src]);
   const intent=useRef(onIntent);
   intent.current=onIntent;
   useEffect(()=>{
     const el=video.current;
     if(!el || !intent.current)return;
     const start=()=>intent.current?.(true);
-    const pause=()=>{if(!el.error && el.currentTime>0)intent.current?.(false)};
+    const pause=()=>{if(!buffer.current?.holding() && !el.error && el.currentTime>0)intent.current?.(false)};
     el.addEventListener('play',start);
     el.addEventListener('pause',pause);
     if(resumeOnMount)el.play().catch(()=>{});
@@ -71,7 +80,7 @@ export function Player({ src, nativeMedia=false, resumeOnMount=false, startupMs=
     import('hls.js').then(({default:Hls})=>{
       if (disposed) return;
       if (!Hls.isSupported()) return nativeOrError();
-      instance=new Hls({enableWorker:false, maxBufferLength:30, audioPreference:{lang:'pt-BR'}, subtitlePreference:{lang:'pt-BR'}});
+      instance=new Hls({enableWorker:false, maxBufferLength:60, maxMaxBufferLength:90, backBufferLength:30, audioPreference:{lang:'pt-BR'}, subtitlePreference:{lang:'pt-BR'}});
       instance.on(Hls.Events.MANIFEST_PARSED,()=>{if(!disposed) setEngine(instance);});
       instance.on(Hls.Events.ERROR,(_,data)=>{
         if(disposed||!data.fatal||nativeAttempt)return;
@@ -264,6 +273,7 @@ export function Player({ src, nativeMedia=false, resumeOnMount=false, startupMs=
   useEffect(() => {
     if (!video.current || !remoteCommand || !remoteCommand.receivedAt) return;
     const media = video.current;
+    buffer.current?.cancel();
     applyingRemote.current = true;
     if (Number.isFinite(remoteCommand.time)) media.currentTime = Math.max(0, remoteCommand.time);
     if (remoteCommand.action === 'play') media.play().catch(() => {});
@@ -330,7 +340,7 @@ export function Player({ src, nativeMedia=false, resumeOnMount=false, startupMs=
           if(w && h) setSize(old=>old?.[0]===w && old?.[1]===h ? old : [w,h]);
         }}
         controls={!enhanced}
-        preload={nativeMedia && /web0s|webos/i.test(navigator.userAgent)?'auto':'metadata'}
+        preload={nativeMedia?'auto':'metadata'}
         onLoadedMetadata={event => {
           if(!intent.current || event.target.videoWidth)onSourceReady?.(event.target.videoWidth,event.target.videoHeight);
           if (event.target.videoWidth && event.target.videoHeight) setSize([event.target.videoWidth, event.target.videoHeight]);
@@ -361,7 +371,7 @@ export function Player({ src, nativeMedia=false, resumeOnMount=false, startupMs=
             try{el.requestFullscreen()?.catch(()=>{});}catch{}
           }
           started.current=true; setPlay(true); if(canSaveProgress(event.target,restoredTime.current))onProgress?.(event.target.currentTime,event.target.duration,true); if (!applyingRemote.current) onPlaybackEvent?.({ action: 'play', time: event.currentTarget.currentTime }); }}
-        onPause={event => { if(started.current && canSaveProgress(event.target,restoredTime.current)) onProgress?.(event.target.currentTime,event.target.duration,true); setPlay(false); if (!applyingRemote.current) onPlaybackEvent?.({ action: 'pause', time: event.currentTarget.currentTime }); }}
+        onPause={event => { if(buffer.current?.holding())return; if(started.current && canSaveProgress(event.target,restoredTime.current)) onProgress?.(event.target.currentTime,event.target.duration,true); setPlay(false); if (!applyingRemote.current) onPlaybackEvent?.({ action: 'pause', time: event.currentTarget.currentTime }); }}
         onSeeked={event => { if (!applyingRemote.current) onPlaybackEvent?.({ action: 'time', time: event.currentTarget.currentTime }); }}
         onTimeUpdate={event => {
           setTime(event.target.currentTime);
