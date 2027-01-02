@@ -24,7 +24,7 @@ function getOutputSize(sourceSize, quality) {
   return [Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale))];
 }
 
-export function Player({ src, nativeMedia=false, onSourceFailure, onSourceReady, initialTime = 0, onProgress, onEnded, onPlaybackEvent, remoteCommand }) {
+export function Player({ src, nativeMedia=false, resumeOnMount=false, startupMs=15000, onIntent, onSourceFailure, onSourceReady, initialTime = 0, onProgress, onEnded, onPlaybackEvent, remoteCommand }) {
   const box = useRef(null);
   const video = useRef(null);
   const canvas = useRef(null);
@@ -32,6 +32,24 @@ export function Player({ src, nativeMedia=false, onSourceFailure, onSourceReady,
   const [nativeOnly,setNativeOnly]=useState(nativeMedia);
   const failure=useRef(onSourceFailure);
   failure.current=onSourceFailure;
+  const intent=useRef(onIntent);
+  intent.current=onIntent;
+  useEffect(()=>{
+    const el=video.current;
+    if(!el || !intent.current)return;
+    const start=()=>intent.current?.(true);
+    const pause=()=>{if(!el.error && el.currentTime>0)intent.current?.(false)};
+    el.addEventListener('play',start);
+    el.addEventListener('pause',pause);
+    if(resumeOnMount)el.play().catch(()=>{});
+    return ()=>{
+      el.removeEventListener('play',start);
+      el.removeEventListener('pause',pause);
+      el.pause();
+      el.removeAttribute('src');
+      el.load();
+    };
+  },[src]);
   const hls=directFormat(src)==='hls';
   useEffect(()=>{
     if (!hls) return;
@@ -124,18 +142,21 @@ export function Player({ src, nativeMedia=false, onSourceFailure, onSourceReady,
     if(!nativeMedia||!el)return;
     let timer;
     const clear=()=>clearTimeout(timer);
-    function watch(){
+    let last=-1;
+    function watch(event){
+      if(event.type==='timeupdate' && last===el.currentTime)return;
+      last=el.currentTime;
       clear();
       if(el.paused||el.ended)return;
       const at=el.currentTime;
       timer=setTimeout(()=>{
         if(!el.paused&&!el.ended&&!document.hidden&&el.currentTime===at)failure.current?.();
-      },18000);
+      },intent.current ? (el.videoWidth ? 45000 : startupMs) : 18000);
     }
     const events=['play','waiting','seeking','stalled','playing','timeupdate','pause','ended'];
     for(const name of events)el.addEventListener(name,watch);
     return ()=>{clear();for(const name of events)el.removeEventListener(name,watch);};
-  },[src,nativeMedia]);
+  },[src,nativeMedia,startupMs]);
   const enhanced = quality !== 'original' && Boolean(size) && !nativeOnly;
   const out = getOutputSize(size, quality);
   const outWidth = out[0];
@@ -298,12 +319,13 @@ export function Player({ src, nativeMedia=false, onSourceFailure, onSourceReady,
         playsInline
         onResize={event=>{
           const {videoWidth:w,videoHeight:h}=event.currentTarget;
+          if(w && h && intent.current)onSourceReady?.(w,h);
           if(w && h) setSize(old=>old?.[0]===w && old?.[1]===h ? old : [w,h]);
         }}
         controls={!enhanced}
         preload={nativeMedia && /web0s|webos/i.test(navigator.userAgent)?'auto':'metadata'}
         onLoadedMetadata={event => {
-          onSourceReady?.(event.target.videoWidth,event.target.videoHeight);
+          if(!intent.current || event.target.videoWidth)onSourceReady?.(event.target.videoWidth,event.target.videoHeight);
           if (event.target.videoWidth && event.target.videoHeight) setSize([event.target.videoWidth, event.target.videoHeight]);
 
           const textTracks = event.target.textTracks ? Array.from(event.target.textTracks).filter(t=>['captions','subtitles'].includes(t.kind)) : [];

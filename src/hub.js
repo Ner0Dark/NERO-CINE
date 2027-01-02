@@ -3,9 +3,10 @@ export function isAnime(item){
   return Boolean(animation && (item.original_language==='ja'||item.origin_country?.includes('JP')));
 }
 
-export function nextSignal(list,position,failed){
+export function nextSignal(list,position,failed,keepQuality=false){
   for(let step=1;step<list.length;step++){
     const i=(position+step)%list.length;
+    if(keepQuality && list[i].quality!==list[position].quality)continue;
     if(!failed.has(list[i].url))return i;
   }
   return -1;

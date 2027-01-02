@@ -22,28 +22,34 @@ export function AddonPlayer({provider,item,season,episode,onSwitch,anime,...play
   const {list,index:preferred}=byPreference(options,language,quality);
   const position=index<list.length?index:preferred;
   const current=list[position];
+  const lg=/web0s|webos/i.test(navigator.userAgent);
+  const resume=React.useRef(false);
+  // MP4 UHD pode exigir vários MB de metadados antes do primeiro quadro na LG.
+  const startupMs=lg ? (/^(4k|2160p)$/i.test(current?.quality) ? 120000 : 45000) : 15000;
   const lastTime=React.useRef(playback.initialTime);
   const ready=React.useRef('');
   const failed=React.useRef(new Set());
   const refreshed=React.useRef(false);
+  const recoveryChoice=React.useRef(null);
   const [exhausted,finish]=useState(false);
   function reset(){
-    failed.current.clear();ready.current='';refreshed.current=false;finish(false);setNotice('');
+    failed.current.clear();ready.current='';refreshed.current=false;recoveryChoice.current=null;finish(false);setNotice('');
   }
   function fail(){
     if(!current||failed.current.has(current.url)||exhausted)return;
     failed.current.add(current.url);
     ready.current='';
-    const i=nextSignal(list,position,failed.current);
+    const i=nextSignal(list,position,failed.current,lg);
     if(i>=0){
       setNotice('Tentando outro sinal no mesmo idioma…');
       select(i);
     }else if(!refreshed.current){
       refreshed.current=true;
+      if(lg)recoveryChoice.current={lang:current.lang,quality:current.quality};
       retry(n=>n+1);
     }else{
       finish(true);
-      setNotice('Nenhum sinal respondeu neste idioma. Tente novamente ou escolha outro idioma ou player.');
+      setNotice('Nenhum sinal respondeu. Tente novamente ou escolha outro sinal.');
     }
   }
   useEffect(()=>{
@@ -52,9 +58,9 @@ export function AddonPlayer({provider,item,season,episode,onSwitch,anime,...play
       if(!document.hidden && ready.current!==current.url){
         fail();
       }
-    },15000);
+    },startupMs);
     return ()=>clearTimeout(timer);
-  },[current,position,list.length,exhausted]);
+  },[current,position,list.length,exhausted,startupMs]);
   function pick(lang){
     if(lang===current?.lang&&!exhausted){choose(lang);return;}
     reset();choose(lang);remember(pref+'-language',lang);
@@ -70,8 +76,13 @@ export function AddonPlayer({provider,item,season,episode,onSwitch,anime,...play
         const url=streamEndpoint(provider,item,season,episode);
         const videos=await getVideos(url,controller.signal,reload>0);
         if(active){
+          const target=recoveryChoice.current;
+          if(target && !videos.some(o=>o.lang===target.lang && o.quality===target.quality)){
+            setNotice('O sinal nesta qualidade ficou indisponível. Consulte novamente para ver as opções.');
+            return;
+          }
           setOptions(videos);
-          select(byPreference(videos,language,quality).index);
+          select(byPreference(videos,target?.lang||language,target?.quality??quality).index);
           setNotice(videos.length?'':'Nenhum vídeo em português disponível nesta fonte para este título.');
         }
       }catch(e){
@@ -99,7 +110,7 @@ export function AddonPlayer({provider,item,season,episode,onSwitch,anime,...play
       {language && language!==current.lang && <small>{language} indisponível neste título. Exibindo {current.lang}.</small>}
     </div>}
     {current && !exhausted && <React.Suspense fallback={<p>Carregando vídeo…</p>}>
-      <Player nativeMedia onSourceFailure={fail} onSourceReady={(w,h)=>{ready.current=current.url;setNotice('');if(w&&h)measure({url:current.url,w,h})}} key={current.url} src={current.url} {...playback}
+      <Player nativeMedia startupMs={startupMs} resumeOnMount={lg && resume.current} onIntent={lg ? playing=>{resume.current=playing} : undefined} onSourceFailure={fail} onSourceReady={(w,h)=>{ready.current=current.url;setNotice('');if(w&&h)measure({url:current.url,w,h})}} key={current.url} src={current.url} {...playback}
         initialTime={lastTime.current} onProgress={(time,...rest)=>{
           if(Number.isFinite(time))lastTime.current=time;
           playback.onProgress?.(time,...rest);

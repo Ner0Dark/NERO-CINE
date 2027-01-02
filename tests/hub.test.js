@@ -61,3 +61,9 @@ test('Recupera sinais anteriores sem repetir os que já falharam',()=>{
  assert.equal(nextSignal(list,1,failed),-1);
  assert.equal(nextSignal([list[0]],0,new Set()),-1);
 });
+test('LG mantém a resolução ao recuperar um sinal',()=>{
+ const list=[{url:'a',quality:'4k'},{url:'b',quality:'1080p'},{url:'c',quality:'4k'}];
+ assert.equal(nextSignal(list,0,new Set(['a']),true),2);
+ assert.equal(nextSignal(list,0,new Set(['a','c']),true),-1);
+ assert.equal(nextSignal(list,0,new Set(['a'])),1);
+});
