@@ -1,3 +1,5 @@
+import {Plus,ChevronLeft,ChevronRight} from 'lucide-react';
+import './platforms.css';
 import React,{useEffect,useState} from 'react';
 import {catalogFetch} from './catalog';
 
@@ -44,28 +46,88 @@ function CollectionTile({index,title,active,onPick,api,token}){
     {(!brand||!loaded) && <span>{index===2?'Novelas':title}</span>}
   </button>;
 }
-export function Discover({api,token,Row,card}){
-  const [tab,choose]=useState(0);
-  const [data,show]=useState(null);
-  const [name,filter]=sections[tab];
-  useEffect(()=>{
-    let alive=true;
-    const kinds=tab<3||filter.startsWith('with_networks=')?['tv']:['tv','movie'];
-    Promise.all(kinds.map(async kind=>{
-      try{
-        const res=await catalogFetch(discoveryUrl(api,token,kind,filter));
-        return (await res.json()).results.map(x=>({...x,media_type:kind}));
-      }catch{return []}
-    })).then(rows=>{
-      if(alive)show({tab,items:[...rows[0],...(rows[1]||[])].sort((a,b)=>b.popularity-a.popularity).slice(0,14)});
-    });
-    return ()=>{alive=false};
-  },[tab,token,api,filter]);
+const descriptions=[
+  'Séries originais, filmes e documentários','Cinema, séries e produções originais',
+  'Animação, aventura e histórias em família','Doramas, romances e séries asiáticas',
+  'Animes, filmes e aventuras japonesas','Dramas, minisséries e sucessos do cinema',
+  'Suspense, franquias e séries policiais','Cinema, investigação e reality shows',
+  'Cinema independente e filmes de autor','Novelas, séries e produções brasileiras',
+  'Ficção científica, dramas e comédias'
+];
+export function Discover({api,token,go}){
   return <section className="nc-discover">
-    <nav className="collection-tiles" aria-label="Explorar por coleção">{sections.map(([title],i)=>
-      <CollectionTile key={title} index={i} title={title} active={i===tab} onPick={()=>choose(i)} api={api} token={token}/>)}</nav>
-    {data?.tab!==tab?<p role="status">Buscando títulos…</p>:data.items.length?
-      <Row title={name+' em alta'}>{data.items.map(card)}</Row>:<p role="status">Nenhum título disponível nesta coleção agora.</p>}
+    <nav className="collection-tiles platform-shortcuts" aria-label="Explorar por coleção">
+      {sections.map(([title],i)=><CollectionTile key={title} index={i} title={title}
+        onPick={()=>go(i<3?['animes','doramas','novelas'][i]:'platform-'+i)} api={api} token={token}/>)}
+      <button className="platform-plus" type="button" aria-label="Ver todas as plataformas" onClick={()=>go('platforms')}><Plus size={25}/><span>Mais</span></button>
+    </nav>
+  </section>
+}
+
+function Mark({i}){
+  return <span className={'brand-square tile-'+i}><img className="network-mark" alt="" src={images+'w185/'+marks[i-3]+'.png'} onError={e=>e.currentTarget.hidden=true}/></span>
+}
+
+export function PlatformPage({section,go,card,Row,api,token}){
+  const directory=section==='platforms';
+  const index=Number(section.split('-')[1]);
+  const [title,filter]=sections[index]||[];
+  const back=section.endsWith('-all')?'platforms':'home';
+  const [rows,setRows]=useState([]);
+  const [status,setStatus]=useState('loading');
+  const [retry,again]=useState(0);
+  useEffect(()=>{
+    if(!filter)return;
+    let active=true;
+    const today=new Date().toISOString().slice(0,10);
+    const types=index===6?['tv']:['movie','tv'];
+    const groups=[
+      ['Em alta','popularity.desc'],
+      ['Novos lançamentos','date'],
+      ['Mais bem avaliados','vote_average.desc','vote_count.gte=50'],
+      ['Ação e aventura','popularity.desc','action'],
+      ['Comédias','popularity.desc','with_genres=35'],
+      ['Suspense e mistério','popularity.desc','with_genres=9648'],
+      ['Dramas','popularity.desc','with_genres=18']
+    ];
+    setStatus('loading');setRows([]);
+    (async()=>{
+      const seen=new Set();let failed=false;
+      for(const [label,order,topic] of groups){
+        if(!active)return;
+        const pages=await Promise.all(types.map(async kind=>{
+          const date=kind==='tv'?'first_air_date':'primary_release_date';
+          const sort=order==='date'?date+'.desc':order;
+          const genre=topic==='action'?'with_genres='+(kind==='tv'?'10759':'28'):topic;
+          const url=discoveryUrl(api,token,kind,filter).replace('popularity.desc',sort)+'&'+date+'.lte='+today+(genre?'&'+genre:'');
+          try{
+            const data=await (await catalogFetch(url)).json();
+            return data.results.filter(x=>x.poster_path&&!x.adult).map(x=>({...x,media_type:kind}));
+          }catch{failed=true;return []}
+        }));
+        if(!active)return;
+        const value=x=>order==='date'?Date.parse(x.release_date||x.first_air_date)||0:x[order.split('.')[0]]||0;
+        const items=[].concat(...pages).sort((a,b)=>value(b)-value(a)).filter(x=>!seen.has(x.media_type+x.id)).slice(0,14);
+        items.forEach(x=>seen.add(x.media_type+x.id));
+        if(items.length)setRows(old=>[...old,{label,items}]);
+      }
+      if(active)setStatus(failed?'error':'done');
+    })();
+    return ()=>{active=false};
+  },[filter,index,api,token,retry]);
+  return <section className="platform-page">
+    <div className="platform-actions"><button onClick={()=>go(back)}><ChevronLeft size={18}/>Voltar</button>
+      {!directory&&<button onClick={()=>go('platforms')}>Todas as plataformas</button>}</div>
+    {directory?<><h2>Explore as plataformas</h2><div className="platform-directory">
+      {descriptions.map((description,n)=><button key={n} onClick={()=>go('platform-'+(n+3)+'-all')}>
+        <Mark i={n+3}/><span><b>{sections[n+3][0]}</b><small>{description}</small></span><ChevronRight size={20}/>
+      </button>)}
+    </div></>:<>
+      <header className={'platform-title tile-'+index}><Mark i={index}/><div><h2>{title}</h2><p>{descriptions[index-3]}</p></div></header>
+      {rows.map(row=><Row key={row.label} title={row.label}>{row.items.map(card)}</Row>)}
+      {status==='loading'&&!rows.length&&<p role="status">Buscando títulos…</p>}
+      {(status==='error'||status==='done'&&!rows.length)&&<button className="secondary-btn" onClick={()=>again(n=>n+1)}>Consultar catálogo novamente</button>}
+    </>}
   </section>
 }
 

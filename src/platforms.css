@@ -1,0 +1,26 @@
+.platform-shortcuts .platform-plus{display:none}
+@media(max-width:850px){
+ html:not(.nero-webos-tv) .collection-tiles.platform-shortcuts{grid-template-columns:repeat(15,minmax(0,1fr));gap:7px}
+ html:not(.nero-webos-tv) .platform-shortcuts .collection-tile:nth-child(-n+3){grid-column:span 5}
+ html:not(.nero-webos-tv) .platform-shortcuts .collection-tile:nth-child(n+8){display:none}
+ html:not(.nero-webos-tv) .platform-shortcuts .platform-plus{display:flex;align-items:center;justify-content:center;flex-direction:column;grid-column:span 3;color:#eadfff;background:linear-gradient(145deg,#49286d,#20172f);border:1px solid #a274e688;border-radius:11px;font-size:11px}
+}
+.platform-page{padding:18px 0 72px}
+.platform-actions,.platform-title,.platform-actions button,.platform-directory button{display:flex;align-items:center}
+.platform-actions{justify-content:space-between;margin-bottom:22px}
+.platform-actions button{background:#1b1529;border:1px solid #ffffff20;color:#dfccff;border-radius:24px;padding:10px 14px;min-height:44px;font-size:14px}
+.platform-directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));grid-gap:14px;margin-top:24px}
+.platform-directory button{padding:18px 14px;background:linear-gradient(120deg,#211932,#100f19);color:#fff;border:1px solid #ffffff1a;border-radius:18px;text-align:left}
+.platform-directory button>span:nth-child(2){flex:1;margin:0 12px}
+.platform-directory b{font-size:17px}
+.platform-directory small,.platform-title p{display:block;color:#c1b8ce;margin:6px 0 0;line-height:1.45}
+.platform-page button:focus,.platform-directory button:hover,.platform-plus:focus{outline:2px solid #bb8eff;outline-offset:2px}
+.brand-square{width:68px;height:68px;flex:none;display:grid;place-items:center;background:var(--tint,#241738);border-radius:16px;overflow:hidden}
+.brand-square img.network-mark{width:100%;height:100%;object-fit:contain}
+.brand-square.tile-3 img,.brand-square.tile-4 img,.brand-square.tile-5 img,.brand-square.tile-6 img,.brand-square.tile-8 img,.brand-square.tile-13 img{width:78%;height:78%;filter:brightness(0) invert(1)}
+.brand-square.tile-3 img{filter:none}
+.platform-title{padding:clamp(18px,3vw,46px);border-radius:22px;margin-bottom:28px;background:linear-gradient(115deg,var(--tint,#392755),#15121e 85%);border:1px solid #ffffff21}
+.platform-title .brand-square{margin-right:18px;width:clamp(64px,8vw,108px);height:clamp(64px,8vw,108px)}
+.platform-title h2{font-size:clamp(23px,3vw,48px);margin:0}
+.nero-webos-tv .platform-directory{grid-template-columns:repeat(3,1fr)}
+.nero-webos-tv .platform-directory button,.nero-webos-tv .platform-directory b,.nero-webos-tv .platform-actions button{font-size:1.4vw}

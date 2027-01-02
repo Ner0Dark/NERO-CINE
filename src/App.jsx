@@ -7,7 +7,7 @@ import {Milestones,Preview,useAccent} from './Cinema';
 import {TopicFeed} from './TopicFeed';
 import {Collections} from './Collections.jsx';
 import {groups} from './collections';
-import {Discover,Following} from './Discover';
+import {Discover,Following,PlatformPage} from './Discover';
 import {useSources} from './SourceManager';
 import {PlayerHub,NextAir,statusLabel} from './PlayerHub';
 import {isAnime} from './hub';
@@ -471,7 +471,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
         if (authOpen) { closeLogin(); return; }
         if (cinema) { setCinema(false); return; }
         if (selected) { setSelected(null); return; }
-        if (section!=='home') go('home');
+        if (section!=='home') go(section.endsWith('-all')?'platforms':'home');
         return;
       }
 
@@ -1461,7 +1461,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
           <div><span className="desktop-stat-icon"><History size={15}/></span><span><b>{watchHistory.length}</b><small>Títulos no histórico</small></span><button type="button" onClick={()=>go('history')}>Abrir <ChevronRight size={14}/></button></div>
         </div>
       </section>}
-      {section!=='home' && <div className="section-heading"><h2>{heading}</h2></div>}
+      {section!=='home' && !section.startsWith('platform') && <div className="section-heading"><h2>{heading}</h2></div>}
 
       {section==='plans' || (['wrapped','cineparty'].includes(section)&&!membership.access) ? accessPanel
       : section==='profile' ? (user ? <>{accessPanel}<ProfilePanel mediaAllowed={allowed} achievements={<Milestones history={watchHistory} favorites={favorites} collections={collections}/>} user={user} profile={profile} profileLoading={profileLoading} supabaseReady={!!supabase} onSaveName={saveProfileName} onUploadMedia={uploadProfileMedia} onRemoveMedia={removeProfileMedia} onChangePassword={changeAccountPassword} onLogout={logout}/><InstagramCard/></> : <section className="profile-signin-prompt"><User size={28}/><h3>Entre para acessar seu perfil</h3><p>Crie uma conta gratuita para personalizar sua foto, banner e senha.</p><button className="primary-btn" onClick={()=>setAuthOpen(true)}><LogIn size={16}/> Entrar ou criar conta</button></section>)
@@ -1475,6 +1475,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
       : section==='admin' ? <section className="admin-panel"><div className="admin-title"><Shield/><div><h3>Central de conteúdo</h3><p>Cadastre links de vídeos próprios ou licenciados.</p></div></div>{isAdmin ? <>
         <form onSubmit={addCustom} className="admin-form"><input required placeholder="Nome do título" value={adminTitle} onChange={e=>setAdminTitle(e.target.value)}/><input required type="url" placeholder="URL autorizada do vídeo" value={adminUrl} onChange={e=>setAdminUrl(e.target.value)}/><button className="primary-btn"><Plus size={17}/> Adicionar título</button></form>
       </> : <p>Área restrita a administradores.</p>}</section>
+      : section.startsWith('platform') ? <PlatformPage section={section} api={API} token={key} Row={Row} card={card} go={go}/>
       : section==='home' ? <>
         {continueHistory.length > 0 && <Row title="Continuar assistindo" className="watch-row">{continueHistory.slice(0,10).map(entry => <WatchCard key={entry.key} entry={entry} onOpen={openDetails} onRemove={removeWatchEntry}/>)}</Row>}
         {key && watchHistory.length>0 && <Following api={API} token={key} Row={Row} card={card} history={watchHistory}/>}
@@ -1484,7 +1485,7 @@ function Cinema({user,recover,passwordOpen,pairing,cancelPair,displayCode}) {
           : null}
         {!trending.length && <div className="nero-skeleton" aria-label="Carregando catálogo" role="status">{[1,2,3,4,5,6].map(n=><i key={n}/>)}</div>}
         {topTen.length>0 && <Row title="Top 10 da semana">{topTen.map(card)}</Row>}
-        {key && <Discover api={API} token={key} Row={Row} card={card}/>}
+        {key && <Discover api={API} token={key} go={go}/>}
         {upcoming.length>0 && <Row title="Próximas estreias no Brasil">{upcoming.map(card)}</Row>}
         {[['Filmes',movies],['Séries',series]].map(([t,l])=><Row key={t} title={t}>{l.slice(0,18).map(card)}</Row>)}
         {key && <TopicFeed section="home" items={[...movies,...series,...topTen]} api={API} token={key} card={card}/>}
