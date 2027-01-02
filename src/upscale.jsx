@@ -1,3 +1,4 @@
+import {createPlaybackMonitor,canSaveProgress} from './mediaRecovery';
 import {LocalCaptions} from './Captions';
 import {directFormat} from './direct';
 import {StreamQuality} from './StreamQuality';
@@ -123,7 +124,7 @@ export function Player({ src, nativeMedia=false, resumeOnMount=false, startupMs=
   useEffect(()=>{
     const element = video.current;
     const checkpoint = ()=>{
-      if (started.current && element && !element.ended && !element.paused)
+      if (started.current && element && canSaveProgress(element,restoredTime.current) && !element.paused)
         progressRef.current?.(element.currentTime,element.duration,true);
     };
     window.addEventListener('pagehide',checkpoint);
@@ -141,22 +142,27 @@ export function Player({ src, nativeMedia=false, resumeOnMount=false, startupMs=
   useEffect(()=>{
     const el=video.current;
     if(!nativeMedia||!el)return;
-    let timer;
-    const clear=()=>clearTimeout(timer);
-    let last=-1;
-    function watch(event){
-      if(event.type==='timeupdate' && last===el.currentTime)return;
-      last=el.currentTime;
-      clear();
-      if(el.paused||el.ended)return;
-      const at=el.currentTime;
-      timer=setTimeout(()=>{
-        if(!el.paused&&!el.ended&&!document.hidden&&el.currentTime===at)failure.current?.();
-      },intent.current ? (el.videoWidth ? 45000 : startupMs) : 18000);
+    const monitor=createPlaybackMonitor();
+    let failed=false;
+    function watch(){
+      if(failed)return;
+      const timeout=intent.current ? (el.videoWidth ? 45000 : startupMs) : 18000;
+      const action=monitor(el,performance.now(),document.hidden,timeout);
+      if(action==='resume')el.play().catch(()=>{});
+      if(action==='fail'){
+        failed=true;
+        failure.current?.();
+      }
     }
-    const events=['play','waiting','seeking','stalled','playing','timeupdate','pause','ended'];
+    const timer=setInterval(watch,2000);
+    const events=['play','waiting','seeking','seeked','pause','ended'];
     for(const name of events)el.addEventListener(name,watch);
-    return ()=>{clear();for(const name of events)el.removeEventListener(name,watch);};
+    document.addEventListener('visibilitychange',watch);
+    return ()=>{
+      clearInterval(timer);
+      for(const name of events)el.removeEventListener(name,watch);
+      document.removeEventListener('visibilitychange',watch);
+    };
   },[src,nativeMedia,startupMs]);
   const enhanced = quality !== 'original' && Boolean(size) && !nativeOnly;
   const out = getOutputSize(size, quality);
@@ -354,12 +360,12 @@ export function Player({ src, nativeMedia=false, resumeOnMount=false, startupMs=
             new URLSearchParams(location.search).get('device')==='tv' && el.requestFullscreen){
             try{el.requestFullscreen()?.catch(()=>{});}catch{}
           }
-          started.current=true; setPlay(true); onProgress?.(event.target.currentTime,event.target.duration,true); if (!applyingRemote.current) onPlaybackEvent?.({ action: 'play', time: event.currentTarget.currentTime }); }}
-        onPause={event => { if(started.current && !event.target.ended) onProgress?.(event.target.currentTime,event.target.duration,true); setPlay(false); if (!applyingRemote.current) onPlaybackEvent?.({ action: 'pause', time: event.currentTarget.currentTime }); }}
+          started.current=true; setPlay(true); if(canSaveProgress(event.target,restoredTime.current))onProgress?.(event.target.currentTime,event.target.duration,true); if (!applyingRemote.current) onPlaybackEvent?.({ action: 'play', time: event.currentTarget.currentTime }); }}
+        onPause={event => { if(started.current && canSaveProgress(event.target,restoredTime.current)) onProgress?.(event.target.currentTime,event.target.duration,true); setPlay(false); if (!applyingRemote.current) onPlaybackEvent?.({ action: 'pause', time: event.currentTarget.currentTime }); }}
         onSeeked={event => { if (!applyingRemote.current) onPlaybackEvent?.({ action: 'time', time: event.currentTarget.currentTime }); }}
         onTimeUpdate={event => {
           setTime(event.target.currentTime);
-          if (started.current && !event.target.ended) onProgress?.(event.target.currentTime, event.target.duration);
+          if (started.current && canSaveProgress(event.target,restoredTime.current)) onProgress?.(event.target.currentTime, event.target.duration);
         }}
         onEnded={event => {started.current=false; onEnded?.(event.target.currentTime)}}
         onVolumeChange={event => setMuted(event.target.muted)}
