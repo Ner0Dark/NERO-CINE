@@ -45,6 +45,7 @@ export function Player({ src, nativeMedia=false, resumeOnMount=false, startupMs=
     return ()=>{
       el.removeEventListener('play',start);
       el.removeEventListener('pause',pause);
+      if(el.isConnected)return;
       el.pause();
       el.removeAttribute('src');
       el.load();

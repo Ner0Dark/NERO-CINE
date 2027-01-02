@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {QRCodeSVG} from 'qrcode.react';
 import {Download,RefreshCw} from 'lucide-react';
-import {identify,names,notice,compare} from './updates.js';
+import {identify,names,notice,compare,releaseHistory} from './updates.js';
 import {supabase} from './supabase';
 import './updates.css';
 
@@ -10,7 +10,8 @@ const url='https://nero-cine.onrender.com/downloads/';
 async function load(){
   const [res,history]=await Promise.all([fetch('/pacotes/versoes.json',{cache:'no-store'}),supabase.rpc('nero_releases')]);
   if(!res.ok||history.error||!Array.isArray(history.data))throw Error();
-  return {releases:await res.json(),history:history.data};
+  const releases=await res.json();
+  return {releases,history:releaseHistory(releases,history.data)};
 }
 const sleepKey=r=>'nero:later:'+r.platform+':'+r.version;
 
@@ -87,7 +88,7 @@ function UpdateDialog({item,later}){
 
 export function ReleaseHistory({platform}){
   const [rows,set]=useState(null);
-  useEffect(()=>{let active=true;if(supabase)supabase.rpc('nero_releases').then(({data})=>{if(active)set(data||[])});return ()=>{active=false}},[]);
+  useEffect(()=>{let active=true;if(supabase)load().then(({history})=>{if(active)set(history)}).catch(()=>{});return ()=>{active=false}},[]);
   const list=rows?.filter(x=>!platform||x.platform===platform).sort((a,b)=>compare(b.version,a.version));
   if(!list?.length)return null;
   return <details className="release-history"><summary>Histórico de versões</summary>

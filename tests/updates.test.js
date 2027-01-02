@@ -24,3 +24,15 @@ test('Ignora avisos sem pacote correspondente',()=>{
   assert.equal(notice(client,releases,[]),null);
   assert.equal(notice(client,releases,[{platform:'windows',version:'0.4.0',policy:'required'}]),null);
 });
+import {releaseHistory} from '../src/updates.js';
+test('Aviso dos APKs respeita versão, plataforma e pausa administrativa',()=>{
+ for(const [platform,ua] of [['android','NeroAndroid'],['androidTV','NeroTV']]){
+  const packages={[platform]:{version:'0.4.5',file:'Nero-Cine-Android-0.4.5.apk',announcement:'Novidades'}};
+  const history=releaseHistory(packages,[]);
+  const old=identify(ua+'/0.4.4','');
+  assert.equal(notice(old,packages,history).required,false);
+  assert.equal(notice(old,packages,history).notes,'Novidades');
+  assert.equal(notice(identify(ua+'/0.4.5',''),packages,history),null);
+  assert.equal(notice(old,packages,releaseHistory(packages,[{...history[0],policy:'paused'}])),null);
+ }
+});

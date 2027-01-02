@@ -25,7 +25,7 @@ export function AddonPlayer({provider,item,season,episode,onSwitch,anime,...play
   const lg=/web0s|webos/i.test(navigator.userAgent);
   const resume=React.useRef(false);
   // MP4 UHD pode exigir vários MB de metadados antes do primeiro quadro na LG.
-  const startupMs=lg ? (/^(4k|2160p)$/i.test(current?.quality) ? 120000 : 45000) : 15000;
+  const startupMs=lg ? (/^(4k|2160p)$/i.test(current?.quality) ? 120000 : 45000) : (/^(4k|2160p)$/i.test(current?.quality) ? 60000 : 30000);
   const lastTime=React.useRef(playback.initialTime);
   const ready=React.useRef('');
   const failed=React.useRef(new Set());
@@ -39,13 +39,13 @@ export function AddonPlayer({provider,item,season,episode,onSwitch,anime,...play
     if(!current||failed.current.has(current.url)||exhausted)return;
     failed.current.add(current.url);
     ready.current='';
-    const i=nextSignal(list,position,failed.current,lg);
+    const i=nextSignal(list,position,failed.current,true);
     if(i>=0){
       setNotice('Tentando outro sinal no mesmo idioma…');
       select(i);
     }else if(!refreshed.current){
       refreshed.current=true;
-      if(lg)recoveryChoice.current={lang:current.lang,quality:current.quality};
+      recoveryChoice.current={lang:current.lang,quality:current.quality};
       retry(n=>n+1);
     }else{
       finish(true);
@@ -110,7 +110,7 @@ export function AddonPlayer({provider,item,season,episode,onSwitch,anime,...play
       {language && language!==current.lang && <small>{language} indisponível neste título. Exibindo {current.lang}.</small>}
     </div>}
     {current && !exhausted && <React.Suspense fallback={<p>Carregando vídeo…</p>}>
-      <Player nativeMedia startupMs={startupMs} resumeOnMount={lg && resume.current} onIntent={lg ? playing=>{resume.current=playing} : undefined} onSourceFailure={fail} onSourceReady={(w,h)=>{ready.current=current.url;setNotice('');if(w&&h)measure({url:current.url,w,h})}} key={current.url} src={current.url} {...playback}
+      <Player nativeMedia startupMs={startupMs} resumeOnMount={resume.current} onIntent={playing=>{resume.current=playing}} onSourceFailure={fail} onSourceReady={(w,h)=>{ready.current=current.url;setNotice('');if(w&&h)measure({url:current.url,w,h})}} key={current.url} src={current.url} {...playback}
         initialTime={lastTime.current} onProgress={(time,...rest)=>{
           if(Number.isFinite(time))lastTime.current=time;
           playback.onProgress?.(time,...rest);

@@ -15,6 +15,15 @@ export function identify(ua,search){
   }
   return null;
 }
+// A regra do administrador, inclusive uma pausa, prevalece sobre o aviso do pacote.
+export function releaseHistory(releases,history){
+  const announcements=[];
+  for(const [platform,pkg] of Object.entries(releases)){
+    if(!pkg.announcement||history.some(x=>x.platform===platform&&x.version===pkg.version))continue;
+    announcements.push({platform,version:pkg.version,notes:pkg.announcement,policy:'optional'});
+  }
+  return [...history,...announcements];
+}
 export function notice(client,releases,history){
   if(!client)return null;
   const {platform,version}=client;

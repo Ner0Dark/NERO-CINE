@@ -1,9 +1,10 @@
 {
   "android": {
-    "version": "0.4.4",
-    "file": "Nero-Cine-Android-0.4.4.apk",
-    "bytes": 53872,
-    "sha256": "0beb7e6f2a50afae9b47817259920db2c7c1810eba494e0d2d56579306b99b25"
+    "version": "0.4.5",
+    "file": "Nero-Cine-Android-0.4.5.apk",
+    "bytes": 53871,
+    "sha256": "c0944da11cfcfea58395cc488a7c06f1cf3c6d89eb119a16056cedaf61e4875c",
+    "announcement": "Correção dos players e adições à interface do catálogo."
   },
   "windows": {
     "version": "0.3.0",
@@ -12,10 +13,11 @@
     "sha256": "c1593cf204f2c309fedce725982639663abe4ad6d8bb64e20fb77d5a12bc7cea"
   },
   "androidTV": {
-    "version": "0.4.2",
-    "file": "Nero-Cine-AndroidTV-0.4.2.apk",
-    "bytes": 53873,
-    "sha256": "36a335e2a36aebd2a86f983f26a159ba659cafee81f93830edbb52ddc1a62ac6"
+    "version": "0.4.5",
+    "file": "Nero-Cine-AndroidTV-0.4.5.apk",
+    "bytes": 53870,
+    "sha256": "443b1309e91dae0def87381cf529bb51c239cd97b6d67c5d075a1763970e68b7",
+    "announcement": "Correção dos players e adições à interface do catálogo."
   },
   "webOS": {
     "version": "0.4.2",
