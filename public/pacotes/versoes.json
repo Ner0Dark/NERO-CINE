@@ -1,10 +1,10 @@
 {
   "android": {
-    "version": "0.4.5",
-    "file": "Nero-Cine-Android-0.4.5.apk",
-    "bytes": 53871,
-    "sha256": "c0944da11cfcfea58395cc488a7c06f1cf3c6d89eb119a16056cedaf61e4875c",
-    "announcement": "Correção dos players e adições à interface do catálogo."
+    "version": "0.4.6",
+    "file": "Nero-Cine-Android-0.4.6.apk",
+    "bytes": 53872,
+    "sha256": "c8c34e7e589578c123cc8264f0198003664dbd2b9a873027ec5eb69d45dda8a1",
+    "announcement": "Buffer inteligente para reduzir travamentos e retomar a reprodução do mesmo ponto, mantendo a qualidade selecionada."
   },
   "windows": {
     "version": "0.3.0",
@@ -13,11 +13,11 @@
     "sha256": "c1593cf204f2c309fedce725982639663abe4ad6d8bb64e20fb77d5a12bc7cea"
   },
   "androidTV": {
-    "version": "0.4.5",
-    "file": "Nero-Cine-AndroidTV-0.4.5.apk",
-    "bytes": 53870,
-    "sha256": "443b1309e91dae0def87381cf529bb51c239cd97b6d67c5d075a1763970e68b7",
-    "announcement": "Correção dos players e adições à interface do catálogo."
+    "version": "0.4.6",
+    "file": "Nero-Cine-AndroidTV-0.4.6.apk",
+    "bytes": 53871,
+    "sha256": "e76a812aa9ce132df6377bae3aa336a3cec69dafcf79c286fcdfa75db3879e5f",
+    "announcement": "Buffer inteligente para reduzir travamentos e retomar a reprodução do mesmo ponto, mantendo a qualidade selecionada."
   },
   "webOS": {
     "version": "0.4.2",
